@@ -458,12 +458,16 @@ void main() {
         (i) => SupabaseDeliveryRepository(rpcs[i]),
       );
       // Gọi thẳng RPC để bảo đảm backend cũng chặn whitespace, không nhờ trim UI.
-      for(final invalidAddress in ['\t\n','\u00a0','\ufeff']) {
-        final invalid=await a.command('create_handover_with_meeting',{
-          'p_transaction_id':txn.id,'p_receiver_id':txn.receiverId,
-          'p_meeting':{'pickup':{'description':invalidAddress}},'p_idempotency_key':key(),
-        },(raw)=>raw);
-        expect((invalid as CommandError).code,DomainErrorCode.invalidInput);
+      for (final invalidAddress in ['\t\n', '\u00a0', '\ufeff']) {
+        final invalid = await a.command('create_handover_with_meeting', {
+          'p_transaction_id': txn.id,
+          'p_receiver_id': txn.receiverId,
+          'p_meeting': {
+            'pickup': {'description': invalidAddress},
+          },
+          'p_idempotency_key': key(),
+        }, (raw) => raw);
+        expect((invalid as CommandError).code, DomainErrorCode.invalidInput);
       }
       final task = _ok(
         // Các tọa độ/địa chỉ dưới đây là fixture riêng, không lấy vị trí thật của người dùng.
@@ -487,14 +491,16 @@ void main() {
       final application = _ok(
         await deliveries[courier].applyForTask(task.id, idempotencyKey: key()),
       );
-      expect(
-        (await deliveries[courier].getTaskBundle(task.id))!.meeting,
-        isNull,
-      );
-      expect(
-        (await deliveries[0].getTaskBundle(task.id))!.meeting!.note,
-        'Private 17h',
-      );
+      final applicantView = (await deliveries[courier].getTaskBundle(task.id))!;
+      // C chưa được chọn không nhận tên các bên hoặc điểm hẹn riêng.
+      expect(applicantView.meeting, isNull);
+      expect(applicantView.task.senderName, isNull);
+      expect(applicantView.task.receiverName, isNull);
+      final senderView = (await deliveries[0].getTaskBundle(task.id))!;
+      expect(senderView.meeting!.note, 'Private 17h');
+      expect(senderView.task.senderName, 'QA 0');
+      expect(senderView.task.receiverName, 'QA $receiver');
+      expect(senderView.applications.single.applicantName, 'QA $courier');
       _ok(
         await deliveries[0].selectCourier(
           task.id,
@@ -506,6 +512,10 @@ void main() {
         4,
         (i) => SupabaseHandoverRepository(rpcs[i]),
       );
+      final courierView = (await deliveries[courier].getTaskBundle(task.id))!;
+      expect(courierView.task.courierName, 'QA $courier');
+      expect(courierView.task.senderName, 'QA 0');
+      expect(courierView.task.title, isNotEmpty);
       expect(
         (await deliveries[courier].getTaskBundle(task.id))!
             .meeting!
@@ -538,6 +548,11 @@ void main() {
             idempotencyKey: createKey,
           ),
         );
+        // Kiểm chứng nhãn từ RPC bằng JWT thật, không dựa vào fixture của UI.
+        final receivedView = (await handovers[to].getHandover(h.id))!;
+        expect(receivedView.fromName, 'QA $from');
+        expect(receivedView.toName, 'QA $to');
+        expect(receivedView.materialTitle, isNotEmpty);
         if (delivery == null) {
           // Retry nguyên payload không nhân bản; đổi điểm với cùng key bị CONFLICT.
           expect(
