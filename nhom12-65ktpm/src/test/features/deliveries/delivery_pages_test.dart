@@ -3,16 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:studyshare/core/contracts/command_inputs.dart';
 import 'package:studyshare/core/auth/auth_session_providers.dart';
+import 'package:studyshare/core/contracts/command_inputs.dart';
 import 'package:studyshare/core/contracts/command_result.dart';
 import 'package:studyshare/core/contracts/domain_enums.dart';
+import 'package:studyshare/core/contracts/models/delivery.dart';
+import 'package:studyshare/core/contracts/models/handover.dart';
+import 'package:studyshare/core/contracts/models/meeting.dart';
 import 'package:studyshare/core/errors/app_error.dart';
 import 'package:studyshare/core/mock/mock_fixtures.dart';
+import 'package:studyshare/core/mock/mock_transaction_store.dart';
+import 'package:studyshare/core/providers/mock_query_providers.dart';
 import 'package:studyshare/features/deliveries/data/mock_delivery_repository.dart';
+import 'package:studyshare/features/deliveries/domain/delivery_feature_repository.dart';
 import 'package:studyshare/features/deliveries/presentation/create_delivery_page.dart';
 import 'package:studyshare/features/deliveries/presentation/delivery_details_page.dart';
 import 'package:studyshare/features/deliveries/presentation/delivery_list_page.dart';
+import 'package:studyshare/features/deliveries/providers/delivery_providers.dart';
+import 'package:studyshare/features/handovers/data/mock_handover_repository.dart';
+import 'package:studyshare/features/handovers/providers/handover_providers.dart';
 
 void main() {
   group('Delivery Repository & Logic Tests', () {
@@ -145,5 +154,107 @@ void main() {
       expect(find.text('Điểm hẹn và tuyến đường'), findsOneWidget);
       expect(find.text('Tiến trình các chặng bàn giao'), findsOneWidget);
     });
+
+    testWidgets(
+      'SCR-17 bấm Bàn giao khi H2 đã tồn tại sẽ mở thẳng PrepareHandoverPage, không gọi createHandover lại',
+      (tester) async {
+        var createCalled = false;
+        String? navigatedHandoverId;
+        final fakeTask = DeliveryTask(
+          id: 'task-h2-existing',
+          transactionId: 'txn-donate-01',
+          senderId: MockFixtures.userA,
+          finalReceiverId: MockFixtures.userB,
+          assignedCourierId: MockFixtures.userC,
+          status: DeliveryTaskStatus.pickedUp,
+        );
+        final fakeBundle = DeliveryTaskBundle(
+          task: fakeTask,
+          applications: const [],
+          pickupDescription: 'Thư viện',
+          dropoffDescription: 'KTX',
+          leg2HandoverId: 'handover-h2-existing',
+        );
+        final repo = _CountingCreateHandoverRepo(
+          actorId: MockFixtures.userC,
+          store: MockTransactionStore.fromFixtures(),
+          onCreate: () => createCalled = true,
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sessionBoundaryProvider.overrideWithValue('demo'),
+              demoViewerIdProvider.overrideWithValue(MockFixtures.userC),
+              deliveryTaskBundleProvider('task-h2-existing')
+                  .overrideWith((_) async => fakeBundle),
+              deliveryApplicationsProvider('task-h2-existing')
+                  .overrideWith((_) async => const []),
+              handoverRepositoryProvider.overrideWithValue(repo),
+            ],
+            child: MaterialApp.router(
+              routerConfig: GoRouter(
+                routes: [
+                  GoRoute(
+                    path: '/',
+                    builder: (_, _) =>
+                        const DeliveryDetailsPage(taskId: 'task-h2-existing'),
+                  ),
+                  GoRoute(
+                    path: '/handovers/:handoverId/prepare',
+                    builder: (_, state) {
+                      navigatedHandoverId = state.pathParameters['handoverId'];
+                      return Scaffold(
+                        body: Text('Prepare:${state.pathParameters['handoverId']}'),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        final handoverBtn = find.text('Bàn giao');
+        expect(handoverBtn, findsOneWidget);
+        await tester.ensureVisible(handoverBtn);
+        await tester.tap(handoverBtn);
+        await tester.pumpAndSettle();
+
+        expect(createCalled, isFalse);
+        expect(navigatedHandoverId, equals('handover-h2-existing'));
+        expect(find.text('Prepare:handover-h2-existing'), findsOneWidget);
+      },
+    );
   });
+}
+
+class _CountingCreateHandoverRepo extends MockHandoverRepository {
+  _CountingCreateHandoverRepo({
+    required super.actorId,
+    required super.store,
+    required this.onCreate,
+  });
+
+  final VoidCallback onCreate;
+
+  @override
+  Future<CommandResult<Handover>> createHandover({
+    required String transactionId,
+    required String toUserId,
+    String? deliveryTaskId,
+    MeetingDetails? meeting,
+    required String idempotencyKey,
+  }) async {
+    onCreate();
+    return super.createHandover(
+      transactionId: transactionId,
+      toUserId: toUserId,
+      deliveryTaskId: deliveryTaskId,
+      meeting: meeting,
+      idempotencyKey: idempotencyKey,
+    );
+  }
 }

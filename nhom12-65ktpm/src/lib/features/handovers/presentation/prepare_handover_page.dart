@@ -11,6 +11,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/auth/auth_session_providers.dart';
 import '../../../core/contracts/command_inputs.dart';
 import '../../../core/contracts/command_result.dart';
+import '../../../core/contracts/domain_enums.dart';
 import '../../../core/contracts/models/handover.dart';
 import '../../../core/providers/mock_query_providers.dart';
 import '../../../design_system/widgets/feature_scaffold.dart';
@@ -37,8 +38,20 @@ class PrepareHandoverPage extends ConsumerStatefulWidget {
   ConsumerState<PrepareHandoverPage> createState() => _PrepareHandoverPageState();
 }
 
+class _PickedEvidencePhoto {
+  const _PickedEvidencePhoto({
+    required this.path,
+    this.bytes,
+    this.extension = 'jpg',
+  });
+
+  final String path;
+  final Uint8List? bytes;
+  final String extension;
+}
+
 class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
-  final List<String> _localEvidencePhotos = [];
+  final List<_PickedEvidencePhoto> _localEvidencePhotos = [];
   bool _isQrVerified = false;
   bool _isSubmitting = false;
   HandoverDraftUploadState _draftState = HandoverDraftUploadState.draftLocal;
@@ -60,7 +73,14 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
       );
       if (draft != null && mounted && _localEvidencePhotos.isEmpty) {
         setState(() {
-          _localEvidencePhotos.addAll(draft.localPhotoPaths);
+          for (final p in draft.localPhotoPaths) {
+            _localEvidencePhotos.add(
+              _PickedEvidencePhoto(
+                path: p,
+                extension: _extensionFromName(p),
+              ),
+            );
+          }
           _draftState = draft.uploadState;
         });
       }
@@ -76,7 +96,7 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
       await HandoverDraftStore.instance.saveDraft(
         ownerUserId: ownerId,
         handoverId: widget.handoverId,
-        localPhotoPaths: _localEvidencePhotos,
+        localPhotoPaths: _localEvidencePhotos.map((e) => e.path).toList(),
         uploadState: state,
       );
     } catch (_) {
@@ -84,33 +104,82 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
     }
   }
 
+  String _extensionFromName(String name) {
+    final dot = name.lastIndexOf('.');
+    if (dot == -1 || dot == name.length - 1) return 'jpg';
+    final ext = name.substring(dot + 1).toLowerCase();
+    if (ext == 'png' || ext == 'webp' || ext == 'jpg' || ext == 'jpeg') {
+      return ext == 'jpeg' ? 'jpg' : ext;
+    }
+    return 'jpg';
+  }
+
   Future<void> _handlePickPhoto(ImageSource source) async {
     final boundary = ref.read(sessionBoundaryProvider);
-    String? pickedPath;
+    final picker = ref.read(handoverImagePickerProvider);
+    _PickedEvidencePhoto? picked;
     try {
-      final file = await ref.read(handoverImagePickerProvider).pickImage(
+      var file = await picker.pickImage(
         source: source,
         maxWidth: 1600,
         imageQuality: 85,
       );
+      if (file == null && source == ImageSource.camera && kIsWeb) {
+        file = await picker.pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1600,
+          imageQuality: 85,
+        );
+      }
       if (file == null) return;
-      pickedPath = file.path;
+      final bytes = await file.readAsBytes();
+      picked = _PickedEvidencePhoto(
+        path: file.path,
+        bytes: bytes,
+        extension: _extensionFromName(file.name.isNotEmpty ? file.name : file.path),
+      );
     } catch (_) {
       // Chỉ demo được tạo đường dẫn mô phỏng. Phiên thật cần báo lỗi camera,
       // không biến ảnh chưa chụp thành bản nháp có minh chứng.
       if (!mounted) return;
       if (boundary != 'demo') {
-        if (mounted) {
-          setState(() => _errorMessage = 'Không thể mở camera hoặc ảnh. Kiểm tra quyền truy cập và thử lại.');
+        if (source == ImageSource.camera && kIsWeb) {
+          try {
+            final fallbackFile = await picker.pickImage(
+              source: ImageSource.gallery,
+              maxWidth: 1600,
+              imageQuality: 85,
+            );
+            if (fallbackFile == null) return;
+            final bytes = await fallbackFile.readAsBytes();
+            picked = _PickedEvidencePhoto(
+              path: fallbackFile.path,
+              bytes: bytes,
+              extension: _extensionFromName(
+                fallbackFile.name.isNotEmpty ? fallbackFile.name : fallbackFile.path,
+              ),
+            );
+          } catch (_) {
+            if (!mounted) return;
+            setState(() => _errorMessage =
+                'Không thể mở camera hoặc ảnh. Kiểm tra quyền truy cập và thử lại.');
+            return;
+          }
+        } else {
+          setState(() => _errorMessage =
+              'Không thể mở camera hoặc ảnh. Kiểm tra quyền truy cập và thử lại.');
+          return;
         }
-        return;
+      } else {
+        picked = _PickedEvidencePhoto(
+          path: 'evidence-photo-${_localEvidencePhotos.length + 1}.jpg',
+        );
       }
-      pickedPath = 'evidence-photo-${_localEvidencePhotos.length + 1}.jpg';
     }
 
     if (!mounted || ref.read(sessionBoundaryProvider) != boundary) return;
     setState(() {
-      _localEvidencePhotos.add(pickedPath!);
+      _localEvidencePhotos.add(picked!);
       _draftState = HandoverDraftUploadState.draftLocal;
       _errorMessage = null;
     });
@@ -161,19 +230,24 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
     final uploadedPaths = <String>[];
 
     try {
-      for (final localPath in _localEvidencePhotos) {
+      for (final photo in _localEvidencePhotos) {
         if (ref.read(sessionBoundaryProvider) == 'demo') {
-          uploadedPaths.add(localPath);
+          uploadedPaths.add(photo.path);
         } else {
-          if (!storage.isCloudEnabled || (!kIsWeb && !await File(localPath).exists())) {
+          if (!storage.isCloudEnabled) {
             throw StateError('Ảnh nháp không còn hoặc phiên đăng nhập đã thay đổi.');
           }
-          final bytes = await XFile(localPath).readAsBytes();
-          final ext = localPath.split('.').last;
+          Uint8List? bytes = photo.bytes;
+          if (bytes == null) {
+            if (!kIsWeb && !await File(photo.path).exists()) {
+              throw StateError('Ảnh nháp không còn hoặc phiên đăng nhập đã thay đổi.');
+            }
+            bytes = await XFile(photo.path).readAsBytes();
+          }
           final remotePath = await storage.uploadEvidenceBytes(
             handoverId: widget.handoverId,
             bytes: bytes,
-            extension: ext,
+            extension: photo.extension,
           );
           uploadedPaths.add(remotePath);
         }
@@ -306,6 +380,52 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                 ),
                 const SizedBox(height: 16),
 
+                if (handover.qrMismatchBlocked) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.red.shade300),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.block, color: Colors.red),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Mã QR từng bị quét sai (QR_MISMATCH). Vui lòng mở màn Quét mã để đối chiếu lại đúng mã QR trước khi nộp minh chứng.',
+                            style: TextStyle(color: Colors.red, fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ] else if (handover.status == HandoverStatus.awaitingReceiverConfirmation) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.green.shade300),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.hourglass_top, color: Colors.green),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Lượt bàn giao này đã nộp minh chứng và đang chờ người nhận xác nhận.',
+                            style: TextStyle(color: Colors.green, fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
                 if (_errorMessage != null) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -378,18 +498,24 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                                         border: Border.all(color: Colors.grey.shade400),
                                       ),
                                       clipBehavior: Clip.antiAlias,
-                                      child: (!kIsWeb && File(_localEvidencePhotos[i]).existsSync())
-                                          ? Image.file(
-                                              File(_localEvidencePhotos[i]),
+                                      child: _localEvidencePhotos[i].bytes != null
+                                          ? Image.memory(
+                                              _localEvidencePhotos[i].bytes!,
                                               fit: BoxFit.cover,
                                             )
-                                          : Column(
-                                              mainAxisAlignment: MainAxisAlignment.center,
-                                              children: [
-                                                const Icon(Icons.image, size: 36, color: Colors.grey),
-                                                Text('Ảnh ${i + 1}', style: const TextStyle(fontSize: 11)),
-                                              ],
-                                            ),
+                                          : (!kIsWeb &&
+                                                  File(_localEvidencePhotos[i].path).existsSync())
+                                              ? Image.file(
+                                                  File(_localEvidencePhotos[i].path),
+                                                  fit: BoxFit.cover,
+                                                )
+                                              : Column(
+                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                  children: [
+                                                    const Icon(Icons.image, size: 36, color: Colors.grey),
+                                                    Text('Ảnh ${i + 1}', style: const TextStyle(fontSize: 11)),
+                                                  ],
+                                                ),
                                     ),
                                     Positioned(
                                       top: 2,
