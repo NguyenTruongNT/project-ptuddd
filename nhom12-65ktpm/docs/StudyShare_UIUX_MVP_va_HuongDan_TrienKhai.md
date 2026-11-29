@@ -1,14 +1,15 @@
 # STUDYSHARE — BỘ ĐẶC TẢ UI/UX MVP & HƯỚNG DẪN TRIỂN KHAI
-**Mã:** SS-UIUX-01 · **Phiên bản:** 1.1 – đồng bộ SS-BR v2.0 và README giảng viên · **Ngày:** 21/11/2026
+**Mã:** SS-UIUX-01 · **Phiên bản:** 2.0 — hợp nhất đặc tả UI/UX và hiện trạng triển khai · **Ngày:** 30/11/2026
 **Dự án:** StudyShare – Ứng dụng di động hỗ trợ cho mượn, chuyển nhượng tài liệu học tập và xác thực giao nhận giữa sinh viên
 **Nhóm:** 12 – 65KTPM · **Nhóm trưởng:** Nguyễn Văn Trường · **Nền tảng:** Android Flutter/Dart
-> **Phạm vi trạng thái:** SCR-04 đến SCR-26 và Bottom Navigation đã được nhóm trưởng duyệt trong hội thoại. SCR-01 đến SCR-03 được hoàn thiện trong bản tài liệu này theo yêu cầu mới. Đây là đặc tả thiết kế, **chưa phải code/SQL/Contracts đã triển khai**, và không xác nhận trạng thái merge GitHub.
-> **Nguồn đối chiếu:** `QUY_TAC_NGHIEP_VU.md` (SS-BR v2.0 trên nhánh integration), `QUY_TRINH_HOAT_DONG.md` (UI-01…UI-18), `QUY_TRINH_GIT_NHOM.md`; những quyết định đã chốt tiếp theo trong hội thoại được ưu tiên ghi rõ, nhưng phải cập nhật SS-BR/Contracts trước khi lập trình nếu tài liệu kho còn lệch.
+> **Cập nhật:** 30/11/2026 — đặc tả UI/UX dùng chung, không thay thế kết quả nghiệm thu.\
+> **Nguồn nghiệp vụ:** [SS-BR](QUY_TAC_NGHIEP_VU.md); contract và route thực tế theo
+> [CONTRACTS](CONTRACTS.md) và [app_routes.dart](../src/lib/app/app_routes.dart).
 
 ## 1. Tóm tắt quyết định đã chốt
 - **26 đích điều hướng SCR-01…SCR-26**, tương ứng 18 mã UI nghiệp vụ cũ (không tự nhân bản hệ thống UI).
 - **5 mục Bottom Navigation:** Trang chủ, Khám phá, Đăng tin, Giao dịch, Cá nhân. Đăng tin mở luồng chọn/tạo Material rồi Listing, không đăng tự động.
-- **Logo phải giữ nguyên hình gốc được người dùng duyệt:** bản nền trắng và bản nền xanh; không vẽ lại hoặc thay đổi bố cục. Minh họa trong DOCX chèn lại hình ảnh gốc được cung cấp, không phác nét logo.
+- **Logo phải giữ nguyên hình gốc được người dùng duyệt:** bản nền trắng và bản nền xanh; không vẽ lại hoặc thay đổi bố cục. Tệp runtime tại `src/assets/branding/` được giữ nguyên, không phác lại logo.
 - **Màu:** `#17411B` xanh đậm, `#0FA241` xanh chính, `#ECF665` vàng chanh; dùng semantic token cho Dark/Light, cảnh báo/lỗi và 4 bảng màu tùy chọn.
 - **Lưới giấy vở:** xanh/vàng nhạt, nhấn ở nền nội dung hoặc banner, có thể tắt. **Lá rơi nhẹ:** chỉ Splash/Home/empty state, có thể tắt, tự tắt với Reduced Motion; tuyệt đối không phủ QR/camera/ảnh/biểu mẫu giao nhận/Issue.
 - **Ngôn ngữ:** Việt mặc định, English tùy chọn; **thông báo in-app** bắt buộc, push khi app đóng để sau MVP.
@@ -198,7 +199,7 @@ Các hình mockup minh họa trong DOCX và gói assets **không phải thiết 
 
 #### SCR-19 – Quét QR
 - **Mục tiêu:** Đối chiếu đúng Material. **Chủ trì:** Đăng. **Ánh xạ:** UI-13.
-- **Cấu trúc/fields:** Camera preview; flashlight; khung scan; trạng thái đúng/sai; fallback.
+- **Cấu trúc/fields theo thiết kế:** Camera preview; flashlight; khung scan; trạng thái đúng/sai; fallback. **Hiện trạng:** preview camera đang mô phỏng; nhập payload đã gọi xác minh server thật, chưa có giải mã QR từ camera.
 - **CTA & điều hướng:** Đúng → tiếp tục; sai → chặn; thiếu/không đọc → lý do fallback.
 - **Điều kiện/chặn quan trọng:** QR đọc được nhưng mismatch tuyệt đối không bypass thủ công.
 - **Trạng thái UI:** loading skeleton/indicator, empty state có hướng dẫn, lỗi có retry, offline có nhãn rõ; không đánh dấu thành công trước server ACK. Button disabled khi chưa đủ điều kiện hoặc request pending.
@@ -276,7 +277,7 @@ Các hình mockup minh họa trong DOCX và gói assets **không phải thiết 
 | UI-18 | Cá nhân và cài đặt | SCR-25, SCR-26 |
 
 ## 5. Sơ đồ điều hướng thống nhất
-**Shell 5 tab**: `/home` → SCR-04; `/explore` → SCR-05; `/publish` → quản lý tin và bắt đầu chọn Material rồi SCR-10; `/transactions` → SCR-13; `/profile` → SCR-25. Theo tinh chỉnh được Trường duyệt ngày 26/11/2026, các màn chức năng con mở ngoài Shell, ẩn Bottom Navigation, có header gồm Back và tên chức năng. Đây là quy tắc áp dụng cho các màn con phát triển tiếp theo.
+**Shell 5 tab**: `/home` → SCR-04; `/explore` → SCR-05; `/publish` → quản lý tin và bắt đầu chọn Material rồi SCR-10; `/transactions` → SCR-13; `/profile` → SCR-25. Theo quy tắc điều hướng chung, các màn chức năng con mở ngoài Shell, ẩn Bottom Navigation, có header gồm Back và tên chức năng. Đây là quy tắc áp dụng cho các màn con phát triển tiếp theo.
 
 ```mermaid
 flowchart TD
@@ -299,9 +300,9 @@ flowchart TD
 **Deep link:** thông báo chỉ giữ `entity_type` + ID opaque nội bộ; resolver kiểm tra session, RLS/quyền, trạng thái mới rồi mở SCR-12/14/17/20/23. Khi không còn truy cập: thông báo “Nội dung không còn khả dụng” và về màn an toàn.
 **Back stack:** Tab → root tab; Detail → parent; form có thay đổi chưa lưu phải confirm rời trang; logout reset stack về auth. Back trong scanner trả màn Handover không tự thay nghiệp vụ.
 
-### Route đề xuất (`go_router`, chưa khóa tên thực tế)
+### Route dùng chung (`go_router`)
 
-**Tinh chỉnh luồng Đăng tin đã duyệt và triển khai ngày 3 (26/11/2026):**
+**Luồng Đăng tin:**
 
 - Tab `/publish`: một header “Đăng tin” + tải lại, CTA “Đăng tin mới”, tìm tin theo tên tài liệu, nút “Trạng thái: … ▾” mở bảng 5 trạng thái. Không đặt 5 chip thành nhiều hàng; không lặp header StudyShare ở trên. Nháp local có nhãn riêng; danh sách có ảnh bìa/tên/hình thức/trạng thái/giá SELL. Bộ lọc/từ khóa không có kết quả có lối xóa lọc.
 - Màn phụ `/listings/select-material`: header “← Chọn tài liệu”, hướng dẫn ngắn, “Thêm tài liệu”, tìm tài liệu và các thẻ cách nhau 12dp. Hiển thị hành động cụ thể Tạo tin/Tiếp tục nháp/Quản lý tin đang công bố/Quản lý tin ẩn; vẫn hiện tài liệu bị khóa kèm lý do. Không có nút “Tin của tôi”, bộ lọc Listing hay Bottom Navigation. Màn này là bước phụ của SCR-10, không tăng số mã SCR chính.
@@ -310,7 +311,7 @@ flowchart TD
 - Header và Android Back cùng quay về màn nguồn, giữ từ khóa/bộ lọc/số trang/vị trí cuộn. Form chưa lưu hỏi Ở lại/Lưu local/Bỏ thay đổi; command chưa rõ ACK không được bỏ key. Header vẫn hoạt động khi loading/empty/error. Deep link không có lịch sử về màn cha an toàn.
 - Sau công bố ACK từ tab: đóng chọn/form, mở chi tiết tin; Back về tab đã cập nhật. Thành công không đưa người dùng trở lại form cũ. Lỗi thiếu RPC hiển thị tạm chưa sẵn sàng, không báo nhầm dữ liệu thay đổi hay danh sách trống.
 
-Các tên route thực tế của luồng này được ưu tiên so với bảng định hướng cũ bên dưới; không đổi route đã bàn giao cho đồng đội.
+Bảng dưới dùng tên route hiện tại; tham số/context chi tiết theo `app_routes.dart` và router, không đổi đường dẫn đã bàn giao cho đồng đội.
 
 | Nhóm | Path | Màn | Ghi chú |
 |---|---|---|---|
@@ -323,19 +324,19 @@ Các tên route thực tế của luồng này được ưu tiên so với bản
 | Tài liệu | /materials | SCR-07 | Danh sách |
 | Tài liệu | /materials/new; /materials/:id/edit | SCR-08 | Form |
 | Tài liệu | /materials/:id | SCR-09 | Detail |
-| Tab Đăng tin | /listings/new?material=:id | SCR-10 | Tab 3 mở flow chọn Material |
-| Yêu cầu | /listings/:id/request | SCR-11 | Form |
+| Tab Đăng tin | /listings/new?materialId=:materialId | SCR-10 | Tab 3 mở flow chọn Material |
+| Yêu cầu | /requests/new/:listingId | SCR-11 | Form |
 | Yêu cầu | /requests | SCR-12 | Sent/Incoming |
 | Tab Giao dịch | /transactions | SCR-13 | Tab 4 |
 | Giao dịch | /transactions/:id | SCR-14 | Timeline |
 | Giao hộ | /deliveries | SCR-15 | Danh sách |
-| Giao hộ | /transactions/:id/deliveries/new | SCR-16 | Form |
+| Giao hộ | /deliveries/new | SCR-16 | Form |
 | Giao hộ | /deliveries/:id | SCR-17 | Task |
 | Handover | /handovers/:id/prepare | SCR-18 | Giver |
 | Handover | /handovers/:id/scan | SCR-19 | Scanner |
-| Handover | /handovers/:id/receive | SCR-20 | Receiver |
+| Handover | /handovers/:handoverId/ack | SCR-20 | Receiver |
 | Issue | /issues | SCR-21 | Danh sách |
-| Issue | /transactions/:id/issues/new | SCR-22 | Context |
+| Issue | /issues/new | SCR-22 | Context |
 | Issue | /issues/:id | SCR-23 | Detail |
 | Thông báo | /notifications | SCR-24 | Bell |
 | Tab Cá nhân | /profile | SCR-25 | Tab 5 |
@@ -343,7 +344,7 @@ Các tên route thực tế của luồng này được ưu tiên so với bản
 
 ## 6. Design System – tokens và quy tắc hiển thị
 ### Màu và typography
-| Token | Light | Dark dự kiến | Sử dụng |
+| Token | Light | Dark (thiết kế tham chiếu) | Sử dụng |
 |---|---|---|---|
 | brand.dark | #17411B | #DDEEDC | Heading, backdrop, brand |
 | brand.primary | #0FA241 | #57CF81 | Primary, link hành động |
@@ -366,7 +367,7 @@ Các tên route thực tế của luồng này được ưu tiên so với bản
 ### Nền lưới ô vuông và lá rơi
 - Lưới 20–28dp, nét 0.5–1dp, xanh/vàng rất nhạt; chỉ vẽ dưới surface/card, không phủ lên chữ hoặc ảnh chứng cứ. Light và Dark có bộ alpha riêng. Bật/tắt trong SCR-26.
 - Lá rơi 2–4 chiếc cùng lúc, animation chậm, hit-test disabled, không tăng CPU khi background; giảm hoặc tắt nếu reduce-motion/battery saver. Chỉ cho Splash/Home/empty state/header Profile nếu không ảnh hưởng đọc.
-- Không dùng lưới/lá tại SCR-18,19,20,22,23; camera/scanner và ảnh nguồn phải hiển thị trung thực; Issue list vẫn có thể dùng lưới rất nhạt.
+- Detail và form nghiệp vụ dùng nền trơn, đặc biệt SCR-06,08,09,10,14,16–20,22,23; không đặt lưới/lá sau chữ dài, ảnh hoặc bằng chứng. Hiệu ứng nhẹ chỉ ở trang tổng quan/empty phù hợp và theo tùy chọn người dùng.
 ### Localization và cài đặt
 - Flutter `gen-l10n` với ARB `app_vi.arb` và `app_en.arb`; không viết literal text trực tiếp trong Widget production. Biến số/định dạng ngày/tiền theo locale; **quy tắc hạn ngày lịch vẫn theo `Asia/Ho_Chi_Minh`**, không phụ thuộc ngôn ngữ hiển thị.
 - Lựa chọn theme `system/light/dark`, palette `StudyShare Green/Blue/Purple/Orange`, grid enable, leaves enable và ngôn ngữ lưu cục bộ; sync qua account chỉ khi có nhu cầu sau.
@@ -412,72 +413,45 @@ Các tên route thực tế của luồng này được ưu tiên so với bản
 9. Người dùng không có quyền không thấy ảnh/địa điểm chi tiết; GPS chỉ điểm hẹn tùy chọn, không live tracking. Không service role trong app.
 10. Offline chỉ có draft, ảnh chờ upload và cache read-only; **không** tự ghi success/ACK trên client.
 
-## 9. Kiến trúc Flutter đề xuất – chuẩn bị Stage 3 Shared Foundation
-**Vị trí dự án:** `nhom12-65ktpm/src/` theo README giảng viên (không dùng `nhom12-65ktpm/app/`). `src/lib/app/` bên dưới chỉ là thư mục Dart nội bộ.
-**Stack định hướng:** Flutter Android + Riverpod quản lý state + go_router điều hướng + Supabase Auth/Postgres/RLS/private Storage + Drift/SQLite cho bản nháp offline + `gen-l10n` Việt/Anh. Không khóa package version trong tài liệu này; khi bắt đầu sprint cần chốt qua `pubspec.lock` và kiểm thử Android target thực tế.
-```text
-nhom12-65ktpm/
-├── docs/
-│   ├── QUY_TAC_NGHIEP_VU.md      # SS-BR gốc, không ghi đè
-│   ├── StudyShare_UIUX_MVP_va_HuongDan_TrienKhai.md # chính tệp này
-│   ├── STATE_MACHINES.md        # trạng thái & transition được chốt
-│   └── CONTRACTS.md             # DTO/RPC/error/idempotency được chốt
-└── src/                         # ROOT Flutter, bắt buộc theo README của thầy
-    ├── lib/
-    │   ├── main.dart
-    │   ├── app/{app.dart,router.dart,bootstrap.dart}
-    │   ├── core/{config,errors,network,security,utils}
-    │   ├── design_system/{tokens,theme,widgets,decorations}
-    │   ├── l10n/{app_vi.arb,app_en.arb}
-    │   └── features/
-    │       ├── auth/              # Trường
-    │       ├── materials/         # Trường
-    │       ├── listings/          # Trường + Khanh interface
-    │       ├── explore/           # Khanh
-    │       ├── requests/          # Khanh
-    │       ├── borrowing/         # Khanh
-    │       ├── transactions/      # Sơn
-    │       ├── deliveries/        # Đăng
-    │       ├── handovers/         # Đăng
-    │       ├── issues/            # Sơn
-    │       ├── notifications/     # Sơn
-    │       └── profile_settings/  # Trường
-    ├── test/{unit,widget,contract}
-    └── integration_test/
-```
-**Trong mỗi feature:** `data/{dtos,datasources,repositories_impl}`, `domain/{entities,repositories,actions}`, `presentation/{screens,controllers,widgets}`. Không đưa toàn bộ state vào một provider chung hoặc cho feature A import màn hình nội bộ của feature B. Liên kết qua route, shared contract và API rõ ràng.
-### Contracts cần khóa trước khi nhóm tách nhánh code
-- **DTO/view model:** `MaterialSummary`, `ListingDetails`, `ExchangeRequestSummary`, `TransactionTimeline`, `DeliveryTaskDetails`, `HandoverLeg`, `IssueDetails`, `NotificationItem`. Tên cuối cùng sẽ chốt trong CONTRACTS, không coi đây là chữ ký API chính thức.
-- **Command RPC có nghĩa nghiệp vụ:** `approveRequest`, `rejectRequest`, `createListing`, `createDeliveryTask`, `assignCourier`, `submitHandoverEvidence`, `verifyMaterialCode`, `confirmHandover`, `requestReturn`, `confirmSellerPayment`, `openIssue`, `proposeIssueResolution`… Các command phải tự kiểm tra actor từ auth và điều kiện trạng thái.
-- **Kết quả chuẩn:** success payload có `server_revision`/event ID, trạng thái hiện tại; lỗi có `code`/message an toàn (`NOT_AUTHORIZED`, `MATERIAL_UNAVAILABLE`, `QR_MISMATCH`, `PAYMENT_NOT_CONFIRMED`, `STATE_CONFLICT`, `OFFLINE`, `TIMEOUT_UNKNOWN`…).
-- **Idempotency:** dùng request key cho các command tạo/chuyển trạng thái; retry cùng khóa không tạo hai transaction/handover/event. Trường hợp timeout không xác nhận “đã thành công” mà đọc lại server.
-- **Security:** Supabase RLS trên bảng nhạy cảm; quyền download ảnh theo chính giao dịch, bucket private; signed URL có TTL ngắn. Không expose `service_role`/raw SQL UPDATE status cho app.
-### Data & test fixtures
-- Seed/dev fixtures riêng: A=owner, B=requester, C=courier; vật lý M-001, Listing L-001, Request R-001, Transaction T-001, Delivery D-001, Handover H1/H2, Issue I-001. Chỉ là ID giả lập môi trường test.
-- Contract tests cho quyền và atomic approval; widget tests cho theme/localization/empty/error; integration tests chạy end-to-end BORROW, SELL, DONATE, courier failed leg, QR mismatch và offline retry.
+## 9. Kiến trúc và phân công
 
-## 10. Kế hoạch làm việc cho 4 thành viên và điểm bàn giao
-| Chủ trì | Module phụ trách | Phải nhận contract từ nhóm trưởng | Bài test bắt buộc |
-|---|---|---|---|
-| Nguyễn Văn Trường | App shell, Auth, Material/Listing, theme, locale, models chung, tích hợp | Entity/DTO, Auth session, owner/holder, Listing state | Login, tạo Material, đăng Listing, change theme |
-| Vũ Tuấn Khanh | Explore, Listing detail, ExchangeRequest, BORROW/return | Listing query/availability, Request RPC, due rules | PUBLISHED+RESERVED, approve race, 1–30 days, overdue |
-| Vũ Hải Đăng | DeliveryTask, applicant, GPS hẹn, QR, ảnh/Handover, offline drafts | Delivery/Handover command, QR verification, evidence private | QR mismatch, giver photo, receiver ACK, courier fallback |
-| Lý Đình Sơn | Transaction state/timeline, SELL money, Issue, notifications | State machine, payment command, Issue event feed, notification | SELL before payment blocked, no Issue rollback, cancel consensus |
+Kiến trúc thực tế tại [TECHNICAL_FOUNDATION.md](TECHNICAL_FOUNDATION.md);
+phân công tại [danh sách nhóm](../danhsachnhom.md).
+UI đọc model qua provider/repository; không đọc fixture hoặc SQL trực tiếp.
+Trạng thái CTA do server kiểm tra lại; mock chỉ dùng khi chọn chế độ demo.
 
-**Mốc thực hiện, không gán ngày giả:**
-1. **Gate A – UI/UX freeze:** chấp thuận SCR-01…26, xác nhận token/logo chính thức và những đề xuất chưa chốt; gộp UI_SPEC qua PR.
-2. **Gate B – foundation:** Trường tạo khung Flutter chạy Android, router/5 tab, theme/light/dark, localization, Supabase config an toàn, providers mẫu, folder structure.
-3. **Gate C – contracts/database:** 4 người đối chiếu State Machines + Contracts, migrations, RLS, private storage, DTO/mock fixture; review giao diện/contract, không yêu cầu cả nhóm bỏ phiếu lại về nghiệp vụ đã chốt.
-4. **Gate D – parallel features:** thành viên code theo ownership, UI shared của Trường, PR vào integration; mỗi PR có ảnh/video UI và test chạy.
-5. **Gate E – vertical slices:** xác thực → đăng Listing → Request → Transaction → direct Handover → borrow return → SELL/DONATE → courier → Issue/offline.
-6. **Gate F – QA & nộp:** regression 26 màn, quyền dữ liệu, connectivity, Android back, keyboard, color contrast, theme/locale; PR phát hành và PR nộp thầy theo Git flow.
+## 10. Quy tắc hiển thị chi tiết và form
 
-## 11. Quy trình Git – không thực hiện thay người dùng
-- Chỉ thao tác trong `nhom12-65ktpm/`; không chỉnh sửa thư mục nhóm khác.
-- Nhánh `feature/nhom12/<nguoi>-<tinh-nang>` → PR vào `integration/nhom12-65ktpm` → kiểm thử tích hợp → PR `nhom12-65ktpm` → PR cuối kỳ đến `oanhcuongdo/project-ptuddd:main`.
-- Tài liệu mới thuộc nhánh đã có `feature/nhom12/truong-docs`, không tạo nhánh trùng không cần thiết.
-- Tài liệu nghiệp vụ `docs/QUY_TAC_NGHIEP_VU.md` là nguồn nghiệp vụ; bộ UI/UX này là đề xuất thiết kế, không thay thế SS-BR.
-- Không coi PR #13 đã merge nếu chưa kiểm tra; tài liệu đầu ra hiện chỉ có trong file đính kèm, không có thay đổi trên GitHub.
+- Header tên chức năng và Back cho mọi màn con; không lặp tiêu đề tab hoặc đặt
+  hai trang quản lý có chức năng gần trùng nhau. Giữ từ khóa/bộ lọc khi quay lại.
+- Tên tài liệu là thông tin chính; ảnh, hình thức, giá/hạn, trạng thái nhóm thành
+  các khối dễ đọc. Thẻ người tham gia hiển thị tên được backend cấp quyền.
+- Không hiển thị UUID, enum, payload JSON hay mã demo như nhãn nghiệp vụ.
+  Mã hỗ trợ nằm trong vùng thu gọn có thể sao chép; không chỉnh nội dung người
+  dùng để che mã fixture. Dữ liệu demo được ghi rõ là demo.
+- Form có nhãn và helper ngắn. Dùng một CTA chính theo trạng thái; khóa chỉnh
+  sửa thì hiển thị nội dung đọc và lý do cụ thể, tránh cả trang ô nhập bị mờ.
+- Lưu trên thiết bị khác lưu server; công bố chỉ sau validation và ACK.
+  Không lặp banner thành công cố định cùng banner khóa. Nút có loading/chống bấm lặp.
+- Bộ lọc trạng thái Listing mở bottom sheet; các thẻ cách nhau 12dp, đủ vùng chạm.
+  Màn rỗng/lỗi vẫn có Back, retry và hướng xử lý; không dịch mọi lỗi thành conflict.
+- Điểm hẹn chia khu vực chung của tin và điểm chi tiết riêng của lượt bàn giao;
+  thiếu dữ liệu ghi “Chưa thiết lập”, có nhập tay, lấy GPS chủ động và chỉ đường.
+
+## 11. Auth, Hồ sơ và Cài đặt
+
+Auth có header thích ứng bàn phím và giới hạn chiều rộng form; email/password
+validation theo contract, không hiện lỗi kỹ thuật. Đăng ký/reset kiểm tra policy
+và xác nhận mật khẩu; đăng nhập để server kiểm tra tài khoản cũ.
+Các nút OAuth phụ thuộc cấu hình provider, không coi có nút là đã nghiệm thu
+Google/GitHub trên Cloud. Không thay lỗi backend bằng phiên demo.
+
+Cá nhân mặc định chỉ xem; mở “Sửa tên hiển thị” để sửa/lưu có xác nhận.
+“Đổi mật khẩu” mở màn con riêng: mật khẩu hiện tại, mật khẩu mới và xác nhận;
+hiện điều kiện thiếu, không ghi mật khẩu vào log. Thành công yêu cầu đăng nhập
+lại; recovery có phiên xác minh riêng theo CONTRACTS §21.
+Cài đặt theme/locale/hiệu ứng áp dụng ngay và tự lưu; lỗi ghi trở về giá trị lưu
+gần nhất. Không thêm nút Lưu/Hủy hoặc hỏi bỏ thay đổi cho lựa chọn đã tự lưu.
 
 ## 12. Checklist nghiệm thu
 | Mã | Tiêu chí |
@@ -505,52 +479,11 @@ nhom12-65ktpm/
 | SEC-02 | Notification/deep link kiểm tra lại quyền |
 | SEC-03 | Định vị chi tiết không công khai; không tracking GPS liên tục |
 
-## 13. Những điểm phải xác nhận khi khóa CONTRACTS (không tự phỏng đoán)
-- **Auth:** Google Sign-In có thật sự cấu hình trong MVP hay chỉ Email; email verification bắt buộc hay tùy cấu hình; chính sách mật khẩu từ Supabase; URL reset/deep link Android.
-- **Material validation:** số lượng ảnh tối thiểu, danh mục môn học, các loại hình ảnh; tài liệu SS-BR còn gắn nhãn đề xuất ở một số trường.
-- **Request:** rút PENDING được phép ở những trạng thái nào; double submit và mã lỗi; số ngày BORROW đã chốt 1–30.
-- **QR:** nội dung mã, TTL và fallback khi camera không đọc được; tuyệt đối giữ mismatch hard block.
-- **Issue/RLS:** ma trận quyền bằng chứng, thời hạn cấp quyền/URL, cách ghi nhận đồng thuận; phần PRIV/BOOT nâng cao để sau MVP.
-- **Design:** Light/Dark và 4 palette đã duyệt về UX; phải kiểm tra contrast, font asset license, logo high-res nền xanh/trắng dùng đúng ảnh gốc.
+## 13. Nguồn thiết kế và kiểm chứng
 
-## 14. Nội dung bộ bàn giao
-- DOCX: bản trình bày có hai logo gốc, bảng màu, 26 wireframe minh họa, bảng đối chiếu, kiến trúc và checklist.
-- Markdown này: nguồn hướng dẫn triển khai chi tiết và bảng tham chiếu; có thể đặt trong `nhom12-65ktpm/docs/UI_SPEC.md` **sau khi tạo PR**, không tạo thêm file nghiệp vụ trùng `QUY_TAC_NGHIEP_VU.md`.
-- Gói assets kèm theo: bản logo nguồn được sao chép nguyên tệp và 26 PNG wireframe + contact sheets. Mockup chỉ minh họa, không dùng làm UI source hoặc app icon chính thức.
-
-## 15. Hình minh họa giao diện (đi kèm gói assets)
-
-Hai logo dưới đây được giữ nguyên từ các ảnh nguồn, không vẽ lại:
-
-![Logo nền trắng](assets/logo_light_original.png)
-
-![Logo nền xanh](assets/logo_dark_original.png)
-
-### Bộ wireframe 01
-
-![Bộ wireframe 01](assets/wireframes_sheet_01.png)
-
-### Bộ wireframe 02
-
-![Bộ wireframe 02](assets/wireframes_sheet_02.png)
-
-### Bộ wireframe 03
-
-![Bộ wireframe 03](assets/wireframes_sheet_03.png)
-
-### Bộ wireframe 04
-
-![Bộ wireframe 04](assets/wireframes_sheet_04.png)
-
-### Bộ wireframe 05
-
-![Bộ wireframe 05](assets/wireframes_sheet_05.png)
-
-### Bộ wireframe 06
-
-![Bộ wireframe 06](assets/wireframes_sheet_06.png)
-
-### Bộ wireframe 07
-
-![Bộ wireframe 07](assets/wireframes_sheet_07.png)
-
+Markdown này là nguồn UI/UX dùng chung. Không giữ bản DOCX thiết kế trùng hoặc
+thư mục ảnh wireframe cũ trong `docs/`. Logo/font runtime được giữ nguyên tại
+`src/assets/`; component thực tế tại `src/lib/design_system/` và các feature.
+Xem [báo cáo tổng kết](BAO_CAO_TONG_KET_DE_TAI.docx) cho kết quả, giới hạn và
+những hạng mục còn cần nghiệm thu; checklist ở §12 không tự xác nhận đã đạt.
+Quy trình thay đổi và review theo [Git nhóm](QUY_TRINH_GIT_NHOM.md).

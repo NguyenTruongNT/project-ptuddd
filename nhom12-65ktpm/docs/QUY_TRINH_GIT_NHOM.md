@@ -1,11 +1,11 @@
 # QUY TRÌNH GIT VÀ PHỐI HỢP NHÓM – STUDYSHARE
 
-> **Mã tài liệu:** SS-GIT  
-> **Phiên bản:** 1.2 – Quy chuẩn commit nguyên tử theo nhiệm vụ cho bốn thành viên; hướng dẫn giữ lịch sử PR  
-> **Nhóm:** 12 – Lớp 65KTPM  
-> **Nhóm trưởng:** Nguyễn Văn Trường  
-> **Kho Fork:** `NguyenTruongNT/project-ptuddd`  
-> **Kho gốc của giảng viên:** `oanhcuongdo/project-ptuddd`  
+> **Mã tài liệu:** SS-GIT\
+> **Phiên bản:** 1.2 – Quy chuẩn commit nguyên tử theo nhiệm vụ cho bốn thành viên; hướng dẫn giữ lịch sử PR\
+> **Nhóm:** 12 – Lớp 65KTPM\
+> **Nhóm trưởng:** Nguyễn Văn Trường\
+> **Kho Fork:** `NguyenTruongNT/project-ptuddd`\
+> **Kho gốc của giảng viên:** `oanhcuongdo/project-ptuddd`\
 > **Phạm vi:** Quy trình Git/GitHub; **không thay đổi quy tắc nghiệp vụ của ứng dụng**.
 
 ## 1. Nguyên tắc ưu tiên
@@ -295,6 +295,15 @@ Mỗi người có Issue, nhánh, commit cá nhân, PR, review, UI, nghiệp v�
 **Lưu ý:** các tài liệu kỹ thuật mới chỉ được xem là chuẩn trên `integration/nhom12-65ktpm` sau khi PR tương ứng được review và merge; không mặc định file trên feature đã được tích hợp.
 
 AI không được tự coi đề xuất nghiệp vụ là quy tắc đã chốt, tự tạo model trùng, tự đổi ID fixture dùng chung hoặc tự gọi `updateStatus('COMPLETED')` để bỏ qua các điều kiện bàn giao.
+
+### Bộ tài liệu chính thức
+
+`docs/` giữ 8 nguồn chung: đề cương DOCX, SS-BR, quy trình hoạt động, UI/UX,
+nền tảng kỹ thuật, contracts, state machines và quy trình Git; kèm một
+[báo cáo tổng kết DOCX](BAO_CAO_TONG_KET_DE_TAI.docx).
+Hướng dẫn chạy tập trung trong [README ứng dụng](../src/README.md).
+Không thêm bản sao thiết kế, ảnh wireframe, nhật ký cá nhân hoặc đặc tả theo ngày
+thành nguồn chính thức; lịch sử công việc tra qua Git/PR.
 
 ## 12. Nộp bài cuối kỳ
 
