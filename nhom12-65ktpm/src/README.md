@@ -15,7 +15,11 @@ flutter run -d emulator-5554
 
 Nếu mã thiết bị khác `emulator-5554`, lấy mã chính xác bằng `flutter devices` rồi thay thế. Ứng dụng mặc định đọc `assets/config/supabase.public.json` đã có trong Git để kết nối project development của nhóm. Máy mới không cần tạo `.dart_tool/supabase.cloud.json`; `flutter clean` không xóa file cấu hình công khai này. Cần có Internet và mỗi thành viên dùng tài khoản thử nghiệm riêng.
 
-Auth/Profile, Material/ảnh SCR-07/08/09 và Listing ngày 3 dùng Supabase thật. Cloud development đã có bốn migration Listing ngày 26/11/2026. QR Material và Home ngày 4 đã triển khai và kiểm thử Supabase Cloud development ngày 27/11/2026; camera scan QR và các module khác theo phân công tích hợp riêng. Chạy Chrome bằng `flutter run -d chrome` để kiểm tra với backend mặc định; không coi màn preview mock là dữ liệu Cloud.
+Auth/Profile, Material/ảnh, Listing, Request/mượn trả, Transaction/Payment/Issue,
+Delivery/Handover, QR/Home và thông báo đã nối Supabase thật. Cloud development
+đã đồng bộ **25/25 migration** và bật kiểm tra mật khẩu hiện tại khi đổi mật khẩu
+ngày 30/11/2026. Chạy Chrome bằng `flutter run -d chrome` để kiểm tra với backend
+mặc định; nghiệm thu camera/GPS trên điện thoại được ghi riêng trong tài liệu bàn giao.
 
 ## Chạy demo không kết nối Supabase
 
@@ -43,12 +47,34 @@ Tại thư mục gốc repository:
 
 ## Phạm vi hiện tại
 
-- Có 5 tab, các route nghiệp vụ, theme/l10n và repository Supabase cho các module đã ghép qua #30–#33.
-- Nhánh Auth/Profile bổ sung Splash, đăng nhập/đăng ký, xác minh email, quên/đổi mật khẩu qua PKCE deep link, auth guard, hồ sơ cá nhân và logout; lưu tùy chọn giao diện trên thiết bị.
-- Material/Listing, Transaction/Payment/Issue, Request/mượn trả và Handover đã có repository/RPC thật. Cloud development đã đủ 20 migration ngày 29/11/2026; luồng liên thông Request → giao hộ → trả, SELL/DONATE, ảnh và thông báo đã chạy đạt với JWT/Storage/RPC thật theo [bàn giao ngày 5](../docs/BAN_GIAO_TICH_HOP_NGAY_5.md). Notification ưu tiên RPC và giữ adapter bảng RLS trong giai đoạn chuyển tiếp; camera QR thực tế vẫn cần Đăng tích hợp. Cache riêng tư gắn với phiên, không lấy tài khoản mock làm actor thật.
+- Có 5 tab, các route nghiệp vụ, theme/l10n và repository Supabase cho các module đã tích hợp đến PR #38.
+- Auth/Profile có Splash, đăng nhập/đăng ký, xác minh email, khôi phục mật khẩu qua email/PKCE, đổi mật khẩu khi đang đăng nhập, auth guard, hồ sơ cá nhân và logout; lưu tùy chọn giao diện trên thiết bị.
+- Material/Listing, Transaction/Payment/Issue, Request/mượn trả, Delivery/Handover và Notification đã có repository/RPC thật. Luồng liên thông Request → giao hộ → trả, SELL/DONATE, ảnh và thông báo dùng JWT/Storage/RPC thật theo [bàn giao ngày 5](../docs/BAN_GIAO_TICH_HOP_NGAY_5.md). Điểm hẹn, tên người tham gia và quyền đọc lấy từ backend; UUID chỉ hiển thị trong mục hỗ trợ. Cache riêng tư gắn với phiên, không lấy tài khoản mock làm actor thật.
+- Notification ưu tiên RPC, giữ adapter bảng RLS trong giai đoạn chuyển tiếp. Nghiệm thu camera/GPS trên thiết bị thật và xử lý dữ liệu bàn giao legacy thiếu ảnh được theo dõi riêng trong tài liệu bàn giao.
 - Không suy diễn dữ liệu mock là giao dịch đã được xác nhận; quyền và state transition phải được kiểm tra tại server.
 
 Phân công module, quy trình commit và checklist bàn giao: **`../docs/SHARED_HANDOFF.md`** và **`../docs/QUY_TRINH_GIT_NHOM.md`**.
+
+## Đổi mật khẩu từ Cá nhân
+
+Đăng nhập → Cá nhân → Đổi mật khẩu → nhập mật khẩu hiện tại, mật khẩu mới và
+xác nhận. Mật khẩu mới phải khác mật khẩu cũ, đạt policy bên dưới và được Auth
+kiểm tra ở server. Sau khi đổi thành công, đăng nhập lại bằng mật khẩu mới;
+refresh token của các phiên cũ bị thu hồi. Recovery qua email vẫn hoạt động khi
+quên mật khẩu hiện tại; tài khoản chỉ dùng OAuth quản lý mật khẩu tại nhà cung cấp.
+
+Kiểm thử Cloud bằng tài khoản QA riêng, chỉ chạy khi được giao nghiệm thu backend:
+
+```powershell
+./tool/test_password_cloud.ps1
+./tool/test_handoff_cloud.ps1
+```
+
+Các script giới hạn đúng project development đã link, dùng quyền quản trị ở
+tiến trình test để tạo/dọn fixture và dùng JWT người dùng cho thao tác sản phẩm.
+Không gửi mật khẩu/token quản trị vào app hoặc log. Auth test kiểm tra thiếu/sai
+mật khẩu hiện tại, đổi mật khẩu, thu hồi phiên và recovery; handoff test kiểm tra
+luồng liên thông cùng quyền đọc tên người tham gia/điểm hẹn.
 
 ## Chạy và kiểm tra Auth/Profile ngày 1
 
@@ -109,5 +135,5 @@ Dừng phiên app đang chạy với local defines trước khi chạy lại b�
 Để kiểm thử ghi Cloud bằng tài khoản QA dùng một lần: `./tool/test_qr_home_cloud.ps1`.
 Script chỉ nhận đúng project development đã link, cần CLI quản trị đã đăng nhập,
 và tự dọn fixture; không deploy migration. Test local tiếp tục dùng script ở trên.
-Không dùng admin key trong app. Camera scan QR trên Android cần tích hợp với Đăng;
+Không dùng admin key trong app.
 QR server/ô nhập payload và kiểm thử tự động không thay cho nghiệm thu camera thật.

@@ -227,7 +227,32 @@ lệnh chung), 335 pgTAP đạt; hai harness Auth/recovery và password policy c
 riêng qua Supabase local thật đều đạt; analyze và DB lint không có lỗi.
 Build web debug và APK ARM64 debug đều đạt.
 Migration `20261129000800` và `auth.email.require_current_password=true` đã áp
-local. Cloud chưa áp dụng trong bước chỉ sửa code: cần triển khai migration và
-cấu hình Auth trước nghiệm thu Cloud; không tự sửa các bản ghi demo/lịch sử cũ.
-Hai nhóm thay đổi được bàn giao thành hai commit UI và Auth trên nhánh
-`feature/nhom12/truong-qr-home`; chờ thành viên khác review trước khi merge.
+local khi bàn giao PR #38; hai commit UI/Auth đã được review và merge vào
+integration. Cloud được đồng bộ trong đợt bên dưới; giữ nguyên các bản ghi demo/lịch sử cũ.
+
+## 10. Đồng bộ Cloud và chuẩn bị nghiệm thu trước phát hành — 30/11/2026
+
+Cloud development đã đủ **25/25 migration**, gồm nhãn tên người tham gia tại
+`20261129000800`. Cấu hình Auth đã bật `require_current_password`; config diff
+không còn thay đổi thuộc tính được quản lý, 17 thuộc tính ngoài phạm vi giữ
+nguyên (SMTP, redirect, MFA và các thiết lập khác).
+
+Harness `tool/test_password_cloud.ps1` đạt với SDK và AuthSessionService thật:
+thiếu/sai mật khẩu hiện tại bị chặn; mật khẩu mới đăng nhập được, mật khẩu cũ và
+refresh token cũ bị từ chối; recovery được Auth xác minh vẫn đặt mật khẩu mà
+không cần mật khẩu cũ. Link recovery QA được tạo/xác minh bằng API, không gửi
+email; kết quả này không thay cho nghiệm thu mở email/deep link trên điện thoại.
+Harness `tool/test_handoff_cloud.ps1` chạy đạt luồng Request, giao hộ, trả,
+SELL/DONATE, QR, ảnh và thông báo; bổ sung xác nhận nhãn tên từ RPC, C chưa được
+chọn không đọc tên các bên hoặc điểm hẹn riêng. Tài khoản/fixture QA được dọn
+đúng UUID sau mỗi lần chạy. Sau dọn QA, count/hash của 27 bảng public/private/
+Storage khớp baseline, Auth vẫn 8 tài khoản, không còn tài khoản hay manifest QA.
+DB lint Cloud không có lỗi. Log tại `src/.dart_tool/backend-sync-*`, bị Git bỏ qua.
+Analyze không có issue; 475 test Flutter đạt, 9 test tích hợp opt-in bỏ qua trong
+lệnh chung. Hai harness Cloud ở trên đã chạy riêng và đạt, không suy từ test mock.
+
+README ứng dụng được cập nhật theo backend hiện tại; tỷ lệ 100% trong danh sách
+nhóm là mức hoàn thành phần việc được giao theo xác nhận của nhóm trưởng.
+Đồng bộ commit `faa1d56` từ `upstream/main` bằng Git merge, giữ nguyên hai file
+báo cáo thống kê do thầy thêm và lịch sử tác giả. Không chỉnh README/.gitignore
+gốc. Chưa mở PR `integration/nhom12-65ktpm` → `nhom12-65ktpm` hoặc PR nộp thầy.
