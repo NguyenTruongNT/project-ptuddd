@@ -10,6 +10,56 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get authChangePasswordTitle => 'Change password';
+
+  @override
+  String get authCurrentPassword => 'Current password';
+
+  @override
+  String get authNewPassword => 'New password';
+
+  @override
+  String get authRepeatNewPassword => 'Confirm new password';
+
+  @override
+  String get authChangePasswordHint =>
+      'You will need to sign in again after changing your password. Other devices must sign in again when their sessions expire.';
+
+  @override
+  String get authCurrentPasswordWrong =>
+      'The current password is incorrect. Please enter it again.';
+
+  @override
+  String get authPasswordDifferent =>
+      'Choose a password different from your current password.';
+
+  @override
+  String get authPasswordChangeUnknown =>
+      'The password change result is unknown. End the session and sign in again; use password recovery if needed.';
+
+  @override
+  String get authPasswordChangeSignOutPending =>
+      'Your password has changed. Ending all sessions has not been confirmed; please retry signing out.';
+
+  @override
+  String get authFinishSignOut => 'End session and sign in again';
+
+  @override
+  String get authPasswordProviderOnly =>
+      'This account uses a sign-in provider. Manage its password with that provider; setting an initial StudyShare password requires a separate verification flow.';
+
+  @override
+  String get authPasswordRecoveryLink => 'Forgot your current password?';
+
+  @override
+  String get authPasswordChangeSessionExpired =>
+      'The account session has changed or expired. Please sign in again.';
+
+  @override
+  String get authReauthenticationRequired =>
+      'Additional verification is required. Sign out and sign in again before changing your password.';
+
+  @override
   String get listingTitle => 'Publish';
 
   @override

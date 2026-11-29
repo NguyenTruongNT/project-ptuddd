@@ -10,6 +10,7 @@ class AppRoutes {
   static const forgotPassword = '/auth/forgot-password';
   static const checkEmail = '/auth/check-email';
   static const resetPassword = '/auth/reset-password';
+  static const changePassword = '/account/change-password';
   static const authCallback = '/auth/callback';
   static const home = '/home';
   static const explore = '/explore';

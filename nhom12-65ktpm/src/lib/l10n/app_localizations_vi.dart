@@ -10,6 +10,56 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get authChangePasswordTitle => 'Đổi mật khẩu';
+
+  @override
+  String get authCurrentPassword => 'Mật khẩu hiện tại';
+
+  @override
+  String get authNewPassword => 'Mật khẩu mới';
+
+  @override
+  String get authRepeatNewPassword => 'Nhập lại mật khẩu mới';
+
+  @override
+  String get authChangePasswordHint =>
+      'Sau khi đổi mật khẩu, bạn cần đăng nhập lại. Các phiên trên thiết bị khác cũng được yêu cầu đăng nhập lại khi hết hiệu lực.';
+
+  @override
+  String get authCurrentPasswordWrong =>
+      'Mật khẩu hiện tại chưa đúng. Vui lòng nhập lại.';
+
+  @override
+  String get authPasswordDifferent =>
+      'Hãy chọn mật khẩu khác mật khẩu hiện tại.';
+
+  @override
+  String get authPasswordChangeUnknown =>
+      'Chưa xác định mật khẩu đã đổi hay chưa. Hãy kết thúc phiên rồi đăng nhập lại; dùng Quên mật khẩu nếu cần.';
+
+  @override
+  String get authPasswordChangeSignOutPending =>
+      'Mật khẩu đã đổi. Chưa xác nhận kết thúc tất cả phiên đăng nhập; hãy thử kết thúc phiên lại.';
+
+  @override
+  String get authFinishSignOut => 'Kết thúc phiên và đăng nhập lại';
+
+  @override
+  String get authPasswordProviderOnly =>
+      'Tài khoản này sử dụng nhà cung cấp đăng nhập. Hãy quản lý mật khẩu tại nhà cung cấp; thiết lập mật khẩu StudyShare lần đầu cần một luồng xác minh riêng.';
+
+  @override
+  String get authPasswordRecoveryLink => 'Quên mật khẩu hiện tại?';
+
+  @override
+  String get authPasswordChangeSessionExpired =>
+      'Phiên tài khoản đã thay đổi hoặc hết hạn. Vui lòng đăng nhập lại.';
+
+  @override
+  String get authReauthenticationRequired =>
+      'Phiên cần xác minh bổ sung. Hãy đăng xuất và đăng nhập lại trước khi đổi mật khẩu.';
+
+  @override
   String get listingTitle => 'Đăng tin';
 
   @override

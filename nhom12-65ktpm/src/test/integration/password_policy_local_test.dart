@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:studyshare/core/auth/auth_session_service.dart';
+import 'package:studyshare/core/auth/auth_repository.dart';
 
 class _MemoryStorage extends GotrueAsyncStorage {
   final _values = <String, String>{};
@@ -92,7 +94,9 @@ void main() {
       expect(created.session, isNotNull);
       for (final candidate in weak) {
         try {
-          await client.auth.updateUser(UserAttributes(password: candidate));
+          await client.auth.updateUser(
+            UserAttributes(password: candidate, currentPassword: password),
+          );
           fail('Weak password was accepted by updateUser');
         } on AuthException catch (error) {
           expect(error.code, 'weak_password');
@@ -100,7 +104,44 @@ void main() {
       }
       await other.auth.signInWithPassword(email: email, password: password);
       final next = '${password}Next';
-      await client.auth.updateUser(UserAttributes(password: next));
+      // Gọi trực tiếp SDK để chứng minh đây là ràng buộc server, không chỉ UI.
+      for (final (current, code) in [
+        (null, 'current_password_required'),
+        ('WrongCurrent1!', 'current_password_mismatch'),
+      ]) {
+        await expectLater(
+          client.auth.updateUser(
+            UserAttributes(password: next, currentPassword: current),
+          ),
+          throwsA(
+            isA<AuthException>().having(
+              (e) => e.code,
+              'code',
+              code == 'current_password_mismatch'
+                  ? anyOf(code, 'current_password_invalid')
+                  : code,
+            ),
+          ),
+        );
+      }
+      await expectLater(
+        client.auth.updateUser(
+          UserAttributes(password: password, currentPassword: password),
+        ),
+        throwsA(
+          isA<AuthException>().having((e) => e.code, 'code', 'same_password'),
+        ),
+      );
+      expect(
+        await AuthSessionService(client)
+            .changePassword(currentPassword: password, newPassword: next),
+        PasswordChangeOutcome.signedOut,
+      );
+      expect(client.auth.currentSession, isNull);
+      await expectLater(
+        other.auth.refreshSession(),
+        throwsA(isA<AuthException>()),
+      );
       await expectLater(
         other.auth.signInWithPassword(email: email, password: password),
         throwsA(

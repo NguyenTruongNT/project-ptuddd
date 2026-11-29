@@ -4,6 +4,12 @@ import 'package:studyshare/core/auth/auth_repository.dart';
 import 'package:studyshare/core/auth/profile_repository.dart';
 
 class FakeAuthRepository implements AuthRepository {
+  @override
+  PasswordChangeOutcome? get pendingPasswordChange =>
+      passwordChangeCalls > 0 &&
+          passwordOutcome != PasswordChangeOutcome.signedOut
+      ? passwordOutcome
+      : null;
   AuthSnapshot snapshot = const AuthSnapshot.signedOut();
   final _events = StreamController<AuthSnapshot>.broadcast(sync: true);
   int loginCalls = 0;
@@ -11,6 +17,11 @@ class FakeAuthRepository implements AuthRepository {
   int registerCalls = 0;
   int signOutCalls = 0;
   int recoveryCalls = 0;
+  int passwordChangeCalls = 0;
+  int passwordSignOutCalls = 0;
+  Object? passwordChangeError;
+  Completer<void>? passwordChangePending;
+  PasswordChangeOutcome passwordOutcome = PasswordChangeOutcome.signedOut;
   final socialCalls = <SocialAuthProvider>[];
   Completer<void>? socialPending;
   Object? socialError;
@@ -96,6 +107,26 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     signOutCalls++;
+    emit(const AuthSnapshot.signedOut());
+  }
+
+  @override
+  Future<PasswordChangeOutcome> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    passwordChangeCalls++;
+    await passwordChangePending?.future;
+    if (passwordChangeError != null) throw passwordChangeError!;
+    if (passwordOutcome == PasswordChangeOutcome.signedOut) {
+      emit(const AuthSnapshot.signedOut());
+    }
+    return passwordOutcome;
+  }
+
+  @override
+  Future<void> finishPasswordChangeSignOut() async {
+    passwordSignOutCalls++;
     emit(const AuthSnapshot.signedOut());
   }
 }

@@ -24,6 +24,7 @@ import 'route_catalog_page.dart';
 import 'studyshare_shell.dart';
 import '../core/auth/auth_session_providers.dart';
 import '../features/auth/presentation/auth_form_page.dart';
+import '../features/auth/presentation/change_password_page.dart';
 import '../features/auth/presentation/splash_page.dart';
 import '../features/profile_settings/profile_page.dart';
 import 'auth_redirect.dart';
@@ -329,6 +330,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => _page(const SettingsPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.changePassword,
+        builder: (_, _) => _page(const ChangePasswordPage(), leaves: false),
       ),
       GoRoute(
         path: AppRoutes.screenCatalog,
