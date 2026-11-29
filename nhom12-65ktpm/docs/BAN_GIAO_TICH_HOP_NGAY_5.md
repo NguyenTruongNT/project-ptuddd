@@ -154,3 +154,27 @@ không force-push hoặc tự merge trước khi thành viên khác review.
 | `fix(nhom12-65ktpm): handover - xac thuc anh upload va MIME JPEG` | Migration guard ảnh, audit, Storage client/Prepare/provider, test lỗi camera và fixture pgTAP Handover |
 | `feat(nhom12-65ktpm): handoff - kiem thu luong lien thong Cloud va Android` | pgTAP phối hợp, HTTP harness/script local/Cloud, helper cleanup Cloud theo UUID và cleanup integration hiện có; Android sử dụng script đã có |
 | `docs(nhom12-65ktpm): handoff - chot nghiep vu va ban giao ngay 5` | SS-BR, contracts, đề xuất Notification, shared handoff, README và tài liệu này |
+
+## 7. Bổ sung điểm vào nhận bàn giao trực tiếp
+
+Sau mốc bàn giao trên, SCR-14 đã nối lượt trực tiếp thật sang SCR-18/20:
+người giao tiếp tục chuẩn bị khi PENDING; người nhận mở **Xem minh chứng và xác
+nhận nhận** khi đã nộp ảnh. Áp dụng cả giao A → B và trả B → A. Mở từ thông báo
+hoặc quay lại màn cha đều tải lại snapshot; có nút Tải lại cho thiết bị khác.
+Không cần sao chép Handover ID vào URL. Contract bổ sung tại [§18](CONTRACTS.md#18-điểm-vào-bàn-giao-trực-tiếp-từ-transaction).
+
+Kiểm tra bản bổ sung ngày 29/11/2026: analyze không có issue, 447 unit/widget đạt
+(8 integration opt-in bỏ qua trong lệnh chung), pgTAP 299/299 trên 11 file,
+DB lint không có lỗi/warning, build web debug thành công. Chín test mới kiểm tra
+DTO cũ/sai, vai trò giao/nhận, cache thông báo, mobile 360px và điều hướng qua
+màn SCR-18/20 thật. Harness HTTP local và Cloud đều đạt cả BORROW trực tiếp hai
+chiều, DONATE/SELL, giao hộ, ảnh/Signed URL và QR với JWT thật.
+
+Cloud đã áp migration `20261129000400`, tổng 21 phiên bản. Sau dọn QA, count/hash
+25 bảng public/Storage khớp trước chạy; Auth vẫn 8 tài khoản, 0 tài khoản
+`handoff-*`, 0 manifest còn lại. Hash `auth.users` thay đổi trong khoảng kiểm tra,
+nên không kết luận dữ liệu Auth khớp từng cột chỉ từ số lượng tài khoản.
+Log/baseline: `src/.dart_tool/direct-handover-*`, không đưa vào Git.
+Không chạy lại nghiệm thu camera/thiết bị Android cho bản này; guard ảnh legacy
+và operation cutover giữ trạng thái đã nêu ở trên. Bản sửa được gom một commit
+local trên `feature/nhom12/truong-qr-home`, chưa push GitHub.

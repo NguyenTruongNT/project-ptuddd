@@ -11,6 +11,7 @@ import '../../../design_system/widgets/study_empty.dart';
 import '../../../design_system/widgets/study_error.dart';
 import '../../../design_system/widgets/study_loading.dart';
 import '../../transactions/domain/idempotency_key.dart';
+import '../../transactions/providers/transaction_providers.dart';
 import '../data/supabase_notification_repository.dart'
     show notificationFetchLimit;
 import '../domain/notification_labels.dart';
@@ -161,6 +162,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     }
     if (readError != null) _toast(readError);
     if (!mounted) return;
+    // Giao dịch có thể đã mở trước lúc người giao nộp ảnh. Bỏ snapshot cũ để
+    // người nhận thấy ngay lượt bàn giao đang chờ khi mở từ thông báo.
+    if (notice.entityType == NotificationEntityType.transaction) {
+      refreshTransaction(ref, notice.entityId);
+    }
     await context.push(target);
     // Quay lại hộp thư: tải lại vì có thể đã phát sinh thông báo mới.
     if (!_otherOwner(owner)) _reload();

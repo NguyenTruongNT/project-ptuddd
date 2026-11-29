@@ -558,3 +558,28 @@ A/B/C/outsider, upload/Signed URL thật, retry notification và fanout Issue.
 Dữ liệu nghiệp vụ của 26 bảng khớp count/hash trước/sau sau khi chuẩn hóa các cột
 mặc định mới; fixture đã dọn. Chưa chạy operation cutover; 24 Handover legacy
 awaiting không có ảnh đạt guard mới cần xử lý theo luồng nghiệp vụ trước ACK.
+
+## 18. Điểm vào bàn giao trực tiếp từ Transaction
+
+Migration `20261129000400_direct_handover_entry.sql` bổ sung dữ liệu cho
+`get_transaction_details(text)` và `get_my_transactions()`, dùng lại
+`TransactionDetails` và `Handover` hiện có:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `directHandover` | Lượt trực tiếp PENDING/awaiting đang mở, đúng chiều giao A → B hoặc trả B → A; null khi không có |
+| `canPrepareDirectHandover` | Người giao được tiếp tục SCR-18 khi lượt còn PENDING |
+| `canReviewDirectHandover` | Người nhận được mở SCR-20 khi đã nộp minh chứng và chờ xác nhận |
+
+Server chọn lượt mới nhất đúng chiều và không gắn DeliveryTask; không lấy nhầm
+chặng giao hộ, lượt đã đóng hoặc lượt giao cũ khi đang trả. Chỉ A/B được đọc;
+helper private không cấp EXECUTE cho client. DTO không chứa QR, private path
+hoặc Signed URL. Adapter chấp nhận DTO cũ thiếu trường mới, nhưng từ chối quyền
+sai kiểu hoặc context sai giao dịch/người tham gia.
+
+SCR-14 hiển thị nút mở SCR-18/20 theo quyền trên. Quay lại màn cha hoặc mở từ
+thông báo phải tải lại snapshot; có nút Tải lại cho thay đổi từ thiết bị khác.
+Quyền review không thay quyền ACK: SCR-20 và RPC hiện có vẫn kiểm tra người nhận,
+ảnh đã upload, QR, trạng thái và Issue. Không thay `allowedActions`, chữ ký
+command, receipt, holder, owner hoặc lịch sử. Lượt legacy thiếu ảnh vẫn bị guard
+ACK hiện có chặn; không tự sửa dữ liệu để vượt validation.

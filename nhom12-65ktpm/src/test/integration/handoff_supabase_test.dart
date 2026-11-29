@@ -314,7 +314,12 @@ void main() {
       final owner = SupabaseMaterialWorkspace(clients[0], users[0]);
       final listings = SupabaseListingWorkspace(a);
       final books = <(Material, ManagedListing, String)>[];
-      for (final type in [OfferType.borrow, OfferType.donate, OfferType.sell]) {
+      for (final type in [
+        OfferType.borrow,
+        OfferType.donate,
+        OfferType.sell,
+        OfferType.borrow,
+      ]) {
         final image = await owner.uploadImage(
           MaterialPhoto(
             localId: key(),
@@ -489,6 +494,23 @@ void main() {
             idempotencyKey: key(),
           ),
         );
+        if (delivery == null) {
+          final fromDetails = (await SupabaseTransactionQueryRepository(
+            rpcs[from],
+          ).getTransactionDetails(transaction))!;
+          final toDetails = (await SupabaseTransactionQueryRepository(rpcs[to])
+              .getTransactionDetails(transaction))!;
+          expect(fromDetails.directHandover!.id, h.id);
+          expect(fromDetails.canPrepareDirectHandover, isTrue);
+          expect(toDetails.canReviewDirectHandover, isFalse);
+        } else {
+          expect(
+            (await SupabaseTransactionQueryRepository(a)
+                    .getTransactionDetails(transaction))!
+                .directHandover,
+            isNull,
+          );
+        }
         _ok(
           await handovers[from].verifyMaterialCode(
             h.id,
@@ -522,7 +544,21 @@ void main() {
             idempotencyKey: key(),
           ),
         );
-        final paths = await handovers[to].getEvidencePaths(h.id);
+        var receivingId = h.id;
+        if (delivery == null) {
+          final context = (await SupabaseTransactionQueryRepository(rpcs[to])
+              .getTransactionDetails(transaction))!;
+          expect(context.canReviewDirectHandover, isTrue);
+          expect(context.canPrepareDirectHandover, isFalse);
+          receivingId = context.directHandover!.id;
+          expect(receivingId, h.id);
+          expect(
+            await SupabaseTransactionQueryRepository(rpcs[3])
+                .getTransactionDetails(transaction),
+            isNull,
+          );
+        }
+        final paths = await handovers[to].getEvidencePaths(receivingId);
         expect(paths, [path]);
         final signed = await HandoverEvidenceStorage(clients[to])
             .createSignedUrl(path);
@@ -532,7 +568,18 @@ void main() {
           HandoverEvidenceStorage(clients[3]).createSignedUrl(path),
           throwsA(anything),
         );
-        _ok(await handovers[to].confirmReceipt(h.id, idempotencyKey: key()));
+        _ok(
+          await handovers[to].confirmReceipt(
+            receivingId,
+            idempotencyKey: key(),
+          ),
+        );
+        expect(
+          (await SupabaseTransactionQueryRepository(a)
+                  .getTransactionDetails(transaction))!
+              .directHandover,
+          isNull,
+        );
       }
 
       await leg(txn.id, 0, courier, books[0].$3, delivery: task.id);
@@ -616,7 +663,7 @@ void main() {
             .confirmSellerPayment(sell.id, idempotencyKey: key()),
       );
       await leg(sell.id, 0, 1, books[2].$3);
-      for (final book in books.skip(1)) {
+      for (final book in books.skip(1).take(2)) {
         expect(
           (await admin
                   .from('materials')
@@ -716,6 +763,36 @@ void main() {
       expect(
         await SupabaseNotificationQueryRepository(rpcs[3]).getUnreadCount(),
         0,
+      );
+      // BORROW trực tiếp cả hai chiều dùng ID nhận từ read model SCR-14,
+      // không nhập đường dẫn/ID riêng và không lẫn lượt giao ban đầu với lượt trả.
+      final directRequest = _ok(
+        await requests[1].createRequest(
+          CreateRequestInput(
+            listingId: books[3].$2.listing.id,
+            requestedBorrowDays: 7,
+          ),
+          idempotencyKey: key(),
+        ),
+      );
+      final directTxn = _ok(
+        await requests[0].approveRequest(
+          directRequest.id,
+          idempotencyKey: key(),
+        ),
+      );
+      await leg(directTxn.id, 0, 1, books[3].$3);
+      _ok(
+        await SupabaseBorrowRepository(b)
+            .requestReturn(directTxn.id, idempotencyKey: key()),
+      );
+      await leg(directTxn.id, 1, 0, books[3].$3);
+      expect(
+        (await SupabaseTransactionQueryRepository(a)
+                .getTransactionDetails(directTxn.id))!
+            .transaction
+            .status,
+        TransactionStatus.completed,
       );
       // Hai lệnh đồng thời cùng key vẫn chỉ có một receipt server.
       final parallel = await Future.wait(

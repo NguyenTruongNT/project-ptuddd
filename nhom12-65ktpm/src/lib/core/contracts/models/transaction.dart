@@ -1,4 +1,5 @@
 import '../domain_enums.dart';
+import 'handover.dart';
 
 class StudyTransaction {
   const StudyTransaction({
@@ -146,6 +147,9 @@ class TransactionDetails {
     this.openIssueCount = 0,
     this.cancellationProposal,
     this.allowedActions = const {},
+    this.directHandover,
+    this.canPrepareDirectHandover = false,
+    this.canReviewDirectHandover = false,
   });
 
   final StudyTransaction transaction;
@@ -160,6 +164,12 @@ class TransactionDetails {
   final int openIssueCount;
   final CancellationProposal? cancellationProposal; // Đề nghị hủy đang chờ.
   final Set<TransactionAction> allowedActions;
+
+  // Lượt trực tiếp đang mở do server chọn đúng chiều giao/trả. Dùng lại Handover,
+  // không chứa ảnh private/QR; quyền dưới đây chỉ cho mở màn, không thay ACK server.
+  final Handover? directHandover;
+  final bool canPrepareDirectHandover;
+  final bool canReviewDirectHandover;
 
   String get id => transaction.id;
 
