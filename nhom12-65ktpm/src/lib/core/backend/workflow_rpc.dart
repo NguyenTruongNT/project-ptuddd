@@ -82,12 +82,20 @@ class WorkflowRpc {
   Future<T> read<T>(
     String name,
     Map<String, dynamic> params,
-    T Function(Object?) decode,
-  ) async {
+    T Function(Object?) decode, {
+    Future<T> Function()? onMissingRpc,
+  }) async {
     try {
       return decode(await _call(name, params));
     } catch (error) {
       _session();
+      // Chuyển tiếp có kiểm soát khi API chưa phát hành. Lỗi thiếu bảng/cột
+      // bên trong RPC, sai DTO hoặc lỗi mạng vẫn giữ nguyên mapping chung.
+      if (error is PostgrestException &&
+          error.code == 'PGRST202' &&
+          onMissingRpc != null) {
+        return onMissingRpc();
+      }
       throw _error(error, command: false);
     }
   }
@@ -150,8 +158,9 @@ class WorkflowRpc {
   Future<CommandResult<T>> receiptCommand<T>(
     String name,
     Map<String, dynamic> params,
-    T Function(Object?) decode,
-  ) async {
+    T Function(Object?) decode, {
+    Future<CommandResult<T>> Function()? onMissingRpc,
+  }) async {
     try {
       final raw = await _call(name, params);
       // Receipt command cũng trả lỗi nghiệp vụ dạng {ok:false, code}; ánh xạ
@@ -177,6 +186,11 @@ class WorkflowRpc {
         _session();
       } on AppError catch (e) {
         return CommandError(e.code, e.safeMessage);
+      }
+      if (error is PostgrestException &&
+          error.code == 'PGRST202' &&
+          onMissingRpc != null) {
+        return onMissingRpc();
       }
       final safe = _error(error, command: true);
       return CommandError(safe.code, safe.safeMessage);
