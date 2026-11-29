@@ -98,6 +98,90 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @authChangePasswordTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi mật khẩu'**
+  String get authChangePasswordTitle;
+
+  /// No description provided for @authCurrentPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu hiện tại'**
+  String get authCurrentPassword;
+
+  /// No description provided for @authNewPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu mới'**
+  String get authNewPassword;
+
+  /// No description provided for @authRepeatNewPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập lại mật khẩu mới'**
+  String get authRepeatNewPassword;
+
+  /// No description provided for @authChangePasswordHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sau khi đổi mật khẩu, bạn cần đăng nhập lại. Các phiên trên thiết bị khác cũng được yêu cầu đăng nhập lại khi hết hiệu lực.'**
+  String get authChangePasswordHint;
+
+  /// No description provided for @authCurrentPasswordWrong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu hiện tại chưa đúng. Vui lòng nhập lại.'**
+  String get authCurrentPasswordWrong;
+
+  /// No description provided for @authPasswordDifferent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy chọn mật khẩu khác mật khẩu hiện tại.'**
+  String get authPasswordDifferent;
+
+  /// No description provided for @authPasswordChangeUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xác định mật khẩu đã đổi hay chưa. Hãy kết thúc phiên rồi đăng nhập lại; dùng Quên mật khẩu nếu cần.'**
+  String get authPasswordChangeUnknown;
+
+  /// No description provided for @authPasswordChangeSignOutPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu đã đổi. Chưa xác nhận kết thúc tất cả phiên đăng nhập; hãy thử kết thúc phiên lại.'**
+  String get authPasswordChangeSignOutPending;
+
+  /// No description provided for @authFinishSignOut.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc phiên và đăng nhập lại'**
+  String get authFinishSignOut;
+
+  /// No description provided for @authPasswordProviderOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài khoản này sử dụng nhà cung cấp đăng nhập. Hãy quản lý mật khẩu tại nhà cung cấp; thiết lập mật khẩu StudyShare lần đầu cần một luồng xác minh riêng.'**
+  String get authPasswordProviderOnly;
+
+  /// No description provided for @authPasswordRecoveryLink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quên mật khẩu hiện tại?'**
+  String get authPasswordRecoveryLink;
+
+  /// No description provided for @authPasswordChangeSessionExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiên tài khoản đã thay đổi hoặc hết hạn. Vui lòng đăng nhập lại.'**
+  String get authPasswordChangeSessionExpired;
+
+  /// No description provided for @authReauthenticationRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiên cần xác minh bổ sung. Hãy đăng xuất và đăng nhập lại trước khi đổi mật khẩu.'**
+  String get authReauthenticationRequired;
+
   /// No description provided for @listingTitle.
   ///
   /// In vi, this message translates to:
@@ -293,19 +377,19 @@ abstract class AppLocalizations {
   /// No description provided for @listingDescription.
   ///
   /// In vi, this message translates to:
-  /// **'Mô tả đề nghị'**
+  /// **'Mô tả tin'**
   String get listingDescription;
 
   /// No description provided for @listingArea.
   ///
   /// In vi, this message translates to:
-  /// **'Khu vực hẹn chung (không bắt buộc)'**
+  /// **'Khu vực gặp dự kiến (không bắt buộc)'**
   String get listingArea;
 
   /// No description provided for @listingSave.
   ///
   /// In vi, this message translates to:
-  /// **'Lưu nháp lên máy chủ'**
+  /// **'Lưu nháp'**
   String get listingSave;
 
   /// No description provided for @listingLocal.
@@ -317,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @listingPublish.
   ///
   /// In vi, this message translates to:
-  /// **'Công bố'**
+  /// **'Đăng tin'**
   String get listingPublish;
 
   /// No description provided for @listingHide.

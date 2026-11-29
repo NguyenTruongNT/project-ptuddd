@@ -627,3 +627,19 @@ gọi một lần khi bấm và xác nhận, không tracking; từ chối quyề
 nhập địa chỉ được. Sửa địa chỉ bỏ tọa độ cũ. Mở chỉ đường bằng URL HTTPS ngoài app,
 không mở được thì giữ địa chỉ để sao chép. Hướng dẫn plugin: [geolocator](https://pub.dev/packages/geolocator),
 [url_launcher](https://pub.dev/packages/url_launcher).
+
+## 20. Nhãn người tham gia và giao diện chi tiết
+
+- `DeliveryTask` bổ sung tùy chọn `title`, `senderName`, `receiverName`, `courierName`; RPC trả `material_title`, `sender_display`, `receiver_display`, `courier_display` chỉ cho các bên đã có quyền xem chi tiết. C chưa được chọn vẫn không đọc tên các bên/địa chỉ riêng. `DeliveryApplication.applicantName` đọc `applicant_display` đã có trong RPC; người gửi xem ứng viên, người khác chỉ xem đơn của mình.
+- `Handover` bổ sung `fromName`, `toName`, `materialTitle` từ projection riêng tư đã qua guard. Migration `20261129000800_participant_display_labels.sql` bọc projection cũ, không đổi command/receipt, không mở SELECT Profile/Auth cho client. Field thiếu ở server cũ dùng nhãn thành viên chung; không dùng UUID làm tên hoặc suy đoán tên từ ID.
+- UI dùng UUID nguyên vẹn cho quyền/điều hướng; mã tham chiếu chỉ nằm trong mục hỗ trợ thu gọn. Màn tin bị khóa dùng nội dung đọc và lý do từ cờ server. Lưu local khác ACK máy chủ; màn hẹp/chữ lớn không ép các nút dài vào cùng hàng.
+- Chuỗi kịch bản trong dữ liệu demo không được tự cắt khỏi nội dung bằng regex phía UI. Việc chuẩn hóa dữ liệu Cloud cần đối chiếu bản ghi demo riêng, không sửa snapshot/lịch sử giao dịch.
+
+## 21. Đổi mật khẩu từ Cá nhân
+
+- Route riêng tư `/account/change-password`; mở từ Cá nhân, có Back và fallback về Cá nhân. Recovery đã xác minh vẫn có ưu tiên điều hướng cao hơn. `AuthRepository` thêm `changePassword(currentPassword,newPassword)`, `pendingPasswordChange` và `finishPasswordChangeSignOut()`.
+- Kết quả `PasswordChangeOutcome`: `signedOut`, `signOutPending` (update đã ACK), `unknown` (chưa rõ ACK update). Repository giữ trạng thái theo actor trong bộ nhớ, không giữ mật khẩu và không phát lại update khi thử kết thúc phiên. Tài khoản thay đổi thì không logout hộ tài khoản mới.
+- Adapter gọi `updateUser` với `currentPassword`; cấu hình `auth.email.require_current_password=true` cần áp dụng riêng ở local/Cloud. Giữ `secure_password_change` là cơ chế reauthentication riêng. Bản cấu hình Cloud được chuẩn bị ở `tool/cloud_auth_policy`, không tự triển khai trong bước chỉ sửa code.
+- Gọi endpoint logout global với access token của chính người dùng trước khi xóa phiên local, để lỗi mạng còn có thể thử logout lại. Đây là endpoint Auth thông thường dù SDK đặt dưới `auth.admin.signOut`; không dùng service_role. Access token của phiên khác có thể còn hiệu lực đến khi hết hạn.
+- UI kiểm tra ba trường, policy hiện có, mật khẩu mới khác cũ; không áp policy mới cho mật khẩu hiện tại. Dịch cả `current_password_invalid` và `current_password_mismatch` theo các phiên bản Auth. Xóa ô sau gửi/rời màn/đổi actor; OAuth-only không tự tạo mật khẩu. Gửi recovery từ trang này dùng email phiên hiện tại và giữ guard recovery hiện có.
+- Trước phát hành Cloud phải áp migration nhãn hiển thị và cấu hình Auth, chạy kiểm tra trực tiếp SDK: thiếu/sai mật khẩu hiện tại bị chặn, recovery vẫn thành công, mật khẩu cũ bị từ chối sau đổi và các phiên cũ không refresh được. Không xem unit test hoặc local đạt là Cloud đã triển khai.

@@ -1,9 +1,15 @@
 /// Không chuyển token vào UI hay URL.
 class AuthIdentity {
-  const AuthIdentity({required this.id, this.email, this.displayName});
+  const AuthIdentity({
+    required this.id,
+    this.email,
+    this.displayName,
+    this.supportsPasswordChange = true,
+  });
   final String id;
   final String? email;
   final String? displayName;
+  final bool supportsPasswordChange;
 }
 
 class AuthSnapshot {
@@ -39,8 +45,12 @@ class RegistrationOutcome {
 
 enum SocialAuthProvider { google, github }
 
+/// ACK đổi mật khẩu và kết thúc phiên là hai kết quả độc lập.
+enum PasswordChangeOutcome { signedOut, signOutPending, unknown }
+
 /// Session/actor do Supabase xác thực, không lấy từ dữ liệu demo.
 abstract interface class AuthRepository {
+  PasswordChangeOutcome? get pendingPasswordChange;
   Stream<AuthSnapshot> watchSession();
   Future<void> signIn({required String email, required String password});
   Future<void> signInWithProvider(SocialAuthProvider provider);
@@ -52,6 +62,11 @@ abstract interface class AuthRepository {
   Future<void> requestPasswordReset(String email);
   Future<void> resendConfirmation(String email);
   Future<void> completePasswordRecovery(String password);
+  Future<PasswordChangeOutcome> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+  Future<void> finishPasswordChangeSignOut();
   Future<void> signOut();
 }
 

@@ -12,3 +12,4 @@ password_requirements = "lower_upper_letters_digits_symbols"
 [auth.email]
 enabled = true
 enable_confirmations = true
+require_current_password = true

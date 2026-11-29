@@ -213,3 +213,21 @@ cho nghiệm thu GNSS/cấp quyền trên điện thoại vật lý. Log nằm t
 trên nhánh `feature/nhom12/truong-qr-home` để review cùng commit ở mục 7.
 APK thường đã cài và mở thành công trên điện thoại USB Android 15; chưa nghiệm
 thu GPS/camera thực tế trên điện thoại này.
+
+## 9. Tinh chỉnh giao diện và đổi mật khẩu tài khoản
+
+Các màn tin đăng/giao nhận dùng nền trơn, nhóm nội dung và thao tác rõ ràng;
+UUID nằm trong mục hỗ trợ, tên người tham gia lấy từ read model được cấp quyền.
+Tin bị khóa hiển thị nội dung đọc và lý do từ server. Đổi mật khẩu mở từ Cá nhân,
+kiểm tra mật khẩu hiện tại qua Auth, phân biệt ACK update/lỗi logout/mất ACK;
+recovery và các định danh nghiệp vụ được giữ nguyên. Contracts tại §20–21.
+
+Kiểm tra local: 474 Flutter unit/widget đạt (8 integration opt-in bỏ qua trong
+lệnh chung), 335 pgTAP đạt; hai harness Auth/recovery và password policy chạy
+riêng qua Supabase local thật đều đạt; analyze và DB lint không có lỗi.
+Build web debug và APK ARM64 debug đều đạt.
+Migration `20261129000800` và `auth.email.require_current_password=true` đã áp
+local. Cloud chưa áp dụng trong bước chỉ sửa code: cần triển khai migration và
+cấu hình Auth trước nghiệm thu Cloud; không tự sửa các bản ghi demo/lịch sử cũ.
+Hai nhóm thay đổi được bàn giao thành hai commit UI và Auth trên nhánh
+`feature/nhom12/truong-qr-home`; chờ thành viên khác review trước khi merge.

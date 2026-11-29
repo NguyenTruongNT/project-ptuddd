@@ -5,6 +5,46 @@ import 'package:studyshare/core/auth/auth_repository.dart';
 
 void main() {
   const signedIn = AuthSnapshot.signedIn(AuthIdentity(id: 'a'));
+  test('Đổi mật khẩu cần phiên và recovery vẫn có ưu tiên', () {
+    final path = Uri.parse(AppRoutes.changePassword);
+    final redirect = Uri.parse(
+      authRedirect(
+        location: path,
+        session: const AuthSnapshot.signedOut(),
+        loading: false,
+        demo: false,
+      )!,
+    );
+    expect(redirect.path, AppRoutes.signIn);
+    expect(redirect.queryParameters['from'], AppRoutes.changePassword);
+    expect(
+      authRedirect(
+        location: path,
+        session: signedIn,
+        loading: false,
+        demo: false,
+      ),
+      isNull,
+    );
+    expect(
+      authRedirect(
+        location: path,
+        session: const AuthSnapshot.signedIn(
+          AuthIdentity(id: 'a'),
+          recovering: true,
+        ),
+        loading: false,
+        demo: false,
+      ),
+      AppRoutes.resetPassword,
+    );
+    expect(
+      safeAuthDestination(
+        '${AppRoutes.changePassword}?password=discard#discard',
+      ),
+      AppRoutes.changePassword,
+    );
+  });
   test(
     'Đường dẫn QR giữ ID an toàn, bỏ payload/query và yêu cầu đăng nhập',
     () {

@@ -44,10 +44,18 @@ Color deliveryStatusColor(DeliveryTaskStatus status) {
 /// Các tab phân loại nhiệm vụ giao hộ tại màn hình SCR-15.
 enum DeliveryTab {
   available, // Có thể nhận (OPEN)
-  applied,   // Tôi đã ứng tuyển
-  active,    // Đang thực hiện
-  history,   // Lịch sử kết thúc
+  applied, // Tôi đã ứng tuyển
+  active, // Đang thực hiện
+  history, // Lịch sử kết thúc
 }
+
+String applicationStatusLabelVi(DeliveryApplicationStatus status) =>
+    switch (status) {
+      DeliveryApplicationStatus.pending => 'Đang chờ người gửi duyệt',
+      DeliveryApplicationStatus.accepted => 'Đã được chọn giao hộ',
+      DeliveryApplicationStatus.rejected => 'Chưa được chọn',
+      DeliveryApplicationStatus.withdrawn => 'Đã rút đơn',
+    };
 
 String deliveryTabLabelVi(DeliveryTab tab) {
   switch (tab) {

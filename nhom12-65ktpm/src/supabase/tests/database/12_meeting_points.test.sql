@@ -6,7 +6,7 @@ insert into auth.users(id,email) values
  ('d6600000-0000-4000-8000-000000000001','direct-a@example.test'),
  ('d6600000-0000-4000-8000-000000000002','direct-b@example.test'),
  ('d6600000-0000-4000-8000-000000000003','direct-c@example.test');
-insert into public.profiles(user_id,display_name) select id,'QA direct' from auth.users
+insert into public.profiles(user_id,display_name) select id,'QA direct '||right(id::text,1) from auth.users
  where id in ('d6600000-0000-4000-8000-000000000001','d6600000-0000-4000-8000-000000000002','d6600000-0000-4000-8000-000000000003');
 insert into public.materials(id,owner_id,holder_id,title,subject,condition) values
  ('e6600000-0000-4000-8000-000000000001','d6600000-0000-4000-8000-000000000001','d6600000-0000-4000-8000-000000000001','Direct QA','CNTT','Tot');
@@ -54,6 +54,8 @@ select extensions.throws_ok('select * from private.ss_meeting_plans','42501',nul
 
 set local request.jwt.claim.sub='d6600000-0000-4000-8000-000000000002';
 select extensions.is(public.get_handover_details((select reply->'data'->>'id' from meeting_result where kind='direct'))->'meeting'->>'note','17h','B xem ghi chu rieng');
+select extensions.is(public.get_handover_details((select reply->'data'->>'id' from meeting_result where kind='direct'))->>'from_display','QA direct 1','Handover supplies sender name');
+select extensions.is(public.get_handover_details((select reply->'data'->>'id' from meeting_result where kind='direct'))->>'to_display','QA direct 2','Handover supplies receiver name');
 select extensions.is(public.set_handover_meeting((select reply->'data'->>'id' from meeting_result where kind='direct'),
  '{"pickup":{"description":"Bad edit"}}','edit-b')->>'code','FORBIDDEN','B khong sua diem cua A');
 set local request.jwt.claim.sub='d6600000-0000-4000-8000-000000000003';
@@ -85,12 +87,15 @@ insert into meeting_result values('task',public.create_delivery_task_with_meetin
 select extensions.is((select reply->>'ok' from meeting_result where kind='task'),'true','Tao Task kem hai diem va note');
 set local request.jwt.claim.sub='d6600000-0000-4000-8000-000000000003';
 select extensions.is(public.get_delivery_task_details((select reply->'data'->>'id' from meeting_result where kind='task'))->'task'->'meeting','null'::jsonb,'C chua duoc chon khong xem JSON dia chi');
+select extensions.is(public.get_delivery_task_details((select reply->'data'->>'id' from meeting_result where kind='task'))->'task'->>'sender_display',null::text,'Unselected applicant cannot read participant names');
 reset role;
 update public.delivery_tasks set assigned_courier_id='d6600000-0000-4000-8000-000000000003',status='ASSIGNED'
  where id=(select (reply->'data'->>'id')::uuid from meeting_result where kind='task');
 set local role authenticated;
 set local request.jwt.claim.sub='d6600000-0000-4000-8000-000000000003';
 select extensions.is(public.get_delivery_task_details((select reply->'data'->>'id' from meeting_result where kind='task'))->'task'->'meeting'->>'note','Private 18h','C da chon duoc xem ghi chu');
+select extensions.is(public.get_delivery_task_details((select reply->'data'->>'id' from meeting_result where kind='task'))->'task'->>'sender_display','QA direct 1','Selected courier sees sender display');
+select extensions.is(public.get_delivery_task_details((select reply->'data'->>'id' from meeting_result where kind='task'))->'task'->>'courier_display','QA direct 3','Selected courier sees own display');
 reset role;
 select extensions.is(has_function_privilege('anon','public.create_handover_with_meeting(text,text,jsonb,text)','EXECUTE'),false,'Anon khong goi RPC');
 select extensions.is((select count(*)::int from private.ss_meeting_plans where

@@ -162,11 +162,12 @@ void main() {
       await tester.pumpWidget(_app(repo, drafts));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('listing-price')), '');
-      await _tap(tester, find.text('Lưu nháp lên máy chủ'));
+      await _tap(tester, find.byKey(const ValueKey('listing-save')));
       expect(find.byType(AlertDialog), findsNothing);
       expect(repo.commands, isEmpty);
       expect(find.textContaining('Giá bán phải là số nguyên'), findsOneWidget);
-      await _tap(tester, find.text('Lưu nháp trên thiết bị'));
+      await _tap(tester, find.byType(PopupMenuButton<String>));
+      await _tap(tester, find.text('Lưu nháp trên thiết bị').last);
       expect(drafts.entries, isNotEmpty);
       expect(repo.commands, isEmpty);
     },
@@ -181,7 +182,8 @@ void main() {
         find.byKey(const ValueKey('listing-price')),
         '200',
       );
-      await _tap(tester, find.text('Lưu nháp trên thiết bị'));
+      await _tap(tester, find.byType(PopupMenuButton<String>));
+      await _tap(tester, find.text('Lưu nháp trên thiết bị').last);
       await tester.scrollUntilVisible(
         find.text('Hiện lại tin'),
         150,
@@ -242,7 +244,8 @@ void main() {
       find.byKey(const ValueKey('listing-publish')),
     );
     expect(button.onPressed, isNull);
-    await _tap(tester, find.text('Lưu nháp trên thiết bị'));
+    await _tap(tester, find.byType(PopupMenuButton<String>));
+    await _tap(tester, find.text('Lưu nháp trên thiết bị').last);
     expect(drafts.entries, isNotEmpty);
     expect(repo.commands, isEmpty);
   });
@@ -332,7 +335,8 @@ void main() {
     );
     expect(find.byKey(const ValueKey('listing-publish')), findsNothing);
     await tester.enterText(find.byKey(const ValueKey('listing-price')), '200');
-    await _tap(tester, find.text('Lưu nháp trên thiết bị'));
+    await _tap(tester, find.byType(PopupMenuButton<String>));
+    await _tap(tester, find.text('Lưu nháp trên thiết bị').last);
     expect(repo.commands, isEmpty);
     expect((drafts.entries['listing-drafts:A']!['m'] as Map)['price'], '200');
   });

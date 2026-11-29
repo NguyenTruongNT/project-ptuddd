@@ -16,6 +16,10 @@ DeliveryTask _deliveryTaskFromJson(Object? raw) {
     senderId: WorkflowJson.text(map['sender_id']),
     finalReceiverId: WorkflowJson.text(map['final_receiver_id']),
     assignedCourierId: WorkflowJson.optionalText(map['assigned_courier_id']),
+    title: WorkflowJson.optionalText(map['material_title']),
+    senderName: WorkflowJson.optionalText(map['sender_display']),
+    receiverName: WorkflowJson.optionalText(map['receiver_display']),
+    courierName: WorkflowJson.optionalText(map['courier_display']),
     status: DeliveryTaskStatus.fromWire(WorkflowJson.text(map['status'])),
   );
 }
@@ -35,6 +39,7 @@ DeliveryApplication _deliveryAppFromJson(Object? raw) {
     id: WorkflowJson.text(map['id']),
     taskId: WorkflowJson.text(map['task_id']),
     applicantId: WorkflowJson.text(map['applicant_id']),
+    applicantName: WorkflowJson.optionalText(map['applicant_display']),
     status: DeliveryApplicationStatus.fromWire(
       WorkflowJson.text(map['status']),
     ),

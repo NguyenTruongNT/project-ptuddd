@@ -1,3 +1,4 @@
+import 'handover_summary_card.dart';
 import 'handover_meeting_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -212,11 +213,11 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
     setState(() => _isActionInProgress = false);
 
     switch (result) {
-      case CommandOk(:final data):
+      case CommandOk():
         refreshHandover(ref, widget.handoverId);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Đã từ chối nhận và ghi nhận sự cố: ${data.id}'),
+            content: Text('Đã ghi nhận từ chối nhận và tạo sự cố.'),
             backgroundColor: Colors.orange.shade800,
             duration: const Duration(seconds: 3),
           ),
@@ -276,51 +277,7 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
               children: [
                 HandoverMeetingPanel(handover: handover),
                 // Thẻ thông tin chặng
-                Card(
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Lượt giao: ${handover.id}',
-                                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: statusColor),
-                              ),
-                              child: Text(
-                                statusLabel,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: statusColor,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 24),
-                        _buildInfoRow('Người giao:', handover.fromUserId),
-                        const SizedBox(height: 8),
-                        _buildInfoRow('Người nhận:', handover.toUserId),
-                        const SizedBox(height: 8),
-                        _buildInfoRow('Giao dịch liên kết:', handover.transactionId),
-                      ],
-                    ),
-                  ),
-                ),
+                HandoverSummaryCard(handover: handover, viewer: currentUserId, statusLabel: statusLabel, statusColor: statusColor),
                 const SizedBox(height: 16),
 
                 if (_errorMessage != null) ...[
@@ -589,18 +546,5 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
     );
   }
 
-  Widget _buildInfoRow(String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 140,
-          child: Text(label, style: const TextStyle(color: Colors.grey)),
-        ),
-        Expanded(
-          child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ),
-      ],
-    );
-  }
+
 }

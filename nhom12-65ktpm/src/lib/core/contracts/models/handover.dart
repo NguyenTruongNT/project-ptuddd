@@ -12,6 +12,9 @@ class Handover {
     this.evidencePhotoCount = 0,
     this.qrMismatchBlocked = false,
     this.meeting,
+    this.fromName,
+    this.toName,
+    this.materialTitle,
   });
 
   final String id;
@@ -24,5 +27,8 @@ class Handover {
   // Cờ server; không chứa mã đã quét. Fallback không được gỡ cờ này.
   final bool qrMismatchBlocked;
   final MeetingDetails? meeting;
+  final String? fromName;
+  final String? toName;
+  final String? materialTitle;
   // Không đặt đường dẫn private evidence hoặc QR token vào DTO công khai.
 }

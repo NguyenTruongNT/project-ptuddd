@@ -23,6 +23,7 @@ String safeAuthDestination(String? raw) {
     '/transactions',
     '/profile',
     '/settings',
+    '/account/change-password',
     '/materials',
     '/materials/new',
     '/listings/new',

@@ -111,6 +111,13 @@ class ProfilePage extends ConsumerWidget {
               text.settingsTitle,
               AppRoutes.settings,
             ),
+            if (!demo)
+              _link(
+                context,
+                Icons.password_outlined,
+                text.authChangePasswordTitle,
+                AppRoutes.changePassword,
+              ),
             if (demo) ...[
               _link(
                 context,

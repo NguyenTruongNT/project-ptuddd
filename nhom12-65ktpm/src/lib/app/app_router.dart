@@ -24,6 +24,7 @@ import 'route_catalog_page.dart';
 import 'studyshare_shell.dart';
 import '../core/auth/auth_session_providers.dart';
 import '../features/auth/presentation/auth_form_page.dart';
+import '../features/auth/presentation/change_password_page.dart';
 import '../features/auth/presentation/splash_page.dart';
 import '../features/profile_settings/profile_page.dart';
 import 'auth_redirect.dart';
@@ -38,10 +39,10 @@ import '../features/explore/presentation/explore_page.dart';
 import '../features/requests/presentation/create_request_page.dart';
 import '../features/requests/presentation/request_center_page.dart';
 
-// Nền caro + lá rơi chung cho mọi màn (theo công tắc trong Cài đặt).
-// Tắt lá ở form, QR, bàn giao/xác nhận theo quy ước của LeafFallOverlay.
-Widget _page(Widget child, {bool leaves = true}) =>
-    RouteBackdrop(leaves: leaves, child: child);
+// Home/các tab giữ nền theo Cài đặt; màn chi tiết và form dùng nền trơn
+// để nội dung, trạng thái và thao tác trên điện thoại dễ đọc hơn.
+Widget _page(Widget child, {bool leaves = true, bool plain = false}) =>
+    RouteBackdrop(leaves: leaves, plain: plain || !leaves, child: child);
 
 class _AuthRouterRefresh extends ChangeNotifier {
   void refresh() => notifyListeners();
@@ -198,6 +199,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.listingDetailsPattern,
         builder: (_, state) => _page(
           ListingDetailsPage(listingId: state.pathParameters['listingId']!),
+          plain: true,
         ),
       ),
       GoRoute(
@@ -232,6 +234,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.materialDetailsPattern,
         builder: (_, state) => _page(
           MaterialDetailsPage(materialId: state.pathParameters['materialId']!),
+          plain: true,
         ),
       ),
       // SCR-11/12 – module Request (Khanh).
@@ -253,6 +256,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           TransactionDetailsPage(
             transactionId: state.pathParameters['transactionId']!,
           ),
+          plain: true,
         ),
       ),
       // SCR-15/16/17/18/19/20 – module Giao hộ & Bàn giao (Vũ Hải Đăng).
@@ -272,8 +276,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.deliveryDetailsPattern,
-        builder: (context, state) =>
-            _page(DeliveryDetailsPage(taskId: state.pathParameters['taskId']!)),
+        builder: (context, state) => _page(
+          DeliveryDetailsPage(taskId: state.pathParameters['taskId']!),
+          plain: true,
+        ),
       ),
       GoRoute(
         path: AppRoutes.prepareHandoverPattern,
@@ -324,6 +330,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => _page(const SettingsPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.changePassword,
+        builder: (_, _) => _page(const ChangePasswordPage(), leaves: false),
       ),
       GoRoute(
         path: AppRoutes.screenCatalog,

@@ -41,40 +41,62 @@ void main() {
       expect(task.senderId, equals(MockFixtures.userA));
     });
 
-    test('Courier ứng tuyển thành công; người gửi/người nhận bị cấm ứng tuyển', () async {
-      final repo = MockDeliveryRepository(actorId: MockFixtures.outsider);
-      final result = await repo.applyForTask('task-donate-01', idempotencyKey: 'test-apply-outsider');
-      expect(result, isA<CommandOk>());
+    test(
+      'Courier ứng tuyển thành công; người gửi/người nhận bị cấm ứng tuyển',
+      () async {
+        final repo = MockDeliveryRepository(actorId: MockFixtures.outsider);
+        final result = await repo.applyForTask(
+          'task-donate-01',
+          idempotencyKey: 'test-apply-outsider',
+        );
+        expect(result, isA<CommandOk>());
 
-      // Người gửi A tự ứng tuyển task của mình -> Bị chặn
-      final repoSender = MockDeliveryRepository(actorId: MockFixtures.userA);
-      final senderResult = await repoSender.applyForTask('task-donate-01', idempotencyKey: 'test-apply-sender');
-      expect(senderResult, isA<CommandError>());
-      expect((senderResult as CommandError).code, equals(DomainErrorCode.forbidden));
-    });
+        // Người gửi A tự ứng tuyển task của mình -> Bị chặn
+        final repoSender = MockDeliveryRepository(actorId: MockFixtures.userA);
+        final senderResult = await repoSender.applyForTask(
+          'task-donate-01',
+          idempotencyKey: 'test-apply-sender',
+        );
+        expect(senderResult, isA<CommandError>());
+        expect(
+          (senderResult as CommandError).code,
+          equals(DomainErrorCode.forbidden),
+        );
+      },
+    );
 
-    test('Chọn Courier: Đúng 1 người ACCEPTED, các đơn còn lại REJECTED', () async {
-      final repo = MockDeliveryRepository(actorId: MockFixtures.userA);
+    test(
+      'Chọn Courier: Đúng 1 người ACCEPTED, các đơn còn lại REJECTED',
+      () async {
+        final repo = MockDeliveryRepository(actorId: MockFixtures.userA);
 
-      // Thêm ứng viên thứ 2
-      final repoOutsider = MockDeliveryRepository(actorId: MockFixtures.outsider);
-      await repoOutsider.applyForTask('task-donate-01', idempotencyKey: 'test-apply-outsider');
+        // Thêm ứng viên thứ 2
+        final repoOutsider = MockDeliveryRepository(
+          actorId: MockFixtures.outsider,
+        );
+        await repoOutsider.applyForTask(
+          'task-donate-01',
+          idempotencyKey: 'test-apply-outsider',
+        );
 
-      final result = await repo.selectCourier(
-        'task-donate-01',
-        'app-demo-c-01',
-        idempotencyKey: 'test-select-courier',
-      );
+        final result = await repo.selectCourier(
+          'task-donate-01',
+          'app-demo-c-01',
+          idempotencyKey: 'test-select-courier',
+        );
 
-      expect(result, isA<CommandOk>());
-      final updatedTask = (result as CommandOk).data;
-      expect(updatedTask.status, equals(DeliveryTaskStatus.assigned));
-      expect(updatedTask.assignedCourierId, equals(MockFixtures.userC));
+        expect(result, isA<CommandOk>());
+        final updatedTask = (result as CommandOk).data;
+        expect(updatedTask.status, equals(DeliveryTaskStatus.assigned));
+        expect(updatedTask.assignedCourierId, equals(MockFixtures.userC));
 
-      final apps = await repo.getApplications('task-donate-01');
-      final acceptedApps = apps.where((a) => a.status == DeliveryApplicationStatus.accepted);
-      expect(acceptedApps.length, equals(1));
-    });
+        final apps = await repo.getApplications('task-donate-01');
+        final acceptedApps = apps.where(
+          (a) => a.status == DeliveryApplicationStatus.accepted,
+        );
+        expect(acceptedApps.length, equals(1));
+      },
+    );
 
     test('MVP-D04 & INV-08: Rút đơn trước khi nhận và báo giao thất bại tạo hoàn trả', () async {
       final repoA = MockDeliveryRepository(actorId: MockFixtures.userA);
@@ -90,28 +112,35 @@ void main() {
       // C ứng tuyển rồi rút đơn khi còn PENDING
       final repoC = MockDeliveryRepository(actorId: MockFixtures.userC);
       await repoC.applyForTask(taskId, idempotencyKey: 'test-c-apply-edge');
-      final withdrawRes = await repoC.withdrawApplication(taskId, idempotencyKey: 'test-withdraw');
+      final withdrawRes = await repoC.withdrawApplication(
+        taskId,
+        idempotencyKey: 'test-withdraw',
+      );
       expect(withdrawRes, isA<CommandOk>());
 
       // Nếu chưa PICKED_UP thì không thể báo giao thất bại
-      final failEarly = await repoC.failTask(taskId, 'Lý do', idempotencyKey: 'test-fail-early');
+      final failEarly = await repoC.failTask(
+        taskId,
+        'Lý do',
+        idempotencyKey: 'test-fail-early',
+      );
       expect(failEarly, isA<CommandError>());
     });
   });
 
   group('Delivery UI Widget Tests', () {
     Widget wrapWithRouter(Widget child) => ProviderScope(
-          overrides: [sessionBoundaryProvider.overrideWithValue('demo')],
-          child: MaterialApp.router(
-            routerConfig: GoRouter(
-              routes: [
-                GoRoute(path: '/', builder: (_, _) => child),
-              ],
-            ),
-          ),
-        );
+      overrides: [sessionBoundaryProvider.overrideWithValue('demo')],
+      child: MaterialApp.router(
+        routerConfig: GoRouter(
+          routes: [GoRoute(path: '/', builder: (_, _) => child)],
+        ),
+      ),
+    );
 
-    testWidgets('SCR-15 Danh sách giao hộ hiển thị 4 tab đầy đủ', (tester) async {
+    testWidgets('SCR-15 Danh sách giao hộ hiển thị 4 tab đầy đủ', (
+      tester,
+    ) async {
       await tester.pumpWidget(wrapWithRouter(const DeliveryListPage()));
 
       await tester.pumpAndSettle();
@@ -123,9 +152,13 @@ void main() {
       expect(find.text('Lịch sử'), findsOneWidget);
     });
 
-    testWidgets('SCR-16 Form tạo giao hộ yêu cầu nhập điểm lấy và giao', (tester) async {
+    testWidgets('SCR-16 Form tạo giao hộ yêu cầu nhập điểm lấy và giao', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        wrapWithRouter(const CreateDeliveryPage(transactionId: 'txn-delivery-01')),
+        wrapWithRouter(
+          const CreateDeliveryPage(transactionId: 'txn-delivery-01'),
+        ),
       );
 
       await tester.pumpAndSettle();
@@ -135,7 +168,10 @@ void main() {
       expect(find.text('Điểm giao tài liệu *'), findsOneWidget);
 
       // Cuộn tới nút và nhấn tạo khi form trống -> Báo lỗi validation
-      final submitButton = find.widgetWithText(FilledButton, 'Tạo nhiệm vụ giao hộ');
+      final submitButton = find.widgetWithText(
+        FilledButton,
+        'Tạo nhiệm vụ giao hộ',
+      );
       await tester.ensureVisible(submitButton);
       await tester.tap(submitButton);
       await tester.pumpAndSettle();
@@ -143,14 +179,17 @@ void main() {
       expect(find.text('Vui lòng nhập điểm hẹn.'), findsWidgets);
     });
 
-    testWidgets('SCR-17 Chi tiết nhiệm vụ hiển thị tiến trình và ứng viên', (tester) async {
+    testWidgets('SCR-17 Chi tiết nhiệm vụ hiển thị tiến trình và ứng viên', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         wrapWithRouter(const DeliveryDetailsPage(taskId: 'task-donate-01')),
       );
 
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('task-donate-01'), findsWidgets);
+      expect(find.textContaining('task-donate-01'), findsNothing);
+      expect(find.text('Chi tiết giao hộ'), findsOneWidget);
       expect(find.text('Điểm hẹn và tuyến đường'), findsOneWidget);
       expect(find.text('Tiến trình các chặng bàn giao'), findsOneWidget);
     });

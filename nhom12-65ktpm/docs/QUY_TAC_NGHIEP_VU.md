@@ -72,6 +72,14 @@ Một người dùng có thể là A ở giao dịch này, B ở giao dịch kh�
 
 ## 3. Material, Listing, tìm kiếm và yêu cầu
 
+### 3.0. Đổi mật khẩu tài khoản đang đăng nhập
+
+- Người dùng mở Cá nhân → Đổi mật khẩu, cung cấp mật khẩu hiện tại, mật khẩu mới và xác nhận khớp. Mật khẩu mới khác mật khẩu cũ, dùng cùng policy đăng ký/reset: ít nhất 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt được hỗ trợ.
+- Supabase Auth kiểm tra mật khẩu hiện tại ở server. Không áp policy mới lên mật khẩu cũ, không tự trim/cắt chuỗi; không lưu mật khẩu trong Profile, SQLite, preferences, URL hoặc log.
+- Sau ACK đổi mật khẩu, ứng dụng yêu cầu kết thúc toàn bộ phiên và đăng nhập lại. Thu hồi refresh token không đồng nghĩa access token cũ hết hiệu lực tức thì; tuân theo thời hạn token của Auth.
+- Mất ACK đổi mật khẩu phải báo chưa xác định; chỉ kết thúc phiên/đăng nhập lại hoặc dùng recovery, không tự gửi lại lệnh đổi. ACK đổi mật khẩu và lỗi logout là hai kết quả riêng.
+- Recovery qua email đã xác minh vẫn đặt mật khẩu mới mà không cần biết mật khẩu cũ. Tài khoản OAuth-only không tự được gán mật khẩu qua luồng đổi; định danh, quyền sở hữu và lịch sử giao dịch được giữ nguyên.
+
 ### 3.1. Đăng và quản lý bản sách
 
 1. A đăng nhập, tạo `Material` nếu là bản vật lý mới; cung cấp tên, môn/loại và tình trạng. Khi công bố Listing cần **tối thiểu một ảnh** đã ghi nhận và chọn đúng một hình thức; SELL phải có giá nguyên VND >0. Tên/ISBN có thể trùng bản khác.
