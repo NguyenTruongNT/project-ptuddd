@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/auth/auth_session_providers.dart';
 import '../../../core/contracts/command_inputs.dart';
 import '../../../core/contracts/command_result.dart';
 import '../../../core/contracts/models/handover.dart';
@@ -36,7 +37,6 @@ class PrepareHandoverPage extends ConsumerStatefulWidget {
 }
 
 class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
-  final ImagePicker _picker = ImagePicker();
   final List<String> _localEvidencePhotos = [];
   bool _isQrVerified = false;
   bool _isSubmitting = false;
@@ -84,9 +84,10 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
   }
 
   Future<void> _handlePickPhoto(ImageSource source) async {
+    final boundary = ref.read(sessionBoundaryProvider);
     String? pickedPath;
     try {
-      final file = await _picker.pickImage(
+      final file = await ref.read(handoverImagePickerProvider).pickImage(
         source: source,
         maxWidth: 1600,
         imageQuality: 85,
@@ -94,11 +95,19 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
       if (file == null) return;
       pickedPath = file.path;
     } catch (_) {
-      // Fallback mô phỏng khi chạy ở môi trường test/emulator chưa cấu hình camera.
+      // Chỉ demo được tạo đường dẫn mô phỏng. Phiên thật cần báo lỗi camera,
+      // không biến ảnh chưa chụp thành bản nháp có minh chứng.
+      if (!mounted) return;
+      if (boundary != 'demo') {
+        if (mounted) {
+          setState(() => _errorMessage = 'Không thể mở camera hoặc ảnh. Kiểm tra quyền truy cập và thử lại.');
+        }
+        return;
+      }
       pickedPath = 'evidence-photo-${_localEvidencePhotos.length + 1}.jpg';
     }
 
-    if (!mounted) return;
+    if (!mounted || ref.read(sessionBoundaryProvider) != boundary) return;
     setState(() {
       _localEvidencePhotos.add(pickedPath!);
       _draftState = HandoverDraftUploadState.draftLocal;
@@ -152,8 +161,13 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
 
     try {
       for (final localPath in _localEvidencePhotos) {
-        if (storage.isCloudEnabled && await File(localPath).exists()) {
-          final bytes = await File(localPath).readAsBytes();
+        if (ref.read(sessionBoundaryProvider) == 'demo') {
+          uploadedPaths.add(localPath);
+        } else {
+          if (!storage.isCloudEnabled || (!kIsWeb && !await File(localPath).exists())) {
+            throw StateError('Ảnh nháp không còn hoặc phiên đăng nhập đã thay đổi.');
+          }
+          final bytes = await XFile(localPath).readAsBytes();
           final ext = localPath.split('.').last;
           final remotePath = await storage.uploadEvidenceBytes(
             handoverId: widget.handoverId,
@@ -161,9 +175,6 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
             extension: ext,
           );
           uploadedPaths.add(remotePath);
-        } else {
-          // Demo/mock mode hoặc đường dẫn giả lập.
-          uploadedPaths.add(localPath);
         }
       }
     } catch (e) {
@@ -173,7 +184,7 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
         _isSubmitting = false;
         _draftState = HandoverDraftUploadState.failedUpload;
         _errorMessage =
-            'Tải ảnh lên thất bại (giữ bản nháp cục bộ để thử lại): $e';
+            'Không tải được ảnh. Giữ bản nháp để thử lại hoặc chụp lại ảnh bị mất.';
       });
       return;
     }

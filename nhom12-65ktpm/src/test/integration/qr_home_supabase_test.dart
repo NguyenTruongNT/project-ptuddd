@@ -155,6 +155,9 @@ void main() {
                 .delete()
                 .inFilter('actor_id', users);
           }
+          if (users.isNotEmpty) {
+            await admin.from('notifications').delete().inFilter('recipient_id', users);
+          }
           for (final user in users) {
             await admin.auth.admin.deleteUser(user);
           }

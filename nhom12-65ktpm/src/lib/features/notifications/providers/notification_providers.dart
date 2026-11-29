@@ -9,7 +9,8 @@ import '../data/mock_notification_repository.dart';
 import '../data/supabase_notification_repository.dart';
 
 // ---------- Repository (interface) ----------
-// Có phiên Supabase thật thì đọc bảng notifications theo RLS; chỉ demo tường
+// Có phiên Supabase thật thì ưu tiên RPC, adapter RLS giữ tương thích khi Cloud
+// chưa triển khai migration mới; chỉ demo tường
 // minh (không có SupabaseClient) mới dùng mock. Mock đọc chung store với
 // Transaction/Issue để lệnh mock sinh thông báo cho bên còn lại.
 final notificationQueryRepositoryProvider =
