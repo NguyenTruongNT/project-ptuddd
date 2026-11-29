@@ -1,13 +1,13 @@
 # STUDYSHARE — SHARED DATA & API CONTRACTS
 
-> **Mã:** SS-TECH-02 · **Phiên bản:** 0.2 — đã được nhóm trưởng duyệt định hướng; đồng bộ README (CHƯA chạy SQL hoặc Flutter)  
-> **Vị trí dự kiến:** `nhom12-65ktpm/docs/CONTRACTS.md`  
-> **Vị trí mã nguồn sẽ tạo:** `nhom12-65ktpm/src/` theo `README.md` giảng viên; SQL migrations ở `src/supabase/migrations/`, Dart DTO/interfaces ở `src/lib/core/contracts/`. Không đặt source code trong `docs/` hoặc `nhom12-65ktpm/app/`.
-> **Nguồn nghiệp vụ:** SS-BR `QUY_TAC_NGHIEP_VU.md` v2.0, đặc biệt §1–4, §11–14. Trạng thái tham chiếu `STATE_MACHINES.md`.
+> **Mã:** SS-TECH-02 · **Cập nhật:** 30/11/2026 — contracts dùng chung và ánh xạ triển khai\
+> **Vị trí:** `nhom12-65ktpm/docs/CONTRACTS.md`\
+> **Mã nguồn:** `nhom12-65ktpm/src/` theo `README.md` giảng viên; SQL migrations ở `src/supabase/migrations/`, Dart DTO/interfaces ở `src/lib/core/contracts/`. Không đặt source code trong `docs/` hoặc `nhom12-65ktpm/app/`.
+> **Nguồn nghiệp vụ:** SS-BR `QUY_TAC_NGHIEP_VU.md` hiện hành, đặc biệt §1–4, §11–14. Trạng thái tham chiếu `STATE_MACHINES.md`.
 
 ## 1. Quy tắc chung
 
-- **Tên kỹ thuật dưới đây là đề xuất:** dùng `snake_case` cho SQL/RPC, `UpperCamelCase` cho Dart type và `lowerCamelCase` cho property Dart. Chỉ khóa tên sau review của nhóm trưởng.
+- **Quy ước đặt tên:** dùng `snake_case` cho SQL/RPC, `UpperCamelCase` cho Dart type và `lowerCamelCase` cho property Dart. Chữ ký đang chạy lấy từ Dart interfaces và migrations đã review.
 - `id` UUID, ngày giờ ghi bằng `timestamptz` **do server**, mốc lịch hẹn/hạn trả theo `Asia/Ho_Chi_Minh` lưu bằng `date` khi nghiệp vụ tính theo ngày.
 - `actor` lấy từ `auth.uid()`, **không tin** `actor_id` trong payload do client tự gửi.
 - Một người có thể là A/B/C trong các giao dịch khác nhau; không dùng `globalRole='COURIER'` như căn cứ quyền.
@@ -40,7 +40,7 @@
 | `courier_ratings` | `task_id`, `rater_id`, `stars`, `created_at` | 1–5; UNIQUE(task_id,rater_id); A/B độc lập, tùy chọn |
 | `command_receipts` | `actor_id`, `command_name`, `idempotency_key`, `payload_hash`, `result_json`, `created_at` | UNIQUE(actor, command, key); retry cùng payload không nhân bản tác động |
 
-> **Lưu ý schema:** đây là **logical schema**, không phải migration chạy được. Các field snapshot và cấu trúc JSON phải được chốt có kiểu rõ trước khi phát triển DB. Các bảng phân quyền bằng chứng mức nhạy cảm cao và export nâng cao chỉ tạo khi mở scope, không bắt buộc demo MVP.
+> **Lưu ý schema:** đây là **logical schema**, không phải migration chạy được. Schema vật lý và JSON thực tế lấy từ `../src/supabase/migrations/` và `../src/lib/core/contracts/`; không tạo thêm bảng chỉ vì có tên trong mô hình logic. Ví dụ phương án Issue hiện lưu trên `issues.resolution_revision/resolution_text` và `issue_consents`, không có bảng vật lý riêng `issue_resolution_proposals`. Các bảng phân quyền bằng chứng mức nhạy cảm cao và export nâng cao chỉ tạo khi mở scope, không bắt buộc demo MVP.
 
 ### Chỉ mục/ràng buộc bắt buộc về mặt kết quả
 
@@ -56,7 +56,7 @@
 
 ## 3. Những DTO đọc dùng chung
 
-DTO là dữ liệu bất biến phục vụ màn hình; **không** đưa row database nguyên vẹn lên UI. Các field dưới đây là dự kiến.
+DTO là dữ liệu bất biến phục vụ màn hình; **không** đưa row database nguyên vẹn lên UI. Bảng dưới mô tả ý nghĩa dữ liệu; tên trường/kiểu trả về thực tế theo các DTO trong `src/lib/core/contracts/` và các mục triển khai bên dưới.
 
 | Dart DTO | Trường cần có | Màn hình tiêu thụ |
 |---|---|---|
@@ -76,59 +76,18 @@ DTO là dữ liệu bất biến phục vụ màn hình; **không** đưa row da
 
 ## 4. Repository interfaces ở Flutter
 
-Các interface sau để bốn feature không phụ thuộc cách gọi Supabase cụ thể. Ví dụ chữ ký Dart **mang tính phác thảo**:
+Các interface nằm trong [core/contracts/repositories](../src/lib/core/contracts/repositories/),
+và các contract workspace như [listing_workspace.dart](../src/lib/core/contracts/listing_workspace.dart).
+Đây là nguồn chữ ký Dart thực tế, thay cho ví dụ phác thảo trước khi tạo app.
 
-```dart
-abstract interface class RequestRepository {
-  Future<CommandResult<RequestSummary>> createRequest(
-    CreateRequestInput input, {required String idempotencyKey});
-  Future<CommandResult<TransactionDetails>> approveRequest(
-    String requestId, {required String idempotencyKey});
-  Future<CommandResult<RequestSummary>> rejectRequest(
-    String requestId, String reason, {required String idempotencyKey});
-}
-
-abstract interface class HandoverRepository {
-  Future<CommandResult<HandoverDetails>> submitEvidence(
-    SubmitHandoverEvidenceInput input, {required String idempotencyKey});
-  Future<CommandResult<TransactionDetails>> confirmReceipt(
-    String handoverId, {required String idempotencyKey});
-  Future<CommandResult<IssueDetails>> refuseReceipt(
-    RefuseHandoverInput input, {required String idempotencyKey});
-}
-
-sealed class CommandResult<T> {}
-class CommandOk<T> extends CommandResult<T> {
-  CommandOk(this.data, this.serverEventId);
-  final T data;
-  final String serverEventId;
-}
-class CommandError<T> extends CommandResult<T> {
-  CommandError(this.code, this.safeMessage);
-  final DomainErrorCode code;
-  final String safeMessage;
-}
-```
-
-```dart
-// Issue (đã cài trong src/lib/core/contracts/repositories/issue_repository.dart).
-abstract interface class IssueQueryRepository {
-  Future<List<IssueDetails>> getMyIssues();                    // Chỉ Issue actor được ĐỌC.
-  Future<IssueDetails?> getIssueDetails(String issueId);       // null: không tồn tại HOẶC không có quyền.
-  Future<List<IssueEventItem>> getTimeline(String issueId);    // Tăng dần theo serverAt; [] khi không có quyền.
-}
-
-abstract interface class IssueRepository {
-  Future<CommandResult<IssueDetails>> reportIssue(
-    CreateIssueInput input, {required String idempotencyKey}); // input: transactionId, type, reason, handoverId?
-  Future<CommandResult<IssueDetails>> proposeResolution(
-    String issueId, String summary, {required String idempotencyKey});
-  Future<CommandResult<IssueDetails>> confirmResolution(
-    String issueId, int resolutionRevision, {required String idempotencyKey});
-}
-```
-
-Các interface khác: `MaterialRepository`, `ListingRepository`, `ListingQueryRepository`, `BorrowRepository`, `TransactionRepository`, `DeliveryRepository`, `EvidenceRepository`, `NotificationRepository`.
+- Read repository trả model đủ cho màn hình và quyền của viewer, không trả row SQL thô.
+- Write repository trả `CommandResult<T>` theo kiểu đã khai báo; giữ key khi retry.
+- Request, Borrow, Transaction, Delivery, Handover, Evidence, Issue và Notification
+  dùng contract chung; UI không ghi owner/holder/status trực tiếp.
+- `ListingDetails` là model công khai SCR-06; không tạo model trùng hoặc gọi
+  `getMyMaterial()` để đọc tài liệu của người khác. Xem §15.1.
+- Issue read/write interfaces và DTO tại `issue_repository.dart`, `models/issue.dart`;
+  quyền thực thi của server theo §5.1, không suy từ comment mock cũ.
 
 ## 5. Command contract và điểm chuyển trách nhiệm
 
@@ -150,13 +109,13 @@ Các interface khác: `MaterialRepository`, `ListingRepository`, `ListingQueryRe
 | `proposeTransactionCancellation` / `acceptTransactionCancellation` | Hai bên đồng thuận; kiểm tra nghĩa vụ sách/tiền/Issue; archive Listing an toàn | Sơn |
 | `getTransactionTimeline` | Chỉ actor thuộc transaction; event details đã loại PII | Sơn |
 
-### Quy ước tên server RPC đề xuất
+### Quy ước tên server RPC
 
 `approve_exchange_request`, `confirm_seller_payment`, `select_courier`, `create_handover`, `verify_material_code`, `submit_handover_evidence`, `confirm_handover`, `refuse_handover`, `request_borrow_return`, `confirm_issue_resolution`, `accept_transaction_cancellation`. **Không buộc mỗi use case là một RPC riêng**, nhưng mọi mutation xuyên bảng phải là server-side atomic command.
 
 **Thiết kế nhận input:** client gửi ID, payload nghiệp vụ, `idempotency_key`, phiên Supabase Auth; **không** gửi actor/owner/holder/status mới. Server lấy actor từ `auth.uid()` và tự đọc bản ghi mới nhất dưới lock phù hợp.
 
-### 5.1 Issue: người liên quan, revision và consent (đề xuất, chữ ký chưa khóa)
+### 5.1 Issue: người liên quan, revision và consent
 
 **Người liên quan được suy ra theo từng Issue**, không mặc định luôn là A và B, và không dựa vào `globalRole`:
 
@@ -176,14 +135,13 @@ Các interface khác: `MaterialRepository`, `ListingRepository`, `ListingQueryRe
 4. `reportIssue`: `reason` không rỗng (≤ 1000 ký tự); giao dịch `CANCELLED` không nhận Issue; sau `COMPLETED` chỉ khởi tạo trong **7 ngày lịch Việt Nam** (hết ngày thứ 7). Lệnh không đổi owner/holder/`due_date`/payment/`Transaction.status` (INV-10), chỉ ghi Issue + Event.
 5. Sau mỗi lệnh server trả `IssueDetails` mới nhất; client tải lại, không tự sửa state.
 
-**`IssueType` (ĐỀ XUẤT của module Sơn, CHƯA được nhóm trưởng duyệt, SS-BR v2.0 chưa khóa danh sách):** `WRONG_MATERIAL`, `WRONG_CONDITION`, `NOT_RECEIVED`, `DELIVERY_FAILED`, `UNCOOPERATIVE`, `OTHER`. Loại chỉ để phân loại/hiển thị, không quyết định trạng thái hay chủ sở hữu. Nếu nhóm trưởng đổi danh sách, cập nhật `IssueType` trong `domain_enums.dart` và CHECK constraint tương ứng.
+**`IssueType` đang có trong Dart/schema MVP (phân loại kỹ thuật, không thêm quyền nghiệp vụ):** `WRONG_MATERIAL`, `WRONG_CONDITION`, `NOT_RECEIVED`, `DELIVERY_FAILED`, `UNCOOPERATIVE`, `OTHER`. Loại chỉ để phân loại/hiển thị, không quyết định trạng thái hay chủ sở hữu. Nếu nhóm trưởng đổi danh sách, cập nhật `IssueType` trong `domain_enums.dart` và CHECK constraint tương ứng.
 
-**Giới hạn của bản mock (không phải backend thật):**
-- Mốc "hoàn tất" để tính hạn 7 ngày lấy từ sự kiện mới nhất (bỏ qua `ISSUE_*`) của giao dịch; server thật phải dùng thời điểm ACK cuối cùng.
-- Mock chưa có ảnh bằng chứng (`evidenceCount = 0`, `canViewEvidence = false`); phần này thuộc `EvidenceRepository`/module Handover.
-- Chặng bàn giao do `MockTransactionStore.seedHandovers`/`MockFixtures.handovers` cung cấp; module Handover thật sẽ ghi các chặng này.
-- SCR-22 hiện lấy tên tài liệu từ giao dịch nên C (không đọc được giao dịch) chưa mở được Issue bằng form; lệnh `reportIssue` đã hỗ trợ C theo chặng. Cần phối hợp với Đăng khi làm luồng từ chối nhận (SCR-20).
-- Supabase phải thực thi lại toàn bộ quy tắc ở RLS/RPC; mock chỉ để UI và test dùng chung.
+**Triển khai và mock:** `SupabaseIssueRepository` dùng gateway/RPC thật;
+phương án hiện hành lưu trên `issues`, consent gắn đúng revision tại
+`issue_consents`. Mock chỉ dùng chế độ demo/kiểm thử, không là bằng chứng server
+đã thực thi quyền. Ảnh và quyền xem chứng cứ theo EvidenceRepository/Handover;
+không mở public bucket để bổ sung dữ liệu cho màn Issue.
 
 ## 6. Error contract
 
@@ -275,18 +233,17 @@ Các interface khác: `MaterialRepository`, `ListingRepository`, `ListingQueryRe
 | CT-15 | Retry cùng idempotency key sau timeout | Không double event/holder update |
 | CT-16 | 2 ứng viên C được chọn đồng thời | Chỉ một ACCEPTED |
 
-## 12. Gate trước khi triển khai migration/code
+## 12. Nguồn triển khai và kiểm thử
 
-Các contracts Auth/Profile bổ sung ở mục 13; không thay đổi enum hoặc quyền của các module giao dịch.
+- Schema/RLS/RPC: [migrations](../src/supabase/migrations/).
+- DTO, enums, inputs, results và interfaces: [contracts Dart](../src/lib/core/contracts/).
+- State guards: [STATE_MACHINES.md](STATE_MACHINES.md); nghiệp vụ: [SS-BR](QUY_TAC_NGHIEP_VU.md).
+- Cách chạy/harness: [README ứng dụng](../src/README.md).
+- Kết quả, mốc triển khai và phần còn cần nghiệm thu:
+  [báo cáo tổng kết](BAO_CAO_TONG_KET_DE_TAI.docx).
 
-- [x] Nhóm trưởng đã duyệt định hướng `CONTRACTS.md` và `STATE_MACHINES.md` trên cơ sở SS-BR v2.0; bản v0.2 điều chỉnh vị trí mã nguồn theo README.
-- [ ] Khóa exact SQL schema/migration và RPC input/output types.
-- [ ] Khóa query public read vs private row access; không làm lộ QR secret.
-- [ ] Thử RLS với A/B/C/người lạ bằng môi trường riêng, không dùng dữ liệu cá nhân thật.
-- [ ] Chốt `pubspec.yaml` và `pubspec.lock` khi tạo app, không đoán phiên bản package trong tài liệu.
-- [ ] Mock repository chạy cùng interface và contract tests trước khi các thành viên triển khai UI chuyên biệt.
-
-> **Tình trạng:** Bản kỹ thuật đã được nhóm trưởng duyệt định hướng, chưa khóa chữ ký SQL/RPC cụ thể. **Chưa có migration, RLS, RPC hoặc UI được chạy từ file này.**
+Các mục 13–21 bên dưới mô tả các contract bổ sung khi triển khai. Không áp dụng
+SQL từ bảng logic ở §2 thay cho migration; không coi kiểm thử mock là kiểm thử Cloud.
 
 ## 13. Auth/Profile — contracts triển khai ngày 1
 
@@ -295,7 +252,7 @@ Các contracts Auth/Profile bổ sung ở mục 13; không thay đổi enum ho�
 - `AuthRepository` cung cấp `watchSession`, `signIn`, `register`, `requestPasswordReset`, `resendConfirmation`, `completePasswordRecovery`, `signOut`; adapter Supabase là `AuthSessionService`.
 - `AuthSnapshot` phân biệt chưa cấu hình, signed out, signed in, recovery và lỗi phiên. `AuthIdentity` chỉ gồm ID, email và tên hiển thị của chính người dùng; không chứa token. Actor thực tế ở server vẫn là `auth.uid()`.
 - `register` nhận tên/email/password, trả `RegistrationOutcome.needsEmailConfirmation`. Session null không được coi là đăng ký đã xác thực. Password không được lưu vào preferences hoặc chuyển qua URL.
-- Đăng ký/đặt mật khẩu mới: tối thiểu 8 ký tự, có A–Z, a–z, 0–9 và ít nhất một ký tự thuộc tập symbol của Supabase `lower_upper_letters_digits_symbols`. Form báo rõ điều kiện còn thiếu, xác nhận mật khẩu phải khớp, không mở confirm/gọi API khi sai. Supabase Auth local cưỡng chế cùng policy tại signup/updateUser; Cloud cần cấu hình riêng trước triển khai. Đăng nhập không áp policy tạo mới lên mật khẩu cũ; server xác thực thông tin đăng nhập. Email đúng định dạng ở client không thay thế bước xác minh email do server yêu cầu.
+- Đăng ký/đặt mật khẩu mới: tối thiểu 8 ký tự, có A–Z, a–z, 0–9 và ít nhất một ký tự thuộc tập symbol của Supabase `lower_upper_letters_digits_symbols`. Form báo rõ điều kiện còn thiếu, xác nhận mật khẩu phải khớp, không mở confirm/gọi API khi sai. Supabase Auth local cưỡng chế cùng policy tại signup/updateUser; Cloud development đã đồng bộ policy theo mốc trong báo cáo; project mới phải cấu hình riêng. Đăng nhập không áp policy tạo mới lên mật khẩu cũ; server xác thực thông tin đăng nhập. Email đúng định dạng ở client không thay thế bước xác minh email do server yêu cầu.
 - Chỉ sự kiện `AuthChangeEvent.passwordRecovery` sau khi SDK xác minh liên kết mới bật form đổi mật khẩu. URL/query recovery do người dùng tự gửi không đủ cấp quyền. Đổi mật khẩu xong đăng xuất các phiên bằng server và yêu cầu đăng nhập lại.
 - Callback Android: `studyshare://auth/callback`, được allowlist trong Auth. SDK sở hữu nhận và trao đổi PKCE; Flutter router không đọc/log code hoặc token. Các route phụ `/auth/forgot-password`, `/auth/check-email`, `/auth/reset-password` không tăng 26 SCR chính.
 - Auth guard chỉ lưu đường dẫn nội bộ đã biết, loại query/fragment, từ chối external redirect. Khi đổi identity/logout, profile và cache mock riêng tư phải được tái tạo. Chế độ demo chỉ bật tường minh khi backend chưa cấu hình và phải có nhãn mô phỏng.
@@ -305,7 +262,7 @@ Các contracts Auth/Profile bổ sung ở mục 13; không thay đổi enum ho�
 - Kiểm thử: unit/widget Auth + guard + cache + preferences; pgTAP `03_profile_access.test.sql`; test local opt-in `test/integration/auth_local_test.dart` dùng Auth thật, RLS và trao đổi PKCE. Test local chỉ xóa UUID tài khoản giả do chính nó tạo, không dùng URL cloud hoặc service key.
 - Kiểm thử policy riêng: `tool/test_password_policy_local.ps1` chạy `test/integration/password_policy_local_test.dart`, gọi trực tiếp SDK để kiểm tra server từ chối từng điều kiện còn thiếu ở signup/update, mật khẩu cũ vẫn dùng được sau yêu cầu đổi bị từ chối, mật khẩu mới hợp lệ mới thay thế mật khẩu cũ.
 
-## 14. Material/ảnh — ngày 2, Trường duyệt 25/11/2026
+## 14. Material/ảnh — contract triển khai
 
 - Giữ interface đọc cũ/constructor Material, fixture ID và workflow đồng đội. Thêm tùy chọn description/revision/updatedAt và summary fields. MaterialWorkspaceRepository mở rộng query/command: searchMaterials(query/filter/offset/limit), getDetails, uploadImage, createMaterial, updateMaterial(expectedRevision), discardUpload.
 - MaterialDetails gồm Material, gallery theo thứ tự, tên owner/holder an toàn, listingStatus, hasActiveTransaction, editBlockedReason, isCached. Không QR/token/ngân hàng. CommandOk.receipt dùng commandId + serverRevision; serverEventId nullable vì Material chưa có Transaction. Constructor event cũ tiếp tục dùng cho Transaction/Issue.
@@ -332,12 +289,12 @@ Các contracts Auth/Profile bổ sung ở mục 13; không thay đổi enum ho�
 - URL ký 5 phút, không lưu URL signed vào nháp/cache. Cache metadata theo user tối đa 15 phút chỉ đọc. SQLite Android giữ nội dung/byte ảnh nháp, key/upload ID theo user + Material; web preview dùng preferences và báo lỗi quota.
 - Migration: 20261125000100_material_workspace, 20261125000200_material_backend_role, 20261125000300_material_text_normalization, 20261125130000_material_isbn_prefix. Không sửa migration đã triển khai.
 - ISBN-13 kiểm tra prefix 978/979 và checksum; không nhận EAN khác chỉ vì đủ 13 số/checksum đúng. [Nguồn International ISBN Agency](https://www.isbn-international.org/index.php/node/10).
-- Cloud có migration riêng 20261125120000_transactions_payment_issues_rpc của Sơn chưa trong nhánh này. Đối chiếu lịch sử qua snapshot bị Git bỏ qua, không copy module Sơn vào đóng góp Material, không repair lịch sử.
-- Listing publish/QR và quản lý tham chiếu snapshot nối tiếp ngày 3/4. Không tạo Listing/QR/Transaction giả để đáp ứng ACK Material.
+- Migration Transaction/Payment/Issue `20261125120000` đã có trong mã nguồn tích hợp. Các schema dùng chung phải đối chiếu lịch sử migrations; không repair hoặc sửa lại migration đã triển khai.
+- Listing/QR và ảnh snapshot dùng contract tại §15–16; không tạo Listing/QR/Transaction giả để đáp ứng ACK Material.
 
 ## 15. Listing ngày 3
 
-Nguồn quy tắc: [SS-BR §3.1.2](QUY_TAC_NGHIEP_VU.md#312-quy-tắc-listing), N3-D01–N3-D08. Luồng kỹ thuật/kịch bản xem [đặc tả triển khai Listing](DAC_TA_TRIEN_KHAI_LISTING.md). Migration `20261126000100_listing_workspace.sql` bổ sung trên nền ngày 1/2 và workflow Transaction; QR Material thuộc ngày 4. Contract dùng chung với Request/Transaction phải được review trước merge.
+Nguồn quy tắc: [SS-BR §3.1.2](QUY_TAC_NGHIEP_VU.md#312-quy-tắc-listing), N3-D01–N3-D08. Luồng UI xem [UI/UX §5](StudyShare_UIUX_MVP_va_HuongDan_TrienKhai.md#5-sơ-đồ-điều-hướng-thống-nhất); command/snapshot theo mục này. Migration `20261126000100_listing_workspace.sql` bổ sung trên nền ngày 1/2 và workflow Transaction; QR Material theo §16. Contract dùng chung với Request/Transaction phải được review trước merge.
 
 Đợt tinh chỉnh UI được Trường duyệt bổ sung `20261126000300_listing_owner_cover.sql` và `20261126000400_listing_legacy_snapshots.sql`, cùng migration ảnh lịch sử `20261126000200_listing_history_images.sql`. Cả 4 migration đã được áp dụng local và cloud development `studyshare-nhom12-dev` ngày 26/11/2026 sau kiểm thử local. Code và tài liệu được bàn giao qua PR Listing vào `integration/nhom12-65ktpm`; chỉ merge sau khi thành viên khác review đạt.
 
@@ -376,7 +333,7 @@ Cloud smoke chủ động: `src/tool/test_listing_cloud.ps1` chỉ cho đúng pr
 
 Kiểm tra giá trên Chrome: `src/tool/check_listing_web_price.ps1` biên dịch production validator bằng `dart compile js` và chạy fixture trong Chrome headless có profile riêng dưới `.dart_tool/`. Cách này kiểm tra số JavaScript thật, không thay đổi Flutter SDK. `flutter test --platform chrome` trên Flutter SDK Windows hiện tại gặp lỗi handler CanvasKit trả 404; không lấy lần chạy treo này làm bằng chứng kiểm thử đạt.
 
-Kết quả đợt hoàn thiện ngày 26/11/2026: `flutter analyze` không có issue; `flutter test` đạt 268 test, 6 test tích hợp opt-in được bỏ qua trong lệnh chung; pgTAP đạt 138/138. Các script Listing local, cloud, Android và kiểm tra giá Chrome đã chạy riêng và đạt. Build web và APK debug ứng dụng thường thành công sau chỉnh sửa cuối. `db lint` local không có error, còn một warning biến `changed` chưa đọc trong `save_listing`, không ảnh hưởng kết quả command. Không reset dữ liệu; fixture cloud đã dọn và còn 0 tài khoản smoke. Đây là bằng chứng kiểm tra trước khi bàn giao PR, không thay thế việc review và nghiệm thu tích hợp của nhóm.
+Kết quả kiểm thử các đợt triển khai được tổng hợp trong báo cáo đề tài; không dùng số lượng test cũ làm số liệu hiện tại.
 
 ### 15.1. Bàn giao read model SCR-06 cho Khanh
 
@@ -397,7 +354,7 @@ Repository preview trả cùng model, có condition, hai loại mô tả, tên c
 
 Khi nối UI: giữ loading/error riêng; kết quả null là tin không còn công khai, không fallback sang fixture. URL ảnh thật có thể null/hết hạn; tải lại provider để xin URL mới theo quyền hiện thời. Các trường mô tả/ISBN/khu vực tùy chọn được phép null. Route SCR-06 vẫn `/listings/:listingId`; Khanh hoàn thiện giao diện trên contract này, giữ header/Back và điểm vào từ luồng đăng tin.
 
-Kiểm tra bổ sung policy/mock SCR-06: `flutter analyze --no-pub` không có issue; `flutter test --no-pub --reporter expanded` đạt 277 test, 6 test tích hợp opt-in bỏ qua. Có 9 test mới cho dữ liệu công khai thật/mock, biên số ngày, CTA theo viewer, đổi phiên demo và tin không còn công khai. Không thay đổi SQL hoặc chạy lại script ghi dữ liệu cloud trong đợt bổ sung này.
+Kiểm thử policy/mock SCR-06 gồm dữ liệu công khai, biên số ngày và CTA theo viewer; kết quả tổng hợp trong báo cáo.
 
 ### 15.2. Contract dùng chung để Request/Transaction/Issue review
 
@@ -419,7 +376,7 @@ Gateway được dùng bởi cả Transaction/Issue/Listing. Test gateway phải
 | Snapshot Transaction | Trigger khóa Material; nếu publication_snapshot tồn tại thì ghi đè namespace `terms_snapshot.listing` bằng dữ liệu server version 1. Giữ nguyên các khóa khác; không sửa terms của Transaction cũ |
 | Ẩn/hiện và hủy/archive | Ẩn/hiện không đổi thỏa thuận hay nghĩa vụ. Archive thắng thì không được hiện lại tin cũ; revision cũ trả CONFLICT |
 
-**Trạng thái phối hợp:** code/test của PR Listing không tự đại diện xác nhận của Sơn/Khanh. Sơn cần xác nhận mapping lỗi, namespace snapshot và archive; Khanh cần xác nhận thứ tự khóa/duyệt trên RPC Request sản phẩm. Harness local chứng minh giao điểm dưới JWT, không chứng minh module Request đầy đủ đã tích hợp. Việc Request của Khanh ghi Event/receipt/từ chối các yêu cầu cạnh tranh vẫn phải được nghiệm thu trên module đó.
+**Review thay đổi dùng chung:** Sơn review mapping lỗi, namespace snapshot và archive; Khanh review thứ tự khóa/duyệt Request, Event/receipt và từ chối cạnh tranh. Các module đã có trong bản tích hợp; harness liên thông Cloud kiểm tra riêng theo báo cáo. Mỗi thay đổi sau này vẫn cần reviewer tiêu thụ contract, không lấy kết quả harness làm xác nhận thay người review.
 
 ### 15.3. Kiểm kê cloud và chuyển đổi snapshot
 
@@ -436,12 +393,12 @@ Trên dữ liệu khác, backfill có thể bỏ qua tin chưa đủ điều ki�
 - Harness chỉ nhận account fixture `n3-a/b-...@example.test`; kiểm tra PENDING/ACCEPTED dưới JWT, thứ tự sai/rollback, snapshot, Request đua với hide và RPC hủy/archive thật của Sơn đua với show. Fixture và harness phải được dọn sau lần chạy.
 - Flutter: `flutter analyze --no-pub`, `flutter test --no-pub --reporter expanded`. UI test phải chặn HIDDEN SELL thiếu giá trước confirm/RPC và vẫn cho lưu local.
 
-Kết quả đợt sửa review: analyze không có issue; Flutter đạt **293 test**, 6 test tích hợp opt-in bỏ qua trong lệnh chung; pgTAP local **156/156** (7 file); DB lint local không có error/warning. `test_listing_local.ps1 -IncludeSharedContracts` chạy riêng đạt với JWT Auth A/B, ảnh Storage/Edge thật, rollback sai thứ tự duyệt, bảo toàn snapshot/khóa ngoài namespace, Request đua hide và RPC hủy của Sơn đua show; retry hủy không làm tăng revision lần nữa. Kiểm tra sau chạy còn **0 RPC harness và 0 account fixture n3-a/b**. Tại thời điểm kiểm thử đợt review, migration 005 mới áp dụng local; đã triển khai Cloud ngày 27/11/2026, xem §16. Các kết quả này không thay thế review của Sơn/Khanh hoặc nghiệm thu RPC Request sản phẩm.
+Các kịch bản review dùng chung gồm JWT, Storage, rollback sai thứ tự duyệt, snapshot, Request đua hide và hủy/archive đua show. Kết quả tổng hợp trong báo cáo; không thay cho review contract của module tiêu thụ.
 
 
 ## 16. QR Material và Home ngày 4
 
-Đặc tả triển khai: [DAC_TA_TRIEN_KHAI_QR_HOME.md](DAC_TA_TRIEN_KHAI_QR_HOME.md).
+Nghiệp vụ theo [SS-BR §3.1.3](QUY_TAC_NGHIEP_VU.md#313-qr-material-và-quyền-truy-cập); UI theo đặc tả UI/UX.
 Migration bổ sung `20261127000200_material_qr_home.sql` sau migration Delivery/Handover
 `20261127000100`. Đã triển khai lên Cloud development `dacrjfgleursgtnzeoix` ngày 27/11/2026, sau dry-run và kiểm thử local.
 
@@ -508,7 +465,7 @@ lại Cloud trong đợt này. Chi tiết ở đặc tả QR/Home §9.
 ## 17. Thông báo và bàn giao phối hợp ngày 5
 
 Nguồn quy tắc: SS-BR §3.4/§4. Hướng dẫn nghiệm thu và trạng thái môi trường:
-[BAN_GIAO_TICH_HOP_NGAY_5.md](BAN_GIAO_TICH_HOP_NGAY_5.md).
+[BAO_CAO_TONG_KET_DE_TAI.docx](BAO_CAO_TONG_KET_DE_TAI.docx).
 
 | RPC | Input / output |
 |---|---|

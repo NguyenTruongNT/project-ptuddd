@@ -1,9 +1,9 @@
 # STUDYSHARE — STATE MACHINES & SERVER INVARIANTS
 
-> **Mã:** SS-TECH-03 · **Phiên bản:** 0.2 — đã được nhóm trưởng duyệt định hướng, chưa triển khai SQL/RPC  
-> **Vị trí dự kiến:** `nhom12-65ktpm/docs/STATE_MACHINES.md`  
+> **Mã:** SS-TECH-03 · **Cập nhật:** 30/11/2026 — trạng thái và bất biến server dùng chung\
+> **Vị trí:** `nhom12-65ktpm/docs/STATE_MACHINES.md`\
 > **Đường dẫn triển khai:** Flutter tại `nhom12-65ktpm/src/`, Dart enums trong `src/lib/core/contracts/`, migrations và RPC tại `src/supabase/migrations/`; tuân thủ README giảng viên.
-> **Nguồn chuẩn:** `QUY_TAC_NGHIEP_VU.md` SS-BR v2.0 (§2, §4–11, §14–16). **Trạng thái ở đây giữ nguyên tên canonical**; không dùng nội dung tệp cũ để ghi đè quy tắc mới.
+> **Nguồn chuẩn:** `QUY_TAC_NGHIEP_VU.md` SS-BR hiện hành (§2, §4–11, §14–16). **Trạng thái ở đây giữ nguyên tên canonical**; không dùng nội dung tệp cũ để ghi đè quy tắc mới.
 
 ## 1. Nguyên tắc thiết kế
 
@@ -14,7 +14,7 @@
 - Tất cả server timestamps là `timestamptz`; phép cộng 1–30 ngày và 3/7 ngày dùng **lịch Việt Nam (`Asia/Ho_Chi_Minh`)**, không lấy đồng hồ điện thoại làm mốc pháp lý nghiệp vụ.
 - Issue không tự hoàn tác sự kiện vật lý đã ACK; người nhận đúng chặng phải xác nhận, giver chụp ảnh; QR mismatch hard block.
 
-## 2. Các enum canonical (đã có trong SS-BR v2.0)
+## 2. Các enum canonical (đã có trong SS-BR hiện hành)
 
 | Đối tượng | Giá trị trạng thái chính xác |
 |---|---|
@@ -191,11 +191,11 @@ Không có nút “Force Cancel” hoặc “Admin hoàn tất” trong client h
 | ST-19 | Actor ngoài Transaction đọc ảnh private | Server deny |
 | ST-20 | C bị người tạo chọn cạnh tranh | Chỉ 1 C ASSIGNED |
 
-## 12. Gate duyệt
+## 12. Đối chiếu triển khai
 
-- [ ] Đồng bộ các enum trên với Dart, database enum/check constraints, Mock seed, UI chips và test.
-- [ ] Rà soát các góc cạnh: hủy có đồng thuận, SELL refund, issue blocking, recovery C, date arithmetic Việt Nam.
-- [x] Nhóm trưởng đã duyệt định hướng `STATE_MACHINES.md` và `CONTRACTS.md`; còn phải khóa tên trường/chữ ký RPC và đồng bộ Dart/SQL trước khi 4 thành viên code phụ thuộc.
-- [ ] Viết migrations + RPC sau khi qua gate; server tests (không chỉ widget) cho ST-01...20.
-
-> **Tình trạng:** Đặc tả đã được nhóm trưởng duyệt định hướng và đồng bộ đường dẫn `src/`. **Chưa thực hiện SQL migrations, thay đổi Supabase project hoặc Flutter source code.**
+Tên enum chuẩn tại [domain_enums.dart](../src/lib/core/contracts/domain_enums.dart);
+schema và chuyển trạng thái được bảo vệ bởi [migrations/RPC](../src/supabase/migrations/).
+ST-01…20 là tiêu chí regression, không phải nhật ký test tự động đã chạy.
+Khi sửa trạng thái/guard phải cập nhật SS-BR, contract, Dart, SQL và test liên quan
+trong cùng thay đổi có review của các module bị ảnh hưởng.
+Kết quả nghiệm thu hiện tại và giới hạn theo [báo cáo đề tài](BAO_CAO_TONG_KET_DE_TAI.docx).

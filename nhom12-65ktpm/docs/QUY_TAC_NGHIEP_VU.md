@@ -1,12 +1,12 @@
 # QUY TẮC NGHIỆP VỤ STUDYSHARE
 
-> **Mã tài liệu:** SS-BR  
-> **Phiên bản:** 2.2 – Bổ sung thông báo nghiệp vụ và xác thực ảnh bàn giao\
-> **Ngày tổng hợp:** 21/11/2026  
-> **Ngày cập nhật:** 29/11/2026\
-> **Đề tài:** StudyShare – Ứng dụng di động hỗ trợ cho mượn, chuyển nhượng tài liệu học tập và xác thực giao nhận giữa sinh viên  
-> **Nhóm:** 12 – 65KTPM, Trường Đại học Thủy lợi  
-> **Đầu mối nghiệp vụ và kiến trúc dùng chung:** Nguyễn Văn Trường  
+> **Mã tài liệu:** SS-BR\
+> **Phiên bản:** 2.2 — chỉnh lý tài liệu tham chiếu; giữ nguyên quy tắc nghiệp vụ
+> **Ngày tổng hợp:** 21/11/2026\
+> **Ngày cập nhật:** 30/11/2026\
+> **Đề tài:** StudyShare – Ứng dụng di động hỗ trợ cho mượn, chuyển nhượng tài liệu học tập và xác thực giao nhận giữa sinh viên\
+> **Nhóm:** 12 – 65KTPM, Trường Đại học Thủy lợi\
+> **Đầu mối nghiệp vụ và kiến trúc dùng chung:** Nguyễn Văn Trường\
 > **Đường dẫn trong repository:** `nhom12-65ktpm/docs/QUY_TAC_NGHIEP_VU.md`
 
 ## 0. Đọc trước khi lập trình
@@ -21,7 +21,7 @@
 
 ### 0.1. Phạm vi MVP bắt buộc
 
-- Android, Flutter/Dart, giao diện tiếng Việt, Material 3; Riverpod, go_router; Supabase Auth/PostgreSQL/RLS/private Storage; SQLite/Drift cho bản nháp và ảnh offline. Chỉ Android, không Web.
+- Android, Flutter/Dart, giao diện tiếng Việt, Material 3; Riverpod, go_router; Supabase Auth/PostgreSQL/RLS/private Storage; SQLite/sqflite cho bản nháp và ảnh offline. Android là nền tảng nghiệm thu; Chrome phục vụ phát triển/kiểm tra, không thay cho nghiệm thu thiết bị.
 - Đăng nhập và hồ sơ; bản sách vật lý `Material` + lần đăng `Listing`; ảnh bìa, QR riêng; khám phá/lọc; yêu cầu mượn/tặng/bán và phê duyệt nguyên tử.
 - BORROW: giao, theo dõi hạn, trả trực tiếp/qua C; DONATE: chuyển chủ khi B nhận; SELL: thanh toán ngân hàng ngoài ứng dụng, A xác nhận tiền **trước mọi bàn giao SELL**.
 - Handover: QR hoặc fallback hợp lệ, ảnh do người giao, người nhận chỉ định xác nhận, server ACK mới chuyển holder; giao hộ do C ứng tuyển/người tạo chọn; lịch sử, tình huống thất bại, Issue tối thiểu; ảnh offline không xác nhận giả.
@@ -91,7 +91,7 @@ Một người dùng có thể là A ở giao dịch này, B ở giao dịch kh�
 
 **MVP thống nhất:** Thông tin khu vực nhận sách của người yêu cầu không phải trường bắt buộc ở UI gửi Request; ghi điểm hẹn tại lúc chọn bàn giao. Không lấy GPS âm thầm để sắp hàng yêu cầu.
 
-### 3.1.1. Bổ sung Material ngày 2 — Trường duyệt 25/11/2026
+### 3.1.1. Ràng buộc Material và ảnh
 
 - Material chưa đăng tin được lưu với 0–5 ảnh; công bố Listing cần ít nhất 1 ảnh đã được server xác thực và gắn vào Material. JPEG/PNG/WebP, tối đa 5 MiB/ảnh; ảnh đầu là bìa.
 - Tên 1–200, môn/loại và tình trạng 1–100 ký tự sau trim; mô tả bản sách tùy chọn tối đa 2.000 ký tự; ISBN tùy chọn, nếu nhập phải đúng ISBN-10/13 và không unique. Không cho ký tự điều khiển trong văn bản.
@@ -101,7 +101,7 @@ Một người dùng có thể là A ở giao dịch này, B ở giao dịch kh�
 
 ### 3.1.2. Quy tắc Listing
 
-Các mã N3-D01–N3-D08 được giữ để tra cứu các luồng/test cũ. Quy tắc nghiệp vụ nằm tại mục này; luồng UI, RPC và kiểm thử xem [đặc tả triển khai Listing](DAC_TA_TRIEN_KHAI_LISTING.md) và [CONTRACTS §15](CONTRACTS.md#15-listing-ngày-3).
+Các mã N3-D01–N3-D08 được giữ để tra cứu các luồng/test cũ. Quy tắc nghiệp vụ nằm tại mục này; luồng UI xem đặc tả UI/UX §5; RPC và kiểm thử theo [CONTRACTS §15](CONTRACTS.md#15-listing-ngày-3) và README ứng dụng.
 
 | Mã | Quy tắc |
 |---|---|
@@ -125,7 +125,7 @@ Quyền gửi yêu cầu theo người xem: chủ tin, người có PENDING tạ
 - QR chứa token khó đoán, không dùng ISBN, Material ID hoặc Handover ID thuần thay token. Mã có thể bị sao chép từ bản in nên chỉ là yếu tố đối chiếu, không chứng minh quyền sở hữu hoặc việc đã nhận sách.
 - Không công khai nội dung token trong Listing, Trang chủ, đường dẫn hoặc log; không lưu QR vào nháp/thiết lập thiết bị. Khi ứng dụng ra nền hoặc đổi phiên, xóa QR đang hiển thị; lần xem tiếp theo phải kiểm tra lại quyền với server. Offline không dùng QR đã lưu để thay kết quả server.
 
-Luồng UI, định dạng token, RPC và cách kiểm thử nằm tại [đặc tả QR Material và Trang chủ](DAC_TA_TRIEN_KHAI_QR_HOME.md) và [CONTRACTS §16](CONTRACTS.md#16-qr-material-và-home-ngày-4).
+Luồng UI, định dạng token, RPC và cách kiểm thử nằm tại [đặc tả QR Material và Trang chủ](CONTRACTS.md) và [CONTRACTS §16](CONTRACTS.md#16-qr-material-và-home-ngày-4).
 
 ### 3.2. Request và phê duyệt
 
@@ -370,7 +370,7 @@ UI phải hiển thị lỗi thân thiện, không hiển thị `service_role`, 
 
 ## 14. Các quy ước triển khai để chốt khỏi hỏi vòng lại
 
-**Các lựa chọn sau là quy ước thiết kế MVP được tổng hợp để nhóm trưởng ban hành khi đưa bản này lên GitHub.** Chúng là *quy ước thiết kế được chuẩn hóa trong tài liệu này*, không được ghi ngược là “đã chốt từ v1.2”. Thành viên không tự thay chúng khi code.
+**Các lựa chọn sau là quy ước thiết kế MVP của tài liệu nghiệp vụ hiện hành.** Chúng không được ghi ngược là quyết định đã có từ bản v1.2. Thay đổi quy ước cần cập nhật tài liệu và review tác động trước khi sửa code.
 
 | Mã | Quy ước MVP dùng để triển khai ngay | Lý do |
 |---|---|---|
@@ -451,37 +451,30 @@ chưa thiết lập, không tự điền vị trí giả. Chỉ đường/GPS kh
 
 ---
 
-## 17. Thứ tự thực hiện từ tài liệu đến sản phẩm
+## 17. Quy trình phát triển và quản lý thay đổi
 
-1. **Ngay sau khi nhóm trưởng ban hành bản SS-BR này:** Cả bốn người lấy **tài liệu này** làm chuẩn nghiệp vụ. Không tiếp tục vòng review/chốt quyết định BOOT/PRIV; không tự sửa rule vì thấy file v1.2 cũ.
-2. **Trường – Giai đoạn 3, Khung kỹ thuật:** khóa `MO_HINH_DU_LIEU.md`, `HOP_DONG_LAP_TRINH.md`, cấu trúc Flutter `lib/features/{auth,materials,discovery,requests,borrowing,delivery,handovers,transactions,issues}`, `lib/core`, theme, routes, shared enums/models, Mock Store và error types. Các file này **phải dùng đúng các bất biến trong tài liệu hiện tại**.
-3. **Giai đoạn 4, chia GitHub Issues:** giao Khanh/Đăng/Sơn mỗi chức năng có UI, domain, repository, mock, test, dependency và tiêu chí nghiệm thu AC-x liên quan. Tránh làm trùng shared models.
-4. **Giai đoạn 5, Foundation:** Trường tạo Flutter Android app và mô-đun nền; các thành viên xây module độc lập dùng Mock, sau đó tích hợp Supabase theo RPC nguyên tử.
-5. **Giai đoạn 6, tích hợp:** feature branch → PR vào `integration/nhom12-65ktpm`; khi đạt test/CI → PR sang `nhom12-65ktpm`; cuối kỳ từ nhánh chính thức của nhóm tạo PR nộp `oanhcuongdo/project-ptuddd:main`. **Không push thẳng lên main của giảng viên.**
+1. **Nguồn nghiệp vụ:** Cả bốn người lấy **tài liệu này** làm chuẩn nghiệp vụ. Không tiếp tục vòng review/chốt quyết định BOOT/PRIV; không tự sửa rule vì thấy file v1.2 cũ.
+2. **Nền tảng dùng chung:** duy trì `CONTRACTS.md`, `STATE_MACHINES.md`, cấu trúc Flutter `lib/features/{auth,materials,explore,requests,borrow,deliveries,handovers,transactions,issues}`, `lib/core`, theme, routes, shared enums/models, Mock Store và error types. Các file này **phải dùng đúng các bất biến trong tài liệu hiện tại**.
+3. **Phân công:** giao Khanh/Đăng/Sơn mỗi chức năng có UI, domain, repository, mock, test, dependency và tiêu chí nghiệm thu AC-x liên quan. Tránh làm trùng shared models.
+4. **Triển khai:** các module dùng interface/mock chung khi phát triển; nối Supabase bằng adapter/RPC nguyên tử, không đưa fixture vào UI sản phẩm.
+5. **Tích hợp/nộp bài:** feature branch → PR vào `integration/nhom12-65ktpm`; khi đạt test/CI → PR sang `nhom12-65ktpm`; cuối kỳ từ nhánh chính thức của nhóm tạo PR nộp `oanhcuongdo/project-ptuddd:main`. **Không push thẳng lên main của giảng viên.**
 
 ### 17.1. Luật thay đổi sau khi ban hành
 
 - **Quyết định nghiệp vụ thuộc nhóm trưởng**; các thành viên làm theo bản đã ban hành, không cần biểu quyết lại từng BR nếu không có mâu thuẫn mới.
 - Thành viên có thể báo bug hoặc vấn đề bất khả thi qua GitHub Issue với mã INV/AC/mục liên quan. **Không tự tạo quyền, status hoặc ngoại lệ mới trong code**.
 - PR code vẫn cần review chất lượng, test và lịch sử tác giả theo quy trình Git nhóm; điều này **khác** việc bắt cả nhóm biểu quyết lại nghiệp vụ.
-- Đề cương và các file SS-BR v1.2 (lịch sử), SS-WF v1.2 và SS-SON v1.1 có thể chứa mô tả cũ, đặc biệt `SELL sách trước tiền`: bản này **thay thế ý nghĩa cũ** cho MVP. Khi có thời gian, đồng bộ các file phụ, nhưng không trì hoãn lập trình vì các vòng ngoại lệ quản trị.
+- Đề cương và tài liệu lịch sử có thể chứa mô tả cũ, đặc biệt SELL giao trước tiền. SS-BR hiện hành được ưu tiên; mọi tài liệu phụ/code/test phải đồng bộ khi thay đổi quy tắc.
 
-## 18. Checklist giao việc ngay sau khi tài liệu hiện diện trên GitHub
+## 18. Sử dụng và bảo trì tài liệu
 
-- [ ] Trường công bố đường dẫn `docs/QUY_TAC_NGHIEP_VU.md` và version cho cả nhóm.
-- [ ] Trường tạo Shared Models + trạng thái chuẩn theo mục 11 (không cần hỏi lại `NEEDS_RESOLUTION`).
-- [ ] Trường tạo mô hình dữ liệu/contracts kỹ thuật theo mục 12, Mock fixture A/B/C + 2 Materials + đủ case AC-01,02,05,09,14.
-- [ ] Khanh nhận issue Discovery/Request/Borrow/Return, viết UI + repository mock + unit/widget test.
-- [ ] Đăng nhận issue Task/QR/Handover/Offline, viết UI + camera/QR mock + Android device test.
-- [ ] Sơn nhận issue Transaction/SELL/Issue/Event, viết UI + state service + test concurrency.
-- [ ] Tích hợp kịch bản AC-09 mượn–trả trước, sau đó AC-08 giao hộ, AC-13 DONATE, AC-15 SELL, AC-16/17/21 ngoại lệ.
-
----
-
-**Điểm dừng phạm vi:** Tài liệu này giải quyết nghiệp vụ **đủ để phát triển ứng dụng Android cuối kỳ**. Không tiếp tục mở chuỗi ai bổ nhiệm ai, ai ký thay ai hoặc quyền xuất ảnh nhiều cấp trong MVP. Mọi thay đổi ngoài phạm vi phải do trưởng nhóm quyết định rõ ràng, không tự phát sinh từ màn hình hay câu hỏi của AI.
-
-
----
+Quy tắc tại đây là tiêu chí xây dựng/kiểm thử, không xác nhận toàn bộ tính năng
+đã được nghiệm thu. Mã nguồn, migration và test phải được review theo
+[quy trình Git](QUY_TRINH_GIT_NHOM.md). Phân công hiện hành tại
+[danh sách nhóm](../danhsachnhom.md); kết quả và giới hạn sản phẩm tại
+[báo cáo tổng kết](BAO_CAO_TONG_KET_DE_TAI.docx).
+Hướng dẫn chạy và cấu hình môi trường tại [README ứng dụng](../src/README.md).
+Không đưa nhật ký cá nhân hoặc kế hoạch theo ngày thành nguồn nghiệp vụ mới.
 
 ## Phụ lục A. Bảng tra mã quy tắc BR-01 đến BR-50 (giữ tương thích tài liệu cũ)
 
