@@ -174,9 +174,16 @@ select extensions.is(
 );
 
 -- Nộp 1 ảnh -> AWAITING_RECEIVER_CONFIRMATION.
+-- ACK upload được mô phỏng tại lớp metadata Storage cho pgTAP; kiểm thử HTTP
+-- riêng tải bytes thật. Không dùng một chuỗi tên file thay cho object đã có.
+insert into storage.objects(bucket_id,name,owner,owner_id,metadata)
+values('studyshare-handover-evidence',
+ 'd3300000-0000-4000-8000-000000000001/'||(select v->'data'->>'id' from del_ctx where k='h1')||'/h1-1.jpg',
+ 'd3300000-0000-4000-8000-000000000001','d3300000-0000-4000-8000-000000000001',
+ '{"mimetype":"image/jpeg","size":128}');
 select extensions.is(
   public.submit_handover_evidence((select v->'data'->>'id' from del_ctx where k='h1'),
-    array['d3300000-0000-4000-8000-000000000001/h1-1.jpg'], 'ev-ok')->'data'->>'status',
+    array['d3300000-0000-4000-8000-000000000001/'||(select v->'data'->>'id' from del_ctx where k='h1')||'/h1-1.jpg'], 'ev-ok')->'data'->>'status',
   'AWAITING_RECEIVER_CONFIRMATION',
   'Nop anh xong chuyen cho nguoi nhan xac nhan'
 );

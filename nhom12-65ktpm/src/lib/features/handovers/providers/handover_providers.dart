@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/backend/workflow_rpc.dart';
 import '../../../core/contracts/models/handover.dart';
@@ -9,6 +10,10 @@ import '../data/supabase_handover_repository.dart';
 import '../domain/handover_feature_repository.dart';
 import '../../transactions/providers/transaction_providers.dart';
 import '../../issues/providers/issue_providers.dart';
+
+// Tách adapter thiết bị để kiểm thử lỗi camera/quyền một cách xác định, không
+// cần giả ảnh thành công khi native plugin không khả dụng.
+final handoverImagePickerProvider = Provider<ImagePicker>((ref) => ImagePicker());
 
 /// Provider cung cấp Repository Handover: dùng Supabase RPC thật khi đã đăng nhập,
 /// chỉ dùng Mock khi ở chế độ Demo không có Supabase client.
