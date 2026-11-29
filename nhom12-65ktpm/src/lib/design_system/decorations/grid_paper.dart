@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Hoa văn chỉ dành cho các màn khám phá/trang chủ, không dùng ở camera.
+/// Hoa văn nền chung của mọi màn (qua StudyBackdrop), không dùng ở camera.
 class GridPaperPainter extends CustomPainter {
   const GridPaperPainter();
 

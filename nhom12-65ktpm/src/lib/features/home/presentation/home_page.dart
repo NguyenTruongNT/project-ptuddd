@@ -7,9 +7,6 @@ import '../../../core/auth/auth_session_providers.dart';
 import '../../../core/contracts/domain_enums.dart';
 import '../../../core/contracts/models/listing.dart';
 import '../../../core/contracts/models/material.dart' as model;
-import '../../../core/preferences/app_preferences.dart';
-import '../../../design_system/decorations/grid_paper.dart';
-import '../../../design_system/decorations/leaf_fall_overlay.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../listings/presentation/listing_widgets.dart';
 import '../../listings/presentation/publish_page.dart';
@@ -70,7 +67,6 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final preferences = ref.watch(appPreferencesProvider);
     final name =
         ref.watch(currentProfileProvider).asData?.value?.displayName ??
         t.homeFallbackName;
@@ -79,14 +75,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final recent = ref.watch(homeRecentListingsProvider);
     return Stack(
       children: [
-        if (preferences.showGrid)
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(painter: GridPaperPainter()),
-            ),
-          ),
-        if (preferences.showLeaves)
-          const Positioned.fill(child: IgnorePointer(child: LeafFallOverlay())),
+        // Nền caro + lá rơi do RouteBackdrop của shell vẽ chung cho mọi tab.
         RefreshIndicator(
           onRefresh: () async {
             refreshHome(ref);
@@ -266,11 +255,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ? Text(t.homeNoListings)
                     : Column(
                         children: [
+                          // Card theme không có margin: tự giãn để các thẻ không dính nhau.
                           for (final item in items)
-                            _ListingPreview(
-                              item: item,
-                              onTap: () => _push(
-                                AppRoutes.listingDetails(item.listingId),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _ListingPreview(
+                                item: item,
+                                onTap: () => _push(
+                                  AppRoutes.listingDetails(item.listingId),
+                                ),
                               ),
                             ),
                         ],

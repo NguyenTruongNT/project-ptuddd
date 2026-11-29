@@ -7,7 +7,6 @@ import '../../../core/contracts/models/transaction.dart';
 import '../../../design_system/widgets/study_empty.dart';
 import '../../../design_system/widgets/study_error.dart';
 import '../../../design_system/widgets/study_loading.dart';
-import '../../../l10n/app_localizations.dart';
 import '../domain/transaction_labels.dart';
 import '../providers/transaction_providers.dart';
 import 'widgets/transaction_card.dart';
@@ -18,7 +17,6 @@ class MyTransactionsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
     final transactions = ref.watch(myTransactionsProvider);
 
     return DefaultTabController(
@@ -27,13 +25,7 @@ class MyTransactionsPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: Text(
-                l10n.navTransactions,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-            ),
+            // Tiêu đề "Giao dịch" nằm trên AppBar của shell, không lặp lại ở đây.
             TabBar(
               tabs: [
                 for (final tab in TransactionTab.values)
@@ -51,7 +43,9 @@ class MyTransactionsPage extends ConsumerWidget {
                     for (final tab in TransactionTab.values)
                       _TransactionTabList(
                         tab: tab,
-                        items: items.where((item) => belongsToTab(item, tab)).toList(),
+                        items: items
+                            .where((item) => belongsToTab(item, tab))
+                            .toList(),
                       ),
                   ],
                 ),
@@ -71,8 +65,7 @@ class _TransactionTabList extends ConsumerWidget {
   final List<TransactionDetails> items;
 
   String get _emptyMessage => switch (tab) {
-    TransactionTab.active =>
-      'Chưa có giao dịch đang xử lý.\nKhi yêu cầu được duyệt, giao dịch sẽ xuất hiện ở đây.',
+    TransactionTab.active => 'Chưa có giao dịch đang xử lý.\nKhi yêu cầu được duyệt, giao dịch sẽ xuất hiện ở đây.',
     TransactionTab.completed => 'Chưa có giao dịch đã hoàn tất hoặc đã hủy.',
     TransactionTab.withIssue => 'Không có giao dịch nào đang có sự cố.',
   };
