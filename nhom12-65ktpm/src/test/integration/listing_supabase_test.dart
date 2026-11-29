@@ -131,6 +131,10 @@ void main() {
               .inFilter('actor_id', users);
           await admin.from('materials').delete().inFilter('id', materials);
         }
+        if (users.isNotEmpty) {
+          // Fanout mới tạo thông báo thật cho account fixture; dọn FK trước Auth.
+          await admin.from('notifications').delete().inFilter('recipient_id', users);
+        }
         for (final user in users) {
           await admin.auth.admin.deleteUser(user);
         }
