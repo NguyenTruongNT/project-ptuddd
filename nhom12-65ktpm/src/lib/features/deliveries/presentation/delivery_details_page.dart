@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_routes.dart';
 import '../../../core/contracts/command_result.dart';
 import '../../../core/contracts/domain_enums.dart';
+import '../../../core/errors/app_error.dart';
 import '../../../core/providers/mock_query_providers.dart';
 import '../../../design_system/widgets/feature_scaffold.dart';
 import '../../../design_system/widgets/study_empty.dart';
@@ -213,10 +214,30 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
     }
   }
 
+  Future<void> _openHandoverPrepare(String handoverId) async {
+    await context.push(AppRoutes.prepareHandover(handoverId));
+    if (mounted) {
+      refreshDeliveries(ref, taskId: widget.taskId);
+    }
+  }
+
+  Future<void> _openHandoverReceive(String handoverId) async {
+    await context.push(AppRoutes.receiverAck(handoverId));
+    if (mounted) {
+      refreshDeliveries(ref, taskId: widget.taskId);
+    }
+  }
+
   Future<void> _handleStartHandoverLeg({
     required String transactionId,
     required String toUserId,
+    String? existingHandoverId,
   }) async {
+    if (existingHandoverId != null && existingHandoverId.isNotEmpty) {
+      await _openHandoverPrepare(existingHandoverId);
+      return;
+    }
+
     setState(() => _isActionInProgress = true);
     final handoverRepo = ref.read(handoverRepositoryProvider);
     final result = await handoverRepo.createHandover(
@@ -230,8 +251,11 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
 
     switch (result) {
       case CommandOk(:final data):
-        context.push(AppRoutes.prepareHandover(data.id));
-      case CommandError(:final safeMessage):
+        await _openHandoverPrepare(data.id);
+      case CommandError(:final safeMessage, :final code):
+        if (code == DomainErrorCode.conflict) {
+          refreshDeliveries(ref, taskId: widget.taskId);
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(safeMessage), backgroundColor: Colors.red),
         );
@@ -463,13 +487,12 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                           onPrepare: () => _handleStartHandoverLeg(
                             transactionId: task.transactionId,
                             toUserId: task.assignedCourierId!,
+                            existingHandoverId: bundle.leg1HandoverId,
                           ),
                           canReceive: isCourier &&
                               task.status == DeliveryTaskStatus.assigned &&
                               bundle.leg1HandoverId != null,
-                          onReceive: () => context.push(
-                            AppRoutes.receiverAck(bundle.leg1HandoverId!),
-                          ),
+                          onReceive: () => _openHandoverReceive(bundle.leg1HandoverId!),
                         ),
                         const Divider(),
                         _buildLegTile(
@@ -482,13 +505,12 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                           onPrepare: () => _handleStartHandoverLeg(
                             transactionId: task.transactionId,
                             toUserId: task.finalReceiverId,
+                            existingHandoverId: bundle.leg2HandoverId,
                           ),
                           canReceive: isReceiver &&
                               task.status == DeliveryTaskStatus.deliveryPendingConfirmation &&
                               bundle.leg2HandoverId != null,
-                          onReceive: () => context.push(
-                            AppRoutes.receiverAck(bundle.leg2HandoverId!),
-                          ),
+                          onReceive: () => _openHandoverReceive(bundle.leg2HandoverId!),
                         ),
                         if (task.status == DeliveryTaskStatus.failed &&
                             bundle.returnHandoverId != null) ...[
@@ -503,16 +525,14 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                             subtitle: const Text('C phải bàn giao trả lại cho người gửi'),
                             trailing: isCourier
                                 ? FilledButton(
-                                    onPressed: () => context.push(
-                                      AppRoutes.prepareHandover(bundle.returnHandoverId!),
-                                    ),
+                                    onPressed: () =>
+                                        _openHandoverPrepare(bundle.returnHandoverId!),
                                     child: const Text('Trả sách'),
                                   )
                                 : (isSender
                                     ? FilledButton(
-                                        onPressed: () => context.push(
-                                          AppRoutes.receiverAck(bundle.returnHandoverId!),
-                                        ),
+                                        onPressed: () =>
+                                            _openHandoverReceive(bundle.returnHandoverId!),
                                         child: const Text('Nhận lại'),
                                       )
                                     : null),
