@@ -2,12 +2,14 @@ import '../../../core/contracts/command_inputs.dart';
 import '../../../core/contracts/command_result.dart';
 import '../../../core/contracts/domain_enums.dart';
 import '../../../core/contracts/models/delivery.dart';
+import '../../../core/contracts/models/meeting.dart';
 import '../../../core/errors/app_error.dart';
 import '../../../core/mock/mock_fixtures.dart';
 import '../domain/delivery_feature_repository.dart';
 
 /// Triển khai Mock trong bộ nhớ cho phân hệ DeliveryTask.
 class MockDeliveryRepository implements DeliveryFeatureRepository {
+  static final _meetings = <String, MeetingDetails>{};
   MockDeliveryRepository({required this.actorId});
 
   final String actorId;
@@ -17,7 +19,10 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
   };
 
   static final Map<String, (String, String)> _descriptions = {
-    'task-donate-01': ('Cổng Đại học Thủy Lợi, 175 Tây Sơn', 'Ký túc xá Thủy Lợi, P.304'),
+    'task-donate-01': (
+      'Cổng Đại học Thủy Lợi, 175 Tây Sơn',
+      'Ký túc xá Thủy Lợi, P.304',
+    ),
   };
 
   static final Map<String, String> _returnHandovers = {};
@@ -84,7 +89,8 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
   Future<DeliveryTaskBundle?> getTaskBundle(String taskId) async {
     final task = _tasks[taskId];
     if (task == null) return null;
-    final canSee = actorId == task.senderId ||
+    final canSee =
+        actorId == task.senderId ||
         actorId == task.finalReceiverId ||
         actorId == task.assignedCourierId;
     final desc = _descriptions[taskId];
@@ -92,10 +98,15 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
       task: task,
       applications: await getApplications(taskId),
       pickupDescription: canSee ? desc?.$1 : null,
+      meeting: canSee ? _meetings[taskId] : null,
       dropoffDescription: canSee ? desc?.$2 : null,
       returnHandoverId: _returnHandovers[taskId],
-      leg1HandoverId: taskId == 'task-donate-01' ? 'handover-delivery-h1' : null,
-      leg2HandoverId: taskId == 'task-donate-01' ? 'handover-delivery-h2' : null,
+      leg1HandoverId: taskId == 'task-donate-01'
+          ? 'handover-delivery-h1'
+          : null,
+      leg2HandoverId: taskId == 'task-donate-01'
+          ? 'handover-delivery-h2'
+          : null,
     );
   }
 
@@ -103,14 +114,13 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
   Future<CommandResult<DeliveryTask>> createTask(
     CreateDeliveryTaskInput input, {
     required String idempotencyKey,
-  }) =>
-      createTaskWithDescriptions(
-        transactionId: input.transactionId,
-        finalReceiverId: input.finalReceiverId,
-        pickupDescription: 'Cổng chính Đại học Thủy Lợi',
-        dropoffDescription: 'Ký túc xá Thủy Lợi',
-        idempotencyKey: idempotencyKey,
-      );
+  }) => createTaskWithDescriptions(
+    transactionId: input.transactionId,
+    finalReceiverId: input.finalReceiverId,
+    pickupDescription: 'Cổng chính Đại học Thủy Lợi',
+    dropoffDescription: 'Ký túc xá Thủy Lợi',
+    idempotencyKey: idempotencyKey,
+  );
 
   @override
   Future<CommandResult<DeliveryTask>> createTaskWithDescriptions({
@@ -118,6 +128,7 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
     required String finalReceiverId,
     required String pickupDescription,
     required String dropoffDescription,
+    MeetingDetails? meeting,
     required String idempotencyKey,
   }) async {
     if (transactionId.trim().isEmpty ||
@@ -140,7 +151,11 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
     );
 
     _tasks[newTask.id] = newTask;
-    _descriptions[newTask.id] = (pickupDescription.trim(), dropoffDescription.trim());
+    if (meeting != null) _meetings[newTask.id] = meeting;
+    _descriptions[newTask.id] = (
+      pickupDescription.trim(),
+      dropoffDescription.trim(),
+    );
     return CommandOk(newTask, 'evt-delivery-task-created-$_taskCounter');
   }
 
@@ -151,7 +166,10 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
   }) async {
     final task = _tasks[taskId];
     if (task == null) {
-      return CommandError(DomainErrorCode.invalidInput, 'Không tìm thấy nhiệm vụ giao hộ.');
+      return CommandError(
+        DomainErrorCode.invalidInput,
+        'Không tìm thấy nhiệm vụ giao hộ.',
+      );
     }
     if (task.status != DeliveryTaskStatus.open) {
       return CommandError(
@@ -194,7 +212,10 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
   }) async {
     final task = _tasks[taskId];
     if (task == null) {
-      return CommandError(DomainErrorCode.invalidInput, 'Không tìm thấy nhiệm vụ giao hộ.');
+      return CommandError(
+        DomainErrorCode.invalidInput,
+        'Không tìm thấy nhiệm vụ giao hộ.',
+      );
     }
     if (task.senderId != actorId) {
       return CommandError(
@@ -229,7 +250,8 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
             applicantId: _applications[i].applicantId,
             status: DeliveryApplicationStatus.accepted,
           );
-        } else if (_applications[i].status == DeliveryApplicationStatus.pending) {
+        } else if (_applications[i].status ==
+            DeliveryApplicationStatus.pending) {
           _applications[i] = DeliveryApplication(
             id: _applications[i].id,
             taskId: taskId,
@@ -259,13 +281,19 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
   }) async {
     final task = _tasks[taskId];
     if (task == null) {
-      return CommandError(DomainErrorCode.invalidInput, 'Không tìm thấy nhiệm vụ.');
+      return CommandError(
+        DomainErrorCode.invalidInput,
+        'Không tìm thấy nhiệm vụ.',
+      );
     }
     final idx = _applications.indexWhere(
       (a) => a.taskId == taskId && a.applicantId == actorId,
     );
     if (idx == -1) {
-      return CommandError(DomainErrorCode.forbidden, 'Bạn không có đơn ứng tuyển ở nhiệm vụ này.');
+      return CommandError(
+        DomainErrorCode.forbidden,
+        'Bạn không có đơn ứng tuyển ở nhiệm vụ này.',
+      );
     }
     final app = _applications[idx];
     if (app.status == DeliveryApplicationStatus.pending &&
@@ -311,7 +339,10 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
       );
     }
     if (reason.trim().isEmpty) {
-      return CommandError(DomainErrorCode.invalidInput, 'Vui lòng nhập lý do giao thất bại.');
+      return CommandError(
+        DomainErrorCode.invalidInput,
+        'Vui lòng nhập lý do giao thất bại.',
+      );
     }
     if (task.status != DeliveryTaskStatus.pickedUp &&
         task.status != DeliveryTaskStatus.deliveryPendingConfirmation) {
@@ -336,7 +367,10 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
   @override
   Future<CommandResult<int>> rateCourier(String taskId, int stars) async {
     if (stars < 1 || stars > 5) {
-      return CommandError(DomainErrorCode.invalidInput, 'Số sao phải từ 1 đến 5.');
+      return CommandError(
+        DomainErrorCode.invalidInput,
+        'Số sao phải từ 1 đến 5.',
+      );
     }
     return CommandOk(stars, 'evt-rate-courier-$taskId');
   }

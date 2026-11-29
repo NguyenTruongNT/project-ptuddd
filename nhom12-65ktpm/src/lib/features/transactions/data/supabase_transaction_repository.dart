@@ -2,6 +2,8 @@ import '../../../core/backend/workflow_json.dart';
 import '../../../core/backend/workflow_rpc.dart';
 import '../../../core/contracts/command_result.dart';
 import '../../../core/contracts/domain_enums.dart';
+import '../../../core/contracts/models/handover.dart';
+import '../../../core/contracts/models/meeting.dart';
 import '../../../core/contracts/models/transaction.dart';
 import '../../../core/contracts/repositories/transaction_repository.dart';
 
@@ -23,6 +25,45 @@ TransactionDetails transactionDetailsFromRpc(Object? raw) {
   final cancellation = r['cancellationProposal'] == null
       ? null
       : WorkflowJson.object(r['cancellationProposal']);
+  final viewerRole = _role(r['viewerRole']);
+  final direct = r['directHandover'] == null
+      ? null
+      : _directHandoverFromRpc(r['directHandover']);
+  // Tương thích server/client cũ: chỉ trường chưa có mới dùng mặc định.
+  // DTO có quyền sai kiểu hoặc sai người/lượt phải báo lỗi, không mở nhầm SCR-20.
+  final canPrepare = r.containsKey('canPrepareDirectHandover')
+      ? WorkflowJson.boolean(r['canPrepareDirectHandover'])
+      : false;
+  final canReview = r.containsKey('canReviewDirectHandover')
+      ? WorkflowJson.boolean(r['canReviewDirectHandover'])
+      : false;
+  final viewerId = WorkflowJson.text(
+    t[viewerRole == TransactionViewerRole.owner
+        ? 'ownerAtAcceptance'
+        : 'receiverId'],
+  );
+  if (direct == null && (canPrepare || canReview) ||
+      direct != null &&
+          (direct.transactionId != t['id'] ||
+              direct.deliveryTaskId != null ||
+              direct.fromUserId == direct.toUserId ||
+              !{
+                t['ownerAtAcceptance'],
+                t['receiverId'],
+              }.containsAll({direct.fromUserId, direct.toUserId}) ||
+              !{
+                HandoverStatus.pending,
+                HandoverStatus.awaitingReceiverConfirmation,
+              }.contains(direct.status) ||
+              canPrepare &&
+                  (direct.fromUserId != viewerId ||
+                      direct.status != HandoverStatus.pending) ||
+              canReview &&
+                  (direct.toUserId != viewerId ||
+                      direct.status !=
+                          HandoverStatus.awaitingReceiverConfirmation))) {
+    throw const FormatException('Invalid direct handover context');
+  }
   return TransactionDetails(
     transaction: StudyTransaction(
       id: WorkflowJson.text(t['id']),
@@ -40,7 +81,10 @@ TransactionDetails transactionDetailsFromRpc(Object? raw) {
     materialSubject: WorkflowJson.text(r['materialSubject']),
     ownerDisplayName: WorkflowJson.text(r['ownerDisplayName']),
     receiverDisplayName: WorkflowJson.text(r['receiverDisplayName']),
-    viewerRole: _role(r['viewerRole']),
+    viewerRole: viewerRole,
+    directHandover: direct,
+    canPrepareDirectHandover: canPrepare,
+    canReviewDirectHandover: canReview,
     createdAt: WorkflowJson.timestamp(r['createdAt']),
     borrowing: borrow == null
         ? null
@@ -84,6 +128,21 @@ TransactionDetails transactionDetailsFromRpc(Object? raw) {
       WorkflowJson.list(r['allowedActions'])
           .map((a) => TransactionAction.fromWire(WorkflowJson.text(a))),
     ),
+  );
+}
+
+Handover _directHandoverFromRpc(Object? raw) {
+  final h = WorkflowJson.object(raw);
+  return Handover(
+    id: WorkflowJson.text(h['id']),
+    transactionId: WorkflowJson.text(h['transaction_id']),
+    fromUserId: WorkflowJson.text(h['from_user_id']),
+    toUserId: WorkflowJson.text(h['to_user_id']),
+    deliveryTaskId: WorkflowJson.optionalText(h['delivery_task_id']),
+    status: HandoverStatus.fromWire(WorkflowJson.text(h['status'])),
+    evidencePhotoCount: WorkflowJson.integer(h['evidence_photo_count']),
+    qrMismatchBlocked: h['qr_mismatch_blocked'] == true,
+    meeting: MeetingDetails.fromJson(h['meeting']),
   );
 }
 

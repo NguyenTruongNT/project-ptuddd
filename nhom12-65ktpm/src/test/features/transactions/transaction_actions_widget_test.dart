@@ -56,7 +56,7 @@ void main() {
         _detailsApp(viewer: MockFixtures.userA, transactionId: 'txn-sell-01'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tạo nhiệm vụ giao hộ'), findsNothing);
+    expect(find.text('Chọn cách giao và điểm hẹn'), findsNothing);
     await tester.tap(find.text('Xác nhận đã nhận tiền'));
     await tester.pumpAndSettle();
     expect(find.textContaining('StudyShare không kiểm tra giao dịch ngân hàng.'),
@@ -75,7 +75,7 @@ void main() {
     expect(find.textContaining('Đã ghi nhận bạn nhận đủ tiền'), findsOneWidget);
     expect(find.text('Chờ bàn giao'), findsOneWidget);
     expect(find.text('Xác nhận đã nhận tiền'), findsNothing);
-    expect(find.text('Tạo nhiệm vụ giao hộ'), findsOneWidget);
+    expect(find.text('Chọn cách giao và điểm hẹn'), findsOneWidget);
     expect(find.textContaining('Người bán xác nhận đã nhận đủ tiền'), findsOneWidget);
   });
 

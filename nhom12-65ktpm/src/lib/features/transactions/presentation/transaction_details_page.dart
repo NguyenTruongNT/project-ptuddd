@@ -10,11 +10,12 @@ import '../../../design_system/widgets/study_empty.dart';
 import '../domain/transaction_labels.dart';
 import '../providers/transaction_providers.dart';
 import 'widgets/transaction_actions.dart';
+import 'widgets/direct_handover_card.dart';
 import 'widgets/transaction_status_chip.dart';
 import 'widgets/transaction_timeline.dart';
 
 // SCR-14 – Chi tiết giao dịch (UI-09). Chủ trì: Sơn (+ Khanh phần mượn/trả).
-// Trang chỉ ĐỌC trong PR này: không gọi command, chỉ điều hướng.
+// Dữ liệu/quyền lấy từ server; bàn giao trực tiếp dùng lại SCR-18/20 của Đăng.
 class TransactionDetailsPage extends ConsumerWidget {
   const TransactionDetailsPage({super.key, required this.transactionId});
 
@@ -34,7 +35,19 @@ class TransactionDetailsPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Chi tiết giao dịch')),
+      appBar: AppBar(
+        title: const Text('Chi tiết giao dịch'),
+        actions: [
+          IconButton(
+            tooltip: 'Tải lại',
+            onPressed: () {
+              ref.invalidate(transactionTimelineProvider(transactionId));
+              ref.invalidate(transactionDetailsProvider(transactionId));
+            },
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
       body: StudyAsyncView<TransactionDetails?>(
         value: details,
         onRetry: () => ref.invalidate(transactionDetailsProvider(transactionId)),
@@ -64,6 +77,7 @@ class _DetailsBody extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         _HeaderCard(details: details, nowUtc: nowUtc),
+        DirectHandoverCard(details: details),
         if (needsResolution(details)) _IssueBanner(details: details),
         if (hasPendingCancellation(details)) _CancellationCard(details: details),
         _PartiesCard(details: details),

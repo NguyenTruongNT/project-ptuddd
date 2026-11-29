@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/auth/auth_session_providers.dart';
 import '../../../../core/contracts/command_result.dart';
 import '../../../../core/contracts/domain_enums.dart';
 import '../../../../core/contracts/models/transaction.dart';
@@ -234,9 +235,16 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
         FilledButton.icon(
           onPressed: _busy
               ? null
-              : () => context.push('${AppRoutes.createDelivery}?transactionId=$id'),
+              : () async {
+                  final actor = ref.read(sessionBoundaryProvider);
+                  await context.push('${AppRoutes.createDelivery}?transactionId=$id');
+                  // Tải lại sau khi chọn điểm/giao nhận; không dùng snapshot của phiên cũ.
+                  if (mounted && actor == ref.read(sessionBoundaryProvider)) {
+                    refreshTransaction(ref, details.id);
+                  }
+                },
           icon: const Icon(Icons.local_shipping_outlined),
-          label: const Text('Tạo nhiệm vụ giao hộ'),
+          label: const Text('Chọn cách giao và điểm hẹn'),
         ),
     ];
     final secondary = <Widget>[

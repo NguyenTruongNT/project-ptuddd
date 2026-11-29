@@ -2,6 +2,7 @@ import '../../../core/contracts/command_inputs.dart';
 import '../../../core/contracts/command_result.dart';
 import '../../../core/contracts/domain_enums.dart';
 import '../../../core/contracts/models/handover.dart';
+import '../../../core/contracts/models/meeting.dart';
 import '../../../core/contracts/models/issue.dart';
 import '../../../core/contracts/models/transaction.dart';
 import '../../../core/errors/app_error.dart';
@@ -52,6 +53,7 @@ class MockHandoverRepository implements HandoverFeatureRepository {
       deliveryTaskId: h.deliveryTaskId,
       evidencePhotoCount: h.evidencePhotoCount,
       qrMismatchBlocked: store.qrMismatchHandovers.contains(h.id),
+      meeting: h.meeting,
     );
   }
 
@@ -140,6 +142,7 @@ class MockHandoverRepository implements HandoverFeatureRepository {
       toUserId: handover.toUserId,
       status: HandoverStatus.awaitingReceiverConfirmation,
       deliveryTaskId: handover.deliveryTaskId,
+      meeting: handover.meeting,
       evidencePhotoCount: input.uploadedEvidenceIds.length,
     );
 
@@ -196,6 +199,7 @@ class MockHandoverRepository implements HandoverFeatureRepository {
       toUserId: handover.toUserId,
       status: HandoverStatus.confirmed,
       deliveryTaskId: handover.deliveryTaskId,
+      meeting: handover.meeting,
       evidencePhotoCount: handover.evidencePhotoCount,
     );
     _handovers[handoverId] = updatedHandover;
@@ -260,6 +264,7 @@ class MockHandoverRepository implements HandoverFeatureRepository {
       toUserId: handover.toUserId,
       status: HandoverStatus.disputed,
       deliveryTaskId: handover.deliveryTaskId,
+      meeting: handover.meeting,
       evidencePhotoCount: handover.evidencePhotoCount,
     );
     _handovers[input.handoverId] = updatedHandover;
@@ -293,6 +298,7 @@ class MockHandoverRepository implements HandoverFeatureRepository {
     required String transactionId,
     required String toUserId,
     String? deliveryTaskId,
+    MeetingDetails? meeting,
     required String idempotencyKey,
   }) async {
     if (transactionId.trim().isEmpty || toUserId.trim().isEmpty) {
@@ -316,9 +322,46 @@ class MockHandoverRepository implements HandoverFeatureRepository {
       deliveryTaskId: deliveryTaskId,
       status: HandoverStatus.pending,
       evidencePhotoCount: 0,
+      meeting: meeting,
     );
     _handovers[id] = handover;
     return CommandOk(handover, 'evt-handover-created-$id');
+  }
+
+  @override
+  Future<CommandResult<Handover>> setMeeting(
+    String handoverId,
+    MeetingDetails meeting, {
+    required String idempotencyKey,
+  }) async {
+    final h = _handovers[handoverId];
+    if (h == null || h.fromUserId != actorId) {
+      return const CommandError(
+        DomainErrorCode.forbidden,
+        'Không có quyền sửa điểm hẹn.',
+      );
+    }
+    if (!meeting.isValid ||
+        meeting.dropoff != null ||
+        h.status != HandoverStatus.pending ||
+        h.deliveryTaskId != null) {
+      return const CommandError(
+        DomainErrorCode.invalidInput,
+        'Điểm hẹn không hợp lệ hoặc đã khóa.',
+      );
+    }
+    final updated = Handover(
+      id: h.id,
+      transactionId: h.transactionId,
+      fromUserId: h.fromUserId,
+      toUserId: h.toUserId,
+      status: h.status,
+      evidencePhotoCount: h.evidencePhotoCount,
+      qrMismatchBlocked: h.qrMismatchBlocked,
+      meeting: meeting,
+    );
+    _handovers[h.id] = updated;
+    return CommandOk(updated, 'evt-meeting-${h.id}');
   }
 
   @override

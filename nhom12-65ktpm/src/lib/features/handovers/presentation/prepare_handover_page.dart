@@ -1,3 +1,4 @@
+import 'handover_meeting_panel.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -257,6 +258,7 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                HandoverMeetingPanel(handover: handover),
                 Card(
                   elevation: 2,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

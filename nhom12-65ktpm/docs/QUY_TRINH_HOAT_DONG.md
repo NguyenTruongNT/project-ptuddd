@@ -193,7 +193,7 @@ Các mã UI dưới đây bám theo **đề cương StudyShare**. Nếu một m�
 
 | Bước | Ai – UI – Hành động | Điều kiện/kiểm tra | Dữ liệu / trạng thái | Lỗi và phương án |
 |---|---|---|---|---|
-| P3.1 | Bên gửi – UI-10 – Chọn **Giao trực tiếp** | Transaction đang chờ bàn giao/chờ trả | Xác định `from_user_id`, `to_user_id`, điểm hẹn | Người gửi không đúng holder ghi nhận: từ chối |
+| P3.1 | Bên gửi – UI-10 – Chọn **Giao trực tiếp** | Transaction đang chờ bàn giao/chờ trả; nhập một điểm gặp đã thống nhất, mô tả 1–500 ký tự | Xác định `from_user_id`, `to_user_id`; lưu điểm/ghi chú cùng Handover nguyên tử | Người gửi không đúng holder ghi nhận hoặc điểm hẹn không hợp lệ: từ chối |
 | P3.2 | Server – tạo Handover | Bên gửi và nhận khác nhau, thuộc Transaction, có quyền | `Handover(PENDING)` với ID ổn định | Không tạo nhiều Handover active trùng chặng **[ĐỀ XUẤT]** |
 | P3.3 | Bên gửi – UI-13 – Đối chiếu tài liệu | Ưu tiên QR Material; **thiếu QR/camera không đọc được** thì dùng QR lượt giao hoặc thủ công có lý do **[BR-32]** | Ghi `verification_method` và kết quả đối chiếu hợp lệ | **QR đã đọc nhưng không khớp:** chặn bàn giao, không được chuyển thủ công để bỏ qua; đối chiếu lại **[BR-50]** |
 | P3.4 | Bên gửi – UI-13 – **Chụp ít nhất 1 ảnh** | Camera cấp quyền; hình là ảnh cho Handover này | Ảnh cục bộ gắn `handover_id` | Từ chối quyền camera/chưa có ảnh: không gửi xác nhận |
@@ -328,13 +328,13 @@ Người tạo nhiệm vụ ở lượt trả có thể là **B đang giữ sác
 
 ## 11. P8 – Điểm hẹn, GPS và chỉ đường (Đăng)
 
-**Mục tiêu:** Hỗ trợ di chuyển **từ điểm lấy đến điểm giao**, không thay thế xác nhận bàn giao. **BR-40 [ĐÃ CHỐT]; BR-42–BR-43 [ĐỀ XUẤT]**.
+**Mục tiêu:** Hiển thị nơi gặp/giao/nhận và hỗ trợ chỉ đường, không thay thế xác nhận bàn giao. **BR-40 [ĐÃ CHỐT]; BR-42–BR-43 theo quy ước MVP trong SS-BR**.
 
 | Bước | Ai – UI – Hành động | Điều kiện/kiểm tra | Dữ liệu/kết quả | Khi từ chối GPS / lỗi |
 |---|---|---|---|---|
-| P8.1 | Người gửi/nhận – UI-10 – Thống nhất điểm hẹn | Mô tả điểm lấy và điểm giao **[ĐỀ XUẤT]** | `pickup_point`, `dropoff_point`: tên/mô tả, tọa độ nếu có | Người dùng nhập mô tả thủ công |
+| P8.1 | Người gửi/nhận – UI-10 – Thống nhất điểm hẹn | Một điểm chung khi trực tiếp, hai điểm khi giao hộ; mô tả 1–500 ký tự, ghi chú tối đa 500 | Điểm hẹn riêng cho từng lượt giao/trả; GPS tùy chọn, không dùng khu vực Listing thay địa chỉ cụ thể | Từ chối đầu vào rỗng/quá dài/sai tọa độ ở cả UI và RPC |
 | P8.2 | Người dùng – UI-10 – Dùng **Vị trí của tôi** | Hỏi quyền vị trí Android tại thời điểm cần | Lấy vị trí tham khảo; người dùng xác nhận đây là điểm hẹn | Từ chối/cấp gần đúng: không chặn quy trình |
-| P8.3 | C – UI-12 – Xem nhiệm vụ đã được duyệt | C có quyền xem; nhiệm vụ hợp lệ | Hiển thị điểm lấy, điểm giao, ghi chú | Chưa được duyệt: không hiện địa chỉ chi tiết **[ĐỀ XUẤT]** |
+| P8.3 | Các bên – UI-09/12/13/14 – Xem điểm hẹn | A/B có quyền, C được chọn trên Task tương ứng | Đọc cùng địa điểm/ghi chú từ server; chỉ người giao sửa lượt trực tiếp PENDING | Chưa được duyệt: C không thấy địa chỉ/tọa độ/ghi chú; lượt cũ thiếu điểm ghi rõ chưa thiết lập |
 | P8.4 | C – UI-12 – Chọn **Chỉ đường đến điểm lấy** | Có vị trí/địa chỉ đủ dùng | Mở ứng dụng bản đồ/URL chỉ đường | Không mở được Maps: hiển thị địa chỉ để sao chép |
 | P8.5 | C – UI-12 – Sau H1 CONFIRMED, chọn **Chỉ đường đến điểm giao** | C đang giữ sách | Mở hướng dẫn tuyến tiếp theo | Không tự suy ra “đã lấy” chỉ vì GPS ở gần điểm lấy |
 | P8.6 | Các bên – UI-13/UI-14 – Xác nhận giao | Áp dụng P3/P4 | Ảnh và xác nhận quyết định việc bàn giao | Tọa độ/chỉ đường không đủ chứng minh bàn giao |

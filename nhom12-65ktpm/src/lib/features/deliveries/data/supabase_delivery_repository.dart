@@ -4,6 +4,8 @@ import '../../../core/contracts/command_inputs.dart';
 import '../../../core/contracts/command_result.dart';
 import '../../../core/contracts/domain_enums.dart';
 import '../../../core/contracts/models/delivery.dart';
+import '../../../core/contracts/models/meeting.dart';
+import '../../../core/errors/app_error.dart';
 import '../domain/delivery_feature_repository.dart';
 
 DeliveryTask _deliveryTaskFromJson(Object? raw) {
@@ -33,7 +35,9 @@ DeliveryApplication _deliveryAppFromJson(Object? raw) {
     id: WorkflowJson.text(map['id']),
     taskId: WorkflowJson.text(map['task_id']),
     applicantId: WorkflowJson.text(map['applicant_id']),
-    status: DeliveryApplicationStatus.fromWire(WorkflowJson.text(map['status'])),
+    status: DeliveryApplicationStatus.fromWire(
+      WorkflowJson.text(map['status']),
+    ),
   );
 }
 
@@ -45,46 +49,48 @@ class SupabaseDeliveryRepository implements DeliveryFeatureRepository {
 
   @override
   Future<List<DeliveryTaskSummary>> getAvailableTasks() => rpc.read(
-        'get_available_delivery_tasks',
-        {},
-        (raw) => List.unmodifiable(
-          WorkflowJson.list(raw).map(_deliverySummaryFromJson),
-        ),
-      );
+    'get_available_delivery_tasks',
+    {},
+    (raw) =>
+        List.unmodifiable(WorkflowJson.list(raw).map(_deliverySummaryFromJson)),
+  );
 
   @override
   Future<List<DeliveryTask>> getMyTasks() => getAllRelatedTasks();
 
   @override
   Future<List<DeliveryTask>> getAllRelatedTasks() => rpc.read(
-        'get_my_delivery_tasks',
-        {},
-        (raw) => List.unmodifiable(
-          WorkflowJson.list(raw).map(_deliveryTaskFromJson),
-        ),
-      );
+    'get_my_delivery_tasks',
+    {},
+    (raw) =>
+        List.unmodifiable(WorkflowJson.list(raw).map(_deliveryTaskFromJson)),
+  );
 
   @override
-  Future<DeliveryTaskBundle?> getTaskBundle(String taskId) => rpc.read(
-        'get_delivery_task_details',
-        {'p_task_id': taskId},
-        (raw) {
-          if (raw == null) return null;
-          final map = WorkflowJson.object(raw);
-          final taskMap = WorkflowJson.object(map['task']);
-          return DeliveryTaskBundle(
-            task: _deliveryTaskFromJson(taskMap),
-            applications: List.unmodifiable(
-              WorkflowJson.list(map['applications']).map(_deliveryAppFromJson),
-            ),
-            pickupDescription: WorkflowJson.optionalText(taskMap['pickup_description']),
-            dropoffDescription: WorkflowJson.optionalText(taskMap['dropoff_description']),
-            returnHandoverId: WorkflowJson.optionalText(taskMap['return_handover_id']),
-            leg1HandoverId: WorkflowJson.optionalText(map['leg1_handover_id']),
-            leg2HandoverId: WorkflowJson.optionalText(map['leg2_handover_id']),
-          );
-        },
-      );
+  Future<DeliveryTaskBundle?> getTaskBundle(String taskId) =>
+      rpc.read('get_delivery_task_details', {'p_task_id': taskId}, (raw) {
+        if (raw == null) return null;
+        final map = WorkflowJson.object(raw);
+        final taskMap = WorkflowJson.object(map['task']);
+        return DeliveryTaskBundle(
+          task: _deliveryTaskFromJson(taskMap),
+          meeting: MeetingDetails.fromJson(taskMap['meeting']),
+          applications: List.unmodifiable(
+            WorkflowJson.list(map['applications']).map(_deliveryAppFromJson),
+          ),
+          pickupDescription: WorkflowJson.optionalText(
+            taskMap['pickup_description'],
+          ),
+          dropoffDescription: WorkflowJson.optionalText(
+            taskMap['dropoff_description'],
+          ),
+          returnHandoverId: WorkflowJson.optionalText(
+            taskMap['return_handover_id'],
+          ),
+          leg1HandoverId: WorkflowJson.optionalText(map['leg1_handover_id']),
+          leg2HandoverId: WorkflowJson.optionalText(map['leg2_handover_id']),
+        );
+      });
 
   @override
   Future<DeliveryTask?> getTask(String taskId) async {
@@ -102,14 +108,21 @@ class SupabaseDeliveryRepository implements DeliveryFeatureRepository {
   Future<CommandResult<DeliveryTask>> createTask(
     CreateDeliveryTaskInput input, {
     required String idempotencyKey,
-  }) =>
-      createTaskWithDescriptions(
-        transactionId: input.transactionId,
-        finalReceiverId: input.finalReceiverId,
-        pickupDescription: 'Điểm hẹn lấy tài liệu',
-        dropoffDescription: 'Điểm hẹn giao tài liệu',
-        idempotencyKey: idempotencyKey,
-      );
+  }) => input.meeting?.dropoff == null
+      ? Future.value(
+          const CommandError(
+            DomainErrorCode.invalidInput,
+            'Vui lòng nhập điểm lấy và điểm giao thực tế.',
+          ),
+        )
+      : createTaskWithDescriptions(
+          transactionId: input.transactionId,
+          finalReceiverId: input.finalReceiverId,
+          pickupDescription: input.meeting!.pickup.description,
+          dropoffDescription: input.meeting!.dropoff!.description,
+          meeting: input.meeting,
+          idempotencyKey: idempotencyKey,
+        );
 
   @override
   Future<CommandResult<DeliveryTask>> createTaskWithDescriptions({
@@ -117,88 +130,73 @@ class SupabaseDeliveryRepository implements DeliveryFeatureRepository {
     required String finalReceiverId,
     required String pickupDescription,
     required String dropoffDescription,
+    MeetingDetails? meeting,
     required String idempotencyKey,
-  }) =>
-      rpc.command(
-        'create_delivery_task',
-        {
-          'p_transaction_id': transactionId,
-          'p_final_receiver_id': finalReceiverId,
-          'p_pickup_description': pickupDescription,
-          'p_dropoff_description': dropoffDescription,
-          'p_idempotency_key': idempotencyKey,
-        },
-        _deliveryTaskFromJson,
-      );
+  }) => rpc.command(
+    meeting == null
+        ? 'create_delivery_task'
+        : 'create_delivery_task_with_meeting',
+    meeting == null
+        ? {
+            'p_transaction_id': transactionId,
+            'p_final_receiver_id': finalReceiverId,
+            'p_pickup_description': pickupDescription,
+            'p_dropoff_description': dropoffDescription,
+            'p_idempotency_key': idempotencyKey,
+          }
+        : {
+            'p_transaction_id': transactionId,
+            'p_receiver_id': finalReceiverId,
+            'p_meeting': meeting.toJson(),
+            'p_idempotency_key': idempotencyKey,
+          },
+    _deliveryTaskFromJson,
+  );
 
   @override
   Future<CommandResult<DeliveryApplication>> applyForTask(
     String taskId, {
     required String idempotencyKey,
-  }) =>
-      rpc.command(
-        'apply_for_delivery',
-        {
-          'p_task_id': taskId,
-          'p_idempotency_key': idempotencyKey,
-        },
-        _deliveryAppFromJson,
-      );
+  }) => rpc.command('apply_for_delivery', {
+    'p_task_id': taskId,
+    'p_idempotency_key': idempotencyKey,
+  }, _deliveryAppFromJson);
 
   @override
   Future<CommandResult<DeliveryTask>> selectCourier(
     String taskId,
     String applicationId, {
     required String idempotencyKey,
-  }) =>
-      rpc.command(
-        'select_courier',
-        {
-          'p_task_id': taskId,
-          'p_application_id': applicationId,
-          'p_idempotency_key': idempotencyKey,
-        },
-        _deliveryTaskFromJson,
-      );
+  }) => rpc.command('select_courier', {
+    'p_task_id': taskId,
+    'p_application_id': applicationId,
+    'p_idempotency_key': idempotencyKey,
+  }, _deliveryTaskFromJson);
 
   @override
   Future<CommandResult<DeliveryTask>> withdrawApplication(
     String taskId, {
     required String idempotencyKey,
-  }) =>
-      rpc.command(
-        'withdraw_delivery_application',
-        {
-          'p_task_id': taskId,
-          'p_idempotency_key': idempotencyKey,
-        },
-        _deliveryTaskFromJson,
-      );
+  }) => rpc.command('withdraw_delivery_application', {
+    'p_task_id': taskId,
+    'p_idempotency_key': idempotencyKey,
+  }, _deliveryTaskFromJson);
 
   @override
   Future<CommandResult<DeliveryTask>> failTask(
     String taskId,
     String reason, {
     required String idempotencyKey,
-  }) =>
-      rpc.command(
-        'fail_delivery_task',
-        {
-          'p_task_id': taskId,
-          'p_reason': reason,
-          'p_idempotency_key': idempotencyKey,
-        },
-        _deliveryTaskFromJson,
-      );
+  }) => rpc.command('fail_delivery_task', {
+    'p_task_id': taskId,
+    'p_reason': reason,
+    'p_idempotency_key': idempotencyKey,
+  }, _deliveryTaskFromJson);
 
   @override
   Future<CommandResult<int>> rateCourier(String taskId, int stars) =>
-      rpc.command(
-        'rate_courier',
-        {
-          'p_task_id': taskId,
-          'p_stars': stars,
-        },
-        (raw) => WorkflowJson.integer(WorkflowJson.object(raw)['stars']),
-      );
+      rpc.command('rate_courier', {
+        'p_task_id': taskId,
+        'p_stars': stars,
+      }, (raw) => WorkflowJson.integer(WorkflowJson.object(raw)['stars']));
 }

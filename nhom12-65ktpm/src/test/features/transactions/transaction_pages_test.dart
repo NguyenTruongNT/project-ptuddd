@@ -91,7 +91,7 @@ void main() {
       expect(find.textContaining('Mọi bàn giao bị khóa'), findsOneWidget);
       expect(find.textContaining('thành công'), findsNothing);
       // BR-29: không có nút tạo bàn giao trước khi A xác nhận tiền.
-      expect(find.text('Tạo nhiệm vụ giao hộ'), findsNothing);
+      expect(find.text('Chọn cách giao và điểm hẹn'), findsNothing);
     });
 
     testWidgets('BORROW: hiện hạn trả 28/11 và timeline theo giờ Việt Nam',
