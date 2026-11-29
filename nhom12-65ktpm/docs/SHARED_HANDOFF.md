@@ -3,6 +3,8 @@
 > Mục tiêu: chốt **phần dùng chung**, tuyệt đối không làm thay nội dung nghiệp vụ thuộc module cá nhân.
 > Nguồn quy tắc: `QUY_TAC_NGHIEP_VU.md` (SS-BR v2.0), `CONTRACTS.md`, `STATE_MACHINES.md`, `QUY_TRINH_GIT_NHOM.md`.
 
+> Các mục hiện trạng foundation bên dưới là mốc bàn giao ban đầu. Trạng thái các module đã ghép qua #30–#33, backend thông báo và điểm phối hợp đang nghiệm thu được cập nhật tại [bàn giao ngày 5](BAN_GIAO_TICH_HOP_NGAY_5.md). Không dùng danh sách placeholder ở mốc foundation để kết luận tính năng hiện tại chưa được triển khai.
+
 ## 1. Những phần đã có trong integration (kiểm tra tại thời điểm soạn)
 
 - PR #16: Flutter Android Foundation, 5 tab, theme, localization.

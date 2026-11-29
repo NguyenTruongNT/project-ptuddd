@@ -504,3 +504,57 @@ Flutter **368 test đạt**, 7 integration opt-in bỏ qua. Giữ nguyên migrat
 QR/Home `20261127000200`; migration Request `20261127000400` thuộc PR #32.
 Không chạy lại JWT/pgTAP local do Docker daemon chưa chạy và không triển khai
 lại Cloud trong đợt này. Chi tiết ở đặc tả QR/Home §9.
+
+## 17. Thông báo và bàn giao phối hợp ngày 5
+
+Nguồn quy tắc: SS-BR §3.4/§4. Hướng dẫn nghiệm thu và trạng thái môi trường:
+[BAN_GIAO_TICH_HOP_NGAY_5.md](BAN_GIAO_TICH_HOP_NGAY_5.md).
+
+| RPC | Input / output |
+|---|---|
+| `get_my_notifications(p_limit int=100,p_offset int=0)` | Auth bắt buộc; limit 1–100, offset ≥0; `{items,unreadCount,hasMore}`; mới nhất theo created_at/id. Items giữ snake_case của `notificationFromRow`, không thêm DTO trùng AppNotification. |
+| `mark_notification_read(p_notification_id text,p_idempotency_key text)` | UUID hợp lệ; ID thiếu/không thuộc actor đều FORBIDDEN; đã đọc giữ mốc cũ. |
+| `mark_all_notifications_read(p_idempotency_key text)` | Chốt toàn bộ ID chưa đọc ở lần xử lý đầu, không giới hạn 100; data `{count}`. Retry cùng key trả receipt cũ kể cả sau app restart, không chạm thông báo mới. |
+
+Hai mutation trả `{ok,command_id,server_revision,data}` hoặc `{ok:false,code,message}`,
+dùng `WorkflowRpc.receiptCommand`, không bịa TransactionEvent. Revision ACK lấy từ
+sequence server và lưu trong receipt; không phải revision của Transaction hay Material.
+Key 1–128 ký tự, không padding/control; actor chỉ lấy từ JWT. Cùng actor/lệnh/key
+khác payload trả CONFLICT. Timestamp đọc chỉ do server ghi. Read thiếu JWT báo
+AUTH_REQUIRED; lỗi đầu vào là INVALID_INPUT, không biến thành danh sách rỗng.
+
+Nguồn fanout: chuyển trạng thái Request, DeliveryTask, DeliveryApplication,
+Handover và Event Transaction/Issue. Khóa duy nhất `(source_kind,source_event_type,
+source_id,recipient_id)` chống trùng; Request ACCEPTED không fanout lại qua
+TransactionEvent, Issue chỉ qua IssueEvent. Preview là mẫu cố định, không ghép
+safe_description. QR/verification kỹ thuật không tự gửi thông báo.
+Handover awaiting gửi receiver; confirmed gửi A/B và hai đầu đúng chặng, trừ actor.
+Courier mở DELIVERY_TASK/ISSUE có quyền, không bị ép vào Transaction dành cho A/B.
+
+`NotificationQueryRepository`/`NotificationRepository` giữ nguyên interface.
+Adapter ưu tiên RPC; callback `onMissingRpc` mới của gateway chỉ chạy với PGRST202
+(API chưa phát hành). Missing table/column/internal function, timeout, sai DTO,
+mất phiên và mất ACK không kích hoạt legacy. Mapping lỗi của các module khác giữ nguyên.
+Legacy vẫn là bảng thật có RLS, không dùng mock để che lỗi Cloud.
+
+Migration `20261129000100` giữ PATCH legacy trong giai đoạn chuyển tiếp; trigger
+buộc timestamp server và giữ mốc đã đọc. Sau khi client RPC phát hành và được Sơn
+nghiệm thu, chạy riêng `supabase/operations/notification_rpc_cutover.sql` để thu hồi
+UPDATE(read_at). Không tự chạy operation này khi áp migration.
+Migration không xóa thông báo cũ hoặc phát lại lịch sử; dòng nguồn legacy null
+được giữ nguyên, loại đích lạ vẫn đọc được theo contract UI hiện có.
+
+Migration `20261129000200` kiểm tra Evidence gắn object đã upload: bucket private,
+path `<giver>/<handover>/<file>`, owner Storage khớp giver, MIME và size hợp lệ.
+Sai object/giver/path trả EVIDENCE_UPLOAD_FAILED; awaiting/confirm thiếu object hợp lệ
+trả EVIDENCE_REQUIRED. Trigger QR mismatch vẫn chạy trước. Chữ ký RPC không đổi.
+Migration `20261129000300` sửa volatility của helper Request có gen_random_uuid();
+không đổi contract hoặc receipt cũ. Không sửa lại migration đã chia sẻ.
+
+Cloud development đã áp đủ hai migration Request ngày 27/11 và ba migration ngày
+29/11 sau khi Trường xác nhận triển khai; lịch sử local/Cloud khớp 20 phiên bản.
+Harness `tool/test_handoff_cloud.ps1` đã chạy đạt qua repository sản phẩm với JWT
+A/B/C/outsider, upload/Signed URL thật, retry notification và fanout Issue.
+Dữ liệu nghiệp vụ của 26 bảng khớp count/hash trước/sau sau khi chuẩn hóa các cột
+mặc định mới; fixture đã dọn. Chưa chạy operation cutover; 24 Handover legacy
+awaiting không có ảnh đạt guard mới cần xử lý theo luồng nghiệp vụ trước ACK.

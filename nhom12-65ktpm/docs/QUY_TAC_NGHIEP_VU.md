@@ -1,9 +1,9 @@
 # QUY TẮC NGHIỆP VỤ STUDYSHARE
 
 > **Mã tài liệu:** SS-BR  
-> **Phiên bản:** 2.1 – Bổ sung quy tắc QR Material, Trang chủ và điều hướng\
+> **Phiên bản:** 2.2 – Bổ sung thông báo nghiệp vụ và xác thực ảnh bàn giao\
 > **Ngày tổng hợp:** 21/11/2026  
-> **Ngày cập nhật:** 27/11/2026\
+> **Ngày cập nhật:** 29/11/2026\
 > **Đề tài:** StudyShare – Ứng dụng di động hỗ trợ cho mượn, chuyển nhượng tài liệu học tập và xác thực giao nhận giữa sinh viên  
 > **Nhóm:** 12 – 65KTPM, Trường Đại học Thủy lợi  
 > **Đầu mối nghiệp vụ và kiến trúc dùng chung:** Nguyễn Văn Trường  
@@ -136,6 +136,16 @@ Luồng UI, định dạng token, RPC và cách kiểm thử nằm tại [đặc
 
 ---
 
+### 3.4. Thông báo nghiệp vụ
+
+- Thông báo được server sinh cùng giao dịch DB với sự kiện hoặc chuyển trạng thái tương ứng; rollback nghiệp vụ thì thông báo cũng rollback. Đọc thông báo không thay thế việc tải lại dữ liệu và kiểm tra quyền ở màn đích.
+- Người nhận được suy ra từ quan hệ Request/Transaction/Task/Handover/Issue. Không gửi cho chính actor; sự kiện hệ thống không có actor gửi cho các bên hợp lệ. C chỉ nhận thông tin thuộc đúng nhiệm vụ/chặng/Issue có quyền.
+- Request chưa có Transaction vẫn thông báo cho chủ tài liệu khi được gửi/rút và cho người gửi khi được duyệt/từ chối. Khi duyệt một Request, từng người có Request cạnh tranh bị từ chối nhận kết quả của mình.
+- Một nguồn sự kiện chỉ tạo tối đa một thông báo cho một người nhận. Sự việc Request/Issue đã có nguồn thông báo riêng không bị gửi lặp qua timeline Transaction.
+- Preview dùng mẫu cố định, không chứa lý do tự nhập, dữ liệu ngân hàng, QR token, ảnh hoặc Signed URL. Người mua báo đã chuyển khoản không được diễn đạt là đã thanh toán thành công.
+- Thời điểm đọc do server ghi; đọc lại không sửa mốc cũ hoặc đổi thành chưa đọc. Đánh dấu tất cả chốt tập chưa đọc ở lần xử lý đầu; retry cùng key trả receipt cũ và không đánh dấu thông báo mới đến sau đó. Tổng chưa đọc độc lập với trang danh sách.
+- Triển khai nguồn sinh thông báo chỉ áp dụng cho sự kiện mới; không tự phát lại toàn bộ lịch sử. Realtime và push khi ứng dụng đóng chưa thuộc điều kiện nghiệm thu MVP.
+
 ## 4. Handover – quy trình duy nhất dùng lại ở mọi chặng
 
 Các chặng đi, trả, nhận/giao hộ **đều dùng cùng một quy trình**. Bên giao là người đang được server ghi holder; người nhận là tài khoản đích đã được chỉ định.
@@ -144,7 +154,7 @@ Các chặng đi, trả, nhận/giao hộ **đều dùng cùng một quy trình*
 |---|---|---|
 | H1 | Server | Tạo Handover có ID ổn định; liên kết Transaction, Material, `from_user_id`, `to_user_id` và chặng liên quan. Không tạo hai Handover đang hoạt động cho cùng chặng. |
 | H2 | Người giao | Quét QR Material, đối chiếu hợp lệ. Nếu QR thiếu/không đọc được và chặng không bị chặn do mismatch, cho phép thủ công với lý do 1–1.000 ký tự sau trim, ghi vào server. MVP không dùng QR Handover thay QR Material. QR **đọc được mà sai** → `QR_MISMATCH`, chặn. |
-| H3 | Người giao | Chụp và tải lên ít nhất 1 ảnh bằng camera; Evidence được ghi vào private Storage và server xác thực đúng Handover. |
+| H3 | Người giao | Chụp và tải lên ít nhất 1 ảnh bằng camera; server kiểm tra object đã tồn tại trong private Storage, thuộc người giao và đúng Handover, MIME JPEG/PNG/WebP, dữ liệu 1 byte–5 MiB. Chuỗi tên file hoặc nháp local không phải ACK upload. |
 | H4 | Server | Chỉ sau H2 hợp lệ và Evidence đã upload/ghi nhận đủ mới chuyển Handover sang `AWAITING_RECEIVER_CONFIRMATION`. |
 | H5 | Người nhận chỉ định | Kiểm tra tài liệu, ảnh, người giao, rồi **Xác nhận đã nhận** hoặc **Từ chối/Báo vấn đề** với lý do. |
 | H6a | Server | Khi nhận hợp lệ, nguyên tử Handover → `CONFIRMED`, holder = receiver, ghi Event, cập nhật trạng thái Transaction/DeliveryTask có liên quan. |
