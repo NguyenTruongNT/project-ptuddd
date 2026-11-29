@@ -3,6 +3,7 @@ import '../../../core/backend/workflow_rpc.dart';
 import '../../../core/contracts/command_result.dart';
 import '../../../core/contracts/domain_enums.dart';
 import '../../../core/contracts/models/handover.dart';
+import '../../../core/contracts/models/meeting.dart';
 import '../../../core/contracts/models/transaction.dart';
 import '../../../core/contracts/repositories/transaction_repository.dart';
 
@@ -141,6 +142,7 @@ Handover _directHandoverFromRpc(Object? raw) {
     status: HandoverStatus.fromWire(WorkflowJson.text(h['status'])),
     evidencePhotoCount: WorkflowJson.integer(h['evidence_photo_count']),
     qrMismatchBlocked: h['qr_mismatch_blocked'] == true,
+    meeting: MeetingDetails.fromJson(h['meeting']),
   );
 }
 

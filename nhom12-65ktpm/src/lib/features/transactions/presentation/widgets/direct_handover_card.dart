@@ -7,6 +7,7 @@ import '../../../../core/auth/auth_session_providers.dart';
 import '../../../../core/contracts/domain_enums.dart';
 import '../../../../core/contracts/models/transaction.dart';
 import '../../providers/transaction_providers.dart';
+import '../../../handovers/presentation/handover_meeting_panel.dart';
 
 /// Điểm vào bàn giao trực tiếp ở SCR-14. Vai trò lấy từ read model server,
 /// nên chiều trả B -> A cũng đúng và không phải tự nhập ID vào thanh địa chỉ.
@@ -44,6 +45,7 @@ class DirectHandoverCard extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
+            HandoverMeetingPanel(handover: handover),
             Text(
               waiting
                   ? (details.canReviewDirectHandover

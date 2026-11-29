@@ -12,6 +12,7 @@ import 'package:studyshare/core/contracts/domain_enums.dart';
 import 'package:studyshare/core/contracts/listing_workspace.dart';
 import 'package:studyshare/core/contracts/material_workspace.dart';
 import 'package:studyshare/core/contracts/models/material.dart';
+import 'package:studyshare/core/contracts/models/meeting.dart';
 import 'package:studyshare/core/contracts/models/transaction.dart';
 import 'package:studyshare/core/errors/app_error.dart';
 import 'package:studyshare/features/borrow/data/supabase_borrow_repository.dart';
@@ -456,17 +457,43 @@ void main() {
         4,
         (i) => SupabaseDeliveryRepository(rpcs[i]),
       );
+      // Gọi thẳng RPC để bảo đảm backend cũng chặn whitespace, không nhờ trim UI.
+      for(final invalidAddress in ['\t\n','\u00a0','\ufeff']) {
+        final invalid=await a.command('create_handover_with_meeting',{
+          'p_transaction_id':txn.id,'p_receiver_id':txn.receiverId,
+          'p_meeting':{'pickup':{'description':invalidAddress}},'p_idempotency_key':key(),
+        },(raw)=>raw);
+        expect((invalid as CommandError).code,DomainErrorCode.invalidInput);
+      }
       final task = _ok(
+        // Các tọa độ/địa chỉ dưới đây là fixture riêng, không lấy vị trí thật của người dùng.
         await deliveries[0].createTaskWithDescriptions(
           transactionId: txn.id,
           finalReceiverId: users[receiver],
           pickupDescription: 'Cong truong',
           dropoffDescription: 'Thu vien',
+          meeting: const MeetingDetails(
+            pickup: MeetingPoint(
+              description: 'Cong truong',
+              latitude: 21,
+              longitude: 105,
+            ),
+            dropoff: MeetingPoint(description: 'Thu vien'),
+            note: 'Private 17h',
+          ),
           idempotencyKey: key(),
         ),
       );
       final application = _ok(
         await deliveries[courier].applyForTask(task.id, idempotencyKey: key()),
+      );
+      expect(
+        (await deliveries[courier].getTaskBundle(task.id))!.meeting,
+        isNull,
+      );
+      expect(
+        (await deliveries[0].getTaskBundle(task.id))!.meeting!.note,
+        'Private 17h',
       );
       _ok(
         await deliveries[0].selectCourier(
@@ -479,6 +506,13 @@ void main() {
         4,
         (i) => SupabaseHandoverRepository(rpcs[i]),
       );
+      expect(
+        (await deliveries[courier].getTaskBundle(task.id))!
+            .meeting!
+            .pickup
+            .latitude,
+        21,
+      );
       Future<void> leg(
         String transaction,
         int from,
@@ -486,15 +520,63 @@ void main() {
         String payload, {
         String? delivery,
       }) async {
+        final createKey = key();
+        final point = MeetingDetails(
+          pickup: MeetingPoint(
+            description: from == 0 ? 'Gate A' : 'Return library',
+            latitude: 21,
+            longitude: 105,
+          ),
+          note: 'Private meeting',
+        );
         final h = _ok(
           await handovers[from].createHandover(
             transactionId: transaction,
             toUserId: users[to],
             deliveryTaskId: delivery,
-            idempotencyKey: key(),
+            meeting: delivery == null ? point : null,
+            idempotencyKey: createKey,
           ),
         );
         if (delivery == null) {
+          // Retry nguyên payload không nhân bản; đổi điểm với cùng key bị CONFLICT.
+          expect(
+            _ok(
+              await handovers[from].createHandover(
+                transactionId: transaction,
+                toUserId: users[to],
+                meeting: point,
+                idempotencyKey: createKey,
+              ),
+            ).id,
+            h.id,
+          );
+          expect(
+            (await handovers[from].createHandover(
+              transactionId: transaction,
+              toUserId: users[to],
+              meeting: const MeetingDetails(
+                pickup: MeetingPoint(description: 'Changed'),
+              ),
+              idempotencyKey: createKey,
+            ) as CommandError).code,
+            DomainErrorCode.conflict,
+          );
+          expect(
+            (await handovers[to].setMeeting(
+              h.id,
+              point,
+              idempotencyKey: key(),
+            ) as CommandError).code,
+            DomainErrorCode.forbidden,
+          );
+          _ok(
+            await handovers[from].setMeeting(
+              h.id,
+              point,
+              idempotencyKey: key(),
+            ),
+          );
           final fromDetails = (await SupabaseTransactionQueryRepository(
             rpcs[from],
           ).getTransactionDetails(transaction))!;
@@ -503,6 +585,14 @@ void main() {
           expect(fromDetails.directHandover!.id, h.id);
           expect(fromDetails.canPrepareDirectHandover, isTrue);
           expect(toDetails.canReviewDirectHandover, isFalse);
+          expect(
+            toDetails.directHandover!.meeting!.pickup.description,
+            point.pickup.description,
+          );
+          expect(
+            (await handovers[to].getHandover(h.id))!.meeting!.note,
+            'Private meeting',
+          );
         } else {
           expect(
             (await SupabaseTransactionQueryRepository(a)
@@ -546,6 +636,14 @@ void main() {
         );
         var receivingId = h.id;
         if (delivery == null) {
+          expect(
+            (await handovers[from].setMeeting(
+              h.id,
+              point,
+              idempotencyKey: key(),
+            ) as CommandError).code,
+            DomainErrorCode.invalidTransactionTransition,
+          );
           final context = (await SupabaseTransactionQueryRepository(rpcs[to])
               .getTransactionDetails(transaction))!;
           expect(context.canReviewDirectHandover, isTrue);

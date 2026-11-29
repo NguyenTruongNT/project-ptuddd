@@ -1,3 +1,4 @@
+import 'handover_meeting_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -273,6 +274,7 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                HandoverMeetingPanel(handover: handover),
                 // Thẻ thông tin chặng
                 Card(
                   elevation: 2,

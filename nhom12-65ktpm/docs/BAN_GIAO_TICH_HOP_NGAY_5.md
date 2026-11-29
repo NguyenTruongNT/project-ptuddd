@@ -177,4 +177,39 @@ nên không kết luận dữ liệu Auth khớp từng cột chỉ từ số l�
 Log/baseline: `src/.dart_tool/direct-handover-*`, không đưa vào Git.
 Không chạy lại nghiệm thu camera/thiết bị Android cho bản này; guard ảnh legacy
 và operation cutover giữ trạng thái đã nêu ở trên. Bản sửa được gom một commit
-local trên `feature/nhom12/truong-qr-home`, chưa push GitHub.
+`fix(nhom12-65ktpm): handover - noi luong xac nhan ban giao truc tiep`
+trên nhánh `feature/nhom12/truong-qr-home`.
+
+## 8. Hoàn thiện điểm hẹn giao trực tiếp, giao hộ và trả sách
+
+Trường hỗ trợ hoàn thiện phần phối hợp theo yêu cầu nhóm trưởng: SCR-16 nhập một
+điểm gặp chung khi trực tiếp hoặc hai điểm khi giao hộ, lưu cả ghi chú/thời gian
+đã hẹn. SCR-14/18/20 và SCR-17 hiển thị dữ liệu từ cùng RPC; chiều trả có thông
+tin riêng. Người giao sửa điểm trực tiếp khi PENDING, sau nộp ảnh thì khóa. Lượt
+legacy thiếu địa điểm ghi rõ chưa thiết lập. GPS chỉ lấy khi bấm và xác nhận;
+nhập tay vẫn hoạt động khi từ chối quyền/tắt định vị. Sao chép địa chỉ và mở
+chỉ đường đã nối Clipboard/URL launcher thật, không còn tọa độ hoặc Snackbar giả.
+
+Contract và quyền xem tại [CONTRACTS §19](CONTRACTS.md#19-điểm-hẹn-giaonhận-và-chỉ-đường).
+Ba migration bổ sung `20261129000500`–`20261129000700` đã áp dụng lên local và
+Cloud development, tổng 24 phiên bản. Giữ API cũ cho tương thích; form mới gọi
+RPC điểm hẹn có validation, receipt nguyên tử và key nội bộ ngẫu nhiên. Đăng
+review giao nhận/GPS; Sơn review chi tiết giao dịch; Khanh review chiều trả.
+
+Kết quả: 456 unit/widget đạt, 8 integration opt-in bỏ qua trong lệnh chung;
+330 pgTAP trên 12 file đạt; analyze và DB lint không có issue. Harness HTTP local
+và Cloud kiểm tra lưu/đọc điểm/ghi chú, quyền, retry và khóa sau nộp ảnh; Cloud
+chạy lại sau các migration cuối, gồm whitespace Unicode gọi thẳng RPC. Count/hash
+26 bảng khớp baseline sau dọn; 0 account `handoff-*`, 0 plan QA còn lại.
+
+Build web debug và APK debug đạt. `integration_test/meeting_android_test.dart`
+chạy đạt qua plugin native trên emulator Pixel 5/API 37: GPS nhận tọa độ mô phỏng
+và URL chỉ đường mở thành công. Chạy lại bằng `tool/test_meeting_android.ps1`
+khi emulator đã mở; harness chỉ cấp foreground permission và phát GPS cho
+emulator, không dùng vị trí điện thoại hay ghi dữ liệu Supabase. Chưa đại diện
+cho nghiệm thu GNSS/cấp quyền trên điện thoại vật lý. Log nằm tại
+`src/.dart_tool/meeting-*`, được Git bỏ qua. Phần bổ sung được gom trong commit
+`feat(nhom12-65ktpm): handover - hoan thien diem hen va chi duong`
+trên nhánh `feature/nhom12/truong-qr-home` để review cùng commit ở mục 7.
+APK thường đã cài và mở thành công trên điện thoại USB Android 15; chưa nghiệm
+thu GPS/camera thực tế trên điện thoại này.

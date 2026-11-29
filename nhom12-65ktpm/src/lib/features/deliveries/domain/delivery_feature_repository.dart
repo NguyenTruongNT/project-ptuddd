@@ -1,5 +1,6 @@
 import '../../../core/contracts/command_result.dart';
 import '../../../core/contracts/models/delivery.dart';
+import '../../../core/contracts/models/meeting.dart';
 import '../../../core/contracts/repositories/delivery_repository.dart';
 
 /// Dữ liệu chi tiết bổ sung cho màn hình SCR-17 (ẩn với người ngoài / C chưa được duyệt).
@@ -12,6 +13,7 @@ class DeliveryTaskBundle {
     this.returnHandoverId,
     this.leg1HandoverId,
     this.leg2HandoverId,
+    this.meeting,
   });
 
   final DeliveryTask task;
@@ -21,6 +23,7 @@ class DeliveryTaskBundle {
   final String? returnHandoverId;
   final String? leg1HandoverId;
   final String? leg2HandoverId;
+  final MeetingDetails? meeting;
 }
 
 /// Hợp đồng mở rộng cho phân hệ Delivery để cả Mock và Supabase đều đáp ứng
@@ -37,6 +40,7 @@ abstract interface class DeliveryFeatureRepository
     required String finalReceiverId,
     required String pickupDescription,
     required String dropoffDescription,
+    MeetingDetails? meeting,
     required String idempotencyKey,
   });
 

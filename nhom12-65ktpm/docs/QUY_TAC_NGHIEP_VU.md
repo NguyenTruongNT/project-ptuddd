@@ -376,6 +376,14 @@ UI phải hiển thị lỗi thân thiện, không hiển thị `service_role`, 
 | MVP-D08 | QR Material có token khó đoán và ổn định theo bản vật lý; server đối chiếu trong đúng chặng. Không dùng UUID thuần hoặc QR Handover thay mã Material; chỉ fallback có lý do khi đủ điều kiện tại H2. | Giữ mã đã in và tránh lệ thuộc QR làm bằng chứng duy nhất. |
 | MVP-D09 | Mọi state-changing action dùng idempotency key, timestamp server, quyền server và event nhất quán; Mock phải mô phỏng lỗi. | Tránh double-approval, double-holder-update. |
 
+**Chi tiết điểm hẹn MVP-D07:** giao trực tiếp dùng một điểm gặp chung; giao hộ
+dùng điểm lấy và điểm giao, lượt trả có thông tin riêng. Mô tả bắt buộc 1–500 ký
+tự sau khi bỏ khoảng trắng hai đầu; ghi chú/thời gian đã thống nhất tùy chọn,
+tối đa 500 ký tự. GPS là cặp tọa độ hợp lệ do người dùng chủ động lấy và xác nhận.
+Chỉ các bên có quyền được đọc điểm chi tiết; người giao sửa lượt trực tiếp khi
+còn PENDING, khóa sau khi nộp minh chứng. Địa điểm cũ chưa có phải hiển thị rõ
+chưa thiết lập, không tự điền vị trí giả. Chỉ đường/GPS không thay ảnh, QR và ACK.
+
 **Không tự quyết định bằng code:** quyền xóa chứng cứ đang có tranh chấp, đóng Issue đơn phương, chính sách BOOT/PRIV khi thiếu người phê duyệt độc lập, thanh toán hoặc hoàn tiền tự động, theo dõi vị trí liên tục. Chuyển các mục này sang backlog/hướng phát triển và hỏi trưởng nhóm **chỉ nếu** tính năng thực sự được đưa vào phạm vi triển khai.
 
 ---

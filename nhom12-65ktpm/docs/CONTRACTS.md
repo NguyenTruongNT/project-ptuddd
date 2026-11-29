@@ -583,3 +583,47 @@ Quyền review không thay quyền ACK: SCR-20 và RPC hiện có vẫn kiểm t
 ảnh đã upload, QR, trạng thái và Issue. Không thay `allowedActions`, chữ ký
 command, receipt, holder, owner hoặc lịch sử. Lượt legacy thiếu ảnh vẫn bị guard
 ACK hiện có chặn; không tự sửa dữ liệu để vượt validation.
+
+## 19. Điểm hẹn giao/nhận và chỉ đường
+
+`MeetingPoint` chứa `description` đã trim (1..500 ký tự), tọa độ tùy chọn gồm
+đủ `latitude` (-90..90) và `longitude` (-180..180). `MeetingDetails` gồm `pickup`,
+`dropoff?`, `note?` (tối đa 500 ký tự; có thể ghi thời gian đã hẹn).
+Trực tiếp có một điểm gặp; giao hộ có hai điểm. Lượt trả tạo thông tin riêng.
+
+Migration `20261129000500_meeting_points.sql` lưu tại bảng private
+`ss_meeting_plans`, không đưa địa chỉ lên Listing hoặc Task OPEN. RLS bật,
+client không được đọc/ghi trực tiếp. FK cascade chỉ dọn plan khi xóa fixture
+cha; migration không sửa hoặc suy diễn địa chỉ cho lịch sử cũ.
+
+| RPC mới | Đầu vào ngoài idempotency key |
+|---|---|
+| `create_handover_with_meeting` | `p_transaction_id`, `p_receiver_id`, `p_meeting` (một điểm) |
+| `create_delivery_task_with_meeting` | `p_transaction_id`, `p_receiver_id`, `p_meeting` (hai điểm) |
+| `set_handover_meeting` | `p_handover_id`, `p_meeting` (một điểm) |
+
+Các RPC tạo bọc command hiện có trong cùng transaction, giữ guard tiền, holder,
+participant, active Transaction/Task/Handover và notification; điểm và receipt
+được lưu nguyên tử. Khóa actor/key chống retry đồng thời, hash gồm cả địa chỉ,
+tọa độ và note; cùng key khác payload trả CONFLICT. JSON sai kiểu, khóa lạ,
+thiếu mô tả, quá dài hoặc tọa độ sai trả INVALID_INPUT. Chỉ authenticated được gọi.
+Chữ ký RPC cũ giữ tương thích; form hiện tại dùng RPC mới có validation điểm hẹn.
+Migration `20261129000600` dùng key ngẫu nhiên cho command nội bộ, ngăn client
+tạo trước receipt legacy để gắn địa chỉ vào lượt lịch sử. Migration `20261129000700`
+đồng nhất trim với Dart, gồm tab/xuống dòng, NBSP và Unicode whitespace.
+`CreateDeliveryTaskInput.meeting` bổ sung tùy chọn; adapter Supabase từ chối input
+không có hai điểm thay vì tự điền địa chỉ giả.
+
+`Handover.meeting` và `DeliveryTaskBundle.meeting` được đọc qua RPC đã kiểm quyền;
+SCR-14 cũng nhận điểm qua `directHandover`. Task chỉ trả địa chỉ/tọa độ/note cho
+sender, final receiver hoặc courier được chọn. Từng chặng courier nhận đúng điểm
+lấy/giao tương ứng; hoàn về sender dùng điểm lấy. Mô tả giao hộ legacy hợp lệ vẫn
+hiển thị, trực tiếp legacy chưa có điểm ghi rõ chưa thiết lập. Chỉ người giao sửa
+lượt trực tiếp PENDING; sau nộp ảnh hoặc kết thúc thì khóa. Event chỉ ghi câu an
+toàn, không ghi địa chỉ vào preview/timeline.
+
+SCR-16 nhập điểm/ghi chú; SCR-14/18/20 và SCR-17 đọc cùng dữ liệu. GPS chỉ được
+gọi một lần khi bấm và xác nhận, không tracking; từ chối quyền/tắt vị trí/lỗi vẫn
+nhập địa chỉ được. Sửa địa chỉ bỏ tọa độ cũ. Mở chỉ đường bằng URL HTTPS ngoài app,
+không mở được thì giữ địa chỉ để sao chép. Hướng dẫn plugin: [geolocator](https://pub.dev/packages/geolocator),
+[url_launcher](https://pub.dev/packages/url_launcher).

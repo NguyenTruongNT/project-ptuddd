@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:studyshare/core/contracts/command_inputs.dart';
+import 'package:studyshare/core/auth/auth_session_providers.dart';
 import 'package:studyshare/core/contracts/command_result.dart';
 import 'package:studyshare/core/contracts/domain_enums.dart';
 import 'package:studyshare/core/errors/app_error.dart';
@@ -91,6 +92,7 @@ void main() {
 
   group('Delivery UI Widget Tests', () {
     Widget wrapWithRouter(Widget child) => ProviderScope(
+          overrides: [sessionBoundaryProvider.overrideWithValue('demo')],
           child: MaterialApp.router(
             routerConfig: GoRouter(
               routes: [
@@ -120,16 +122,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Tạo nhiệm vụ giao hộ'), findsWidgets);
-      expect(find.text('Điểm lấy tài liệu (Pickup) *'), findsOneWidget);
-      expect(find.text('Điểm giao tài liệu (Dropoff) *'), findsOneWidget);
+      expect(find.text('Điểm lấy tài liệu *'), findsOneWidget);
+      expect(find.text('Điểm giao tài liệu *'), findsOneWidget);
 
       // Cuộn tới nút và nhấn tạo khi form trống -> Báo lỗi validation
-      final submitButton = find.byType(ElevatedButton);
+      final submitButton = find.widgetWithText(FilledButton, 'Tạo nhiệm vụ giao hộ');
       await tester.ensureVisible(submitButton);
       await tester.tap(submitButton);
       await tester.pumpAndSettle();
 
-      expect(find.text('Vui lòng nhập địa điểm lấy tài liệu cụ thể.'), findsOneWidget);
+      expect(find.text('Vui lòng nhập điểm hẹn.'), findsWidgets);
     });
 
     testWidgets('SCR-17 Chi tiết nhiệm vụ hiển thị tiến trình và ứng viên', (tester) async {
