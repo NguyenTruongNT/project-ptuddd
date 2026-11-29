@@ -3,6 +3,8 @@
 Người đề xuất: Sơn (module Notification). Người quyết định và triển khai: nhóm trưởng.
 Tài liệu này **không** phải migration; Sơn không sửa `supabase/`.
 
+> Cập nhật triển khai 29/11/2026: phần dưới giữ lại làm căn cứ đề xuất tại thời điểm 27/11. Fanout/RPC đã triển khai Cloud; adapter client ưu tiên RPC và kiểm thử JWT/Storage/RPC thật trên local/Cloud đã đạt. Code bàn giao trên `feature/nhom12/truong-qr-home` để review vào integration; quyền PATCH legacy còn giữ đến khi Sơn nghiệm thu bản client RPC. Contract thực tế và mốc chuyển quyền xem [CONTRACTS §17](CONTRACTS.md#17-thông-báo-và-bàn-giao-phối-hợp-ngày-5); trạng thái nghiệm thu xem [bàn giao ngày 5](BAN_GIAO_TICH_HOP_NGAY_5.md).
+
 ## 1. Hiện trạng (đối chiếu Cloud dev ngày 27/11/2026)
 
 - Bảng `public.notifications` đã có (schema `20261122000100`), RLS: `SELECT` và

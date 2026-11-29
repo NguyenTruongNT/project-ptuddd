@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/deliveries/presentation/create_delivery_page.dart';
@@ -9,7 +9,6 @@ import '../features/handovers/presentation/prepare_handover_page.dart';
 import '../features/handovers/presentation/qr_scanner_page.dart';
 import '../features/handovers/presentation/receiver_ack_page.dart';
 import '../features/home/mock_data_preview_page.dart';
-import '../features/home/tab_content.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/materials/presentation/material_qr_panel.dart';
 import '../features/issues/presentation/create_issue_page.dart';
@@ -20,8 +19,8 @@ import '../features/profile_settings/settings_page.dart';
 import '../features/transactions/presentation/my_transactions_page.dart';
 import '../features/transactions/presentation/transaction_details_page.dart';
 import 'app_routes.dart';
+import 'route_backdrop.dart';
 import 'route_catalog_page.dart';
-import 'shared_screen_placeholder.dart';
 import 'studyshare_shell.dart';
 import '../core/auth/auth_session_providers.dart';
 import '../features/auth/presentation/auth_form_page.dart';
@@ -35,22 +34,18 @@ import '../features/listings/presentation/publish_page.dart';
 import '../features/listings/presentation/listing_form_page.dart';
 import '../features/listings/presentation/listing_details_page.dart';
 import '../features/listings/presentation/listing_material_picker_page.dart';
+import '../features/explore/presentation/explore_page.dart';
+import '../features/requests/presentation/create_request_page.dart';
+import '../features/requests/presentation/request_center_page.dart';
+
+// Nền caro + lá rơi chung cho mọi màn (theo công tắc trong Cài đặt).
+// Tắt lá ở form, QR, bàn giao/xác nhận theo quy ước của LeafFallOverlay.
+Widget _page(Widget child, {bool leaves = true}) =>
+    RouteBackdrop(leaves: leaves, child: child);
 
 class _AuthRouterRefresh extends ChangeNotifier {
   void refresh() => notifyListeners();
 }
-
-// Mọi màn hình chưa có module riêng sẽ sử dụng placeholder.
-GoRoute _placeholder(String path, String code, String title) => GoRoute(
-  path: path,
-  builder: (context, state) => SharedScreenPlaceholder(
-    code: code,
-    title: title,
-    recordId: state.pathParameters.isEmpty
-        ? null
-        : state.pathParameters.values.first,
-  ),
-);
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = _AuthRouterRefresh();
@@ -72,7 +67,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Giữ nguyên shell 5 tab, không phá thiết kế đã duyệt.
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
-            StudyShareShell(navigationShell: navigationShell),
+            // Một lớp nền cho cả shell; các tab bên trong không bọc thêm.
+            _page(StudyShareShell(navigationShell: navigationShell)),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -86,8 +82,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.explore,
-                builder: (context, state) =>
-                    const TabContent(section: TabSection.explore),
+                // SCR-05 – module Khám phá (Khanh).
+                builder: (context, state) => const ExplorePage(),
               ),
             ],
           ),
@@ -121,168 +117,221 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Các màn hình con nằm NGOÀI shell -> không có bottom navigation.
       GoRoute(
         path: AppRoutes.myMaterials,
-        builder: (_, _) => const MyMaterialsPage(),
+        builder: (_, _) => _page(const MyMaterialsPage()),
       ),
-      GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashPage()),
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (_, _) => _page(const SplashPage()),
+      ),
       GoRoute(
         path: AppRoutes.signIn,
-        builder: (_, state) => AuthFormPage(
-          flow: AuthFlow.signIn,
-          returnTo: state.uri.queryParameters['from'],
-          notice: state.extra is String ? state.extra as String : null,
+        builder: (_, state) => _page(
+          AuthFormPage(
+            flow: AuthFlow.signIn,
+            returnTo: state.uri.queryParameters['from'],
+            notice: state.extra is String ? state.extra as String : null,
+          ),
+          leaves: false,
         ),
       ),
       GoRoute(
         path: AppRoutes.signUp,
-        builder: (_, state) => AuthFormPage(
-          flow: AuthFlow.signUp,
-          returnTo: state.uri.queryParameters['from'],
+        builder: (_, state) => _page(
+          AuthFormPage(
+            flow: AuthFlow.signUp,
+            returnTo: state.uri.queryParameters['from'],
+          ),
+          leaves: false,
         ),
       ),
       GoRoute(
         path: AppRoutes.forgotPassword,
-        builder: (_, state) => AuthFormPage(
-          flow: AuthFlow.forgotPassword,
-          returnTo: state.uri.queryParameters['from'],
+        builder: (_, state) => _page(
+          AuthFormPage(
+            flow: AuthFlow.forgotPassword,
+            returnTo: state.uri.queryParameters['from'],
+          ),
+          leaves: false,
         ),
       ),
       GoRoute(
         path: AppRoutes.checkEmail,
-        builder: (_, state) => AuthFormPage(
-          flow: AuthFlow.checkEmail,
-          returnTo: state.uri.queryParameters['from'],
-          email: state.extra is String ? state.extra as String : null,
+        builder: (_, state) => _page(
+          AuthFormPage(
+            flow: AuthFlow.checkEmail,
+            returnTo: state.uri.queryParameters['from'],
+            email: state.extra is String ? state.extra as String : null,
+          ),
+          leaves: false,
         ),
       ),
       GoRoute(
         path: AppRoutes.resetPassword,
-        builder: (_, _) => const AuthFormPage(flow: AuthFlow.resetPassword),
+        builder: (_, _) => _page(
+          const AuthFormPage(flow: AuthFlow.resetPassword),
+          leaves: false,
+        ),
       ),
       // SDK nhận deep link từ app_links, route không tự đọc token hay đổi session.
       GoRoute(
         path: AppRoutes.authCallback,
-        builder: (_, _) => const SplashPage(),
+        builder: (_, _) => _page(const SplashPage()),
       ),
       GoRoute(
         path: AppRoutes.listingForm,
-        builder: (_, state) => ListingFormPage(
-          materialId: state.uri.queryParameters['materialId'],
-          listingId: state.uri.queryParameters['listingId'],
-          returnPublishedResult:
-              state.uri.queryParameters['completion'] == 'return',
+        builder: (_, state) => _page(
+          ListingFormPage(
+            materialId: state.uri.queryParameters['materialId'],
+            listingId: state.uri.queryParameters['listingId'],
+            returnPublishedResult:
+                state.uri.queryParameters['completion'] == 'return',
+          ),
+          leaves: false,
         ),
       ),
       // Đặt route tĩnh trước /listings/:listingId để không nhầm tên bước thành ID.
       GoRoute(
         path: AppRoutes.listingMaterialPicker,
-        builder: (_, _) => const ListingMaterialPickerPage(),
+        builder: (_, _) => _page(const ListingMaterialPickerPage()),
       ),
       GoRoute(
         path: AppRoutes.listingDetailsPattern,
-        builder: (_, state) =>
-            ListingDetailsPage(listingId: state.pathParameters['listingId']!),
+        builder: (_, state) => _page(
+          ListingDetailsPage(listingId: state.pathParameters['listingId']!),
+        ),
       ),
       GoRoute(
         path: AppRoutes.materialForm,
-        builder: (_, state) => MaterialFormPage(
-          returnSavedResult:
-              state.uri.queryParameters['completion'] == 'return',
+        builder: (_, state) => _page(
+          MaterialFormPage(
+            returnSavedResult:
+                state.uri.queryParameters['completion'] == 'return',
+          ),
+          leaves: false,
         ),
       ),
       GoRoute(
         path: AppRoutes.materialEditPattern,
-        builder: (_, state) => MaterialFormPage(
-          materialId: state.pathParameters['materialId']!,
-          returnSavedResult:
-              state.uri.queryParameters['completion'] == 'return',
+        builder: (_, state) => _page(
+          MaterialFormPage(
+            materialId: state.pathParameters['materialId']!,
+            returnSavedResult:
+                state.uri.queryParameters['completion'] == 'return',
+          ),
+          leaves: false,
         ),
       ),
       GoRoute(
         path: AppRoutes.materialQrPattern,
-        builder: (_, state) =>
-            MaterialQrPage(materialId: state.pathParameters['materialId']!),
+        builder: (_, state) => _page(
+          MaterialQrPage(materialId: state.pathParameters['materialId']!),
+          leaves: false,
+        ),
       ),
       GoRoute(
         path: AppRoutes.materialDetailsPattern,
-        builder: (_, state) => MaterialDetailsPage(
-          materialId: state.pathParameters['materialId']!,
+        builder: (_, state) => _page(
+          MaterialDetailsPage(materialId: state.pathParameters['materialId']!),
         ),
       ),
-      _placeholder(AppRoutes.createRequestPattern, 'SCR-11', 'Gửi yêu cầu'),
-      _placeholder(AppRoutes.requestCenter, 'SCR-12', 'Trung tâm yêu cầu'),
+      // SCR-11/12 – module Request (Khanh).
+      GoRoute(
+        path: AppRoutes.createRequestPattern,
+        builder: (_, state) => _page(
+          CreateRequestPage(listingId: state.pathParameters['listingId']!),
+          leaves: false,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.requestCenter,
+        builder: (_, _) => _page(const RequestCenterPage()),
+      ),
       // SCR-14 – module Transaction (Sơn).
       GoRoute(
         path: AppRoutes.transactionDetailsPattern,
-        builder: (context, state) => TransactionDetailsPage(
-          transactionId: state.pathParameters['transactionId']!,
+        builder: (context, state) => _page(
+          TransactionDetailsPage(
+            transactionId: state.pathParameters['transactionId']!,
+          ),
         ),
       ),
       // SCR-15/16/17/18/19/20 – module Giao hộ & Bàn giao (Vũ Hải Đăng).
       GoRoute(
         path: AppRoutes.deliveries,
-        builder: (context, state) => const DeliveryListPage(),
+        builder: (context, state) => _page(const DeliveryListPage()),
       ),
       GoRoute(
         path: AppRoutes.createDelivery,
-        builder: (context, state) => CreateDeliveryPage(
-          transactionId:
-              state.uri.queryParameters['transactionId'] ?? 'txn-delivery-01',
+        builder: (context, state) => _page(
+          CreateDeliveryPage(
+            transactionId:
+                state.uri.queryParameters['transactionId'] ?? 'txn-delivery-01',
+          ),
+          leaves: false,
         ),
       ),
       GoRoute(
         path: AppRoutes.deliveryDetailsPattern,
         builder: (context, state) =>
-            DeliveryDetailsPage(taskId: state.pathParameters['taskId']!),
+            _page(DeliveryDetailsPage(taskId: state.pathParameters['taskId']!)),
       ),
       GoRoute(
         path: AppRoutes.prepareHandoverPattern,
-        builder: (context, state) => PrepareHandoverPage(
-          handoverId: state.pathParameters['handoverId']!,
+        builder: (context, state) => _page(
+          PrepareHandoverPage(handoverId: state.pathParameters['handoverId']!),
+          leaves: false,
         ),
       ),
       GoRoute(
         path: AppRoutes.scanQrPattern,
-        builder: (context, state) =>
-            QrScannerPage(handoverId: state.pathParameters['handoverId']!),
+        builder: (context, state) => _page(
+          QrScannerPage(handoverId: state.pathParameters['handoverId']!),
+          leaves: false,
+        ),
       ),
       GoRoute(
         path: AppRoutes.receiverAckPattern,
-        builder: (context, state) =>
-            ReceiverAckPage(handoverId: state.pathParameters['handoverId']!),
+        builder: (context, state) => _page(
+          ReceiverAckPage(handoverId: state.pathParameters['handoverId']!),
+          leaves: false,
+        ),
       ),
       // SCR-21/22/23 – module Issue (Sơn). Giữ createIssue trước issueDetailsPattern.
       GoRoute(
         path: AppRoutes.createIssue,
-        builder: (context, state) => CreateIssuePage(
-          transactionId: state.uri.queryParameters['transactionId'],
-          handoverId: state.uri.queryParameters['handoverId'],
+        builder: (context, state) => _page(
+          CreateIssuePage(
+            transactionId: state.uri.queryParameters['transactionId'],
+            handoverId: state.uri.queryParameters['handoverId'],
+          ),
+          leaves: false,
         ),
       ),
       GoRoute(
         path: AppRoutes.issues,
-        builder: (context, state) => const IssuesListPage(),
+        builder: (context, state) => _page(const IssuesListPage()),
       ),
       GoRoute(
         path: AppRoutes.issueDetailsPattern,
         builder: (context, state) =>
-            IssueDetailsPage(issueId: state.pathParameters['issueId']!),
+            _page(IssueDetailsPage(issueId: state.pathParameters['issueId']!)),
       ),
       // SCR-24 – module Notification (Sơn).
       GoRoute(
         path: AppRoutes.notifications,
-        builder: (context, state) => const NotificationsPage(),
+        builder: (context, state) => _page(const NotificationsPage()),
       ),
       GoRoute(
         path: AppRoutes.settings,
-        builder: (context, state) => const SettingsPage(),
+        builder: (context, state) => _page(const SettingsPage()),
       ),
       GoRoute(
         path: AppRoutes.screenCatalog,
-        builder: (context, state) => const RouteCatalogPage(),
+        builder: (context, state) => _page(const RouteCatalogPage()),
       ),
       GoRoute(
         path: AppRoutes.mockPreview,
-        builder: (context, state) => const MockDataPreviewPage(),
+        builder: (context, state) => _page(const MockDataPreviewPage()),
       ),
     ],
   );

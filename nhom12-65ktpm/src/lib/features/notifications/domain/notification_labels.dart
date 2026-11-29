@@ -7,8 +7,17 @@ import '../../../core/contracts/models/notification_item.dart';
 // Câu chữ không được khẳng định quá Event: "B báo đã chuyển khoản" không phải
 // "đã thanh toán"; tiền chỉ được tính khi người bán xác nhận (BR-29).
 String notificationTitleVi(String type) => switch (type) {
+  'REQUEST_CREATED' => 'Có yêu cầu mới',
   'REQUEST_ACCEPTED' => 'Yêu cầu đã được duyệt',
+  'REQUEST_REJECTED' => 'Yêu cầu không được duyệt',
+  'REQUEST_CANCELLED' => 'Yêu cầu đã được rút',
+  'DELIVERY_APPLICATION_CREATED' => 'Có người ứng tuyển giao hộ',
+  'DELIVERY_APPLICATION_REJECTED' => 'Đơn giao hộ không được chọn',
+  'DELIVERY_APPLICATION_WITHDRAWN' => 'Đơn giao hộ đã được rút',
   'DELIVERY_ASSIGNED' => 'Đã có người nhận giao hộ',
+  'DELIVERY_FAILED' => 'Giao hộ được báo thất bại',
+  'DELIVERY_TASK_CANCELLED' => 'Nhiệm vụ giao hộ đã hủy',
+  'DELIVERY_COMPLETED' => 'Nhiệm vụ giao hộ đã hoàn tất',
   'HANDOVER_CONFIRMED' => 'Bàn giao đã được xác nhận',
   'HANDOVER_DISPUTED' => 'Bàn giao bị từ chối xác nhận',
   'HANDOVER_EVIDENCE_SUBMITTED' => 'Có bằng chứng bàn giao mới',

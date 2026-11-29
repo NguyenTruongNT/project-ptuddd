@@ -19,6 +19,7 @@ abstract interface class NotificationRepository {
   Future<CommandResult<AppNotification>> markRead(
     String notificationId, {required String idempotencyKey});
 
-  // Đánh dấu mọi thông báo chưa đọc của chính mình; trả số thông báo vừa đổi.
+  // Server chốt tập chưa đọc của chính mình ở lần xử lý đầu. Retry cùng key
+  // trả lại count/receipt cũ, không đánh dấu nhầm thông báo đến sau ý định đó.
   Future<CommandResult<int>> markAllRead({required String idempotencyKey});
 }

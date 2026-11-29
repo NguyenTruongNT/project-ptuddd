@@ -28,9 +28,13 @@ class HandoverEvidenceStorage {
   }) async {
     final sb = client;
     final user = sb?.auth.currentUser;
-    if (sb == null || user == null) {
+    if (sb == null) {
       // Chế độ Demo offline/mock: trả về đường dẫn giả lập.
       return 'demo/${user?.id ?? 'demo-user'}/$handoverId/${_uuid.v4()}.$extension';
+    }
+    if (user == null) throw StateError('Cần đăng nhập để tải ảnh minh chứng.');
+    if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+      throw ArgumentError('Ảnh phải có dữ liệu và không vượt quá 5 MiB.');
     }
 
     final safeExt = extension.toLowerCase() == 'png'
@@ -38,11 +42,15 @@ class HandoverEvidenceStorage {
         : (extension.toLowerCase() == 'webp' ? 'webp' : 'jpg');
     final storagePath = '${user.id}/$handoverId/${_uuid.v4()}.$safeExt';
 
-    await sb.storage.from(bucketId).uploadBinary(
+    await sb.storage
+        .from(bucketId)
+        .uploadBinary(
           storagePath,
           bytes,
           fileOptions: FileOptions(
-            contentType: 'image/$safeExt',
+            // Storage chỉ chấp nhận image/jpeg; image/jpg khiến ảnh camera
+            // bị từ chối 415 dù phần mở rộng .jpg hoàn toàn hợp lệ.
+            contentType: safeExt == 'jpg' ? 'image/jpeg' : 'image/$safeExt',
             upsert: false,
           ),
         );
@@ -63,7 +71,9 @@ class HandoverEvidenceStorage {
   }
 }
 
-final handoverEvidenceStorageProvider = Provider<HandoverEvidenceStorage>((ref) {
+final handoverEvidenceStorageProvider = Provider<HandoverEvidenceStorage>((
+  ref,
+) {
   final client = ref.watch(supabaseClientProvider);
   return HandoverEvidenceStorage(client);
 });

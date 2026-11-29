@@ -104,6 +104,7 @@ class QrCloudQa {
       delete from public.material_qr_credentials where material_id in (select id from public.materials where owner_id=any(actors));
       delete from public.materials where owner_id=any(actors);
       delete from public.command_receipts where actor_id=any(actors);
+      delete from public.notifications where recipient_id=any(actors);
     end \$\$; select true as cleaned;''',
       readOnly: false,
     );

@@ -1,4 +1,5 @@
 import '../domain_enums.dart';
+import 'meeting.dart';
 
 class Handover {
   const Handover({
@@ -10,6 +11,7 @@ class Handover {
     this.deliveryTaskId,
     this.evidencePhotoCount = 0,
     this.qrMismatchBlocked = false,
+    this.meeting,
   });
 
   final String id;
@@ -21,5 +23,6 @@ class Handover {
   final int evidencePhotoCount;
   // Cờ server; không chứa mã đã quét. Fallback không được gỡ cờ này.
   final bool qrMismatchBlocked;
+  final MeetingDetails? meeting;
   // Không đặt đường dẫn private evidence hoặc QR token vào DTO công khai.
 }

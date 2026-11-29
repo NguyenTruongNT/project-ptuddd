@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/auth/auth_session_providers.dart';
 import '../../../../core/contracts/command_result.dart';
 import '../../../../core/contracts/domain_enums.dart';
 import '../../../../core/contracts/models/transaction.dart';
 import '../../../../core/errors/app_error.dart';
+import '../../../borrow/presentation/request_return_button.dart';
 import '../../domain/idempotency_key.dart';
 import '../../domain/transaction_labels.dart';
 import '../../providers/transaction_providers.dart';
@@ -226,13 +228,23 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
           icon: const Icon(Icons.price_check),
           label: const Text('Tôi đã nhận lại tiền'),
         ),
+      // Nghiệp vụ mượn/trả của Khanh: B đang mượn gửi ý định trả.
+      if (details.can(TransactionAction.requestReturn))
+        RequestReturnButton(transactionId: details.id),
       if (details.can(TransactionAction.startHandover))
         FilledButton.icon(
           onPressed: _busy
               ? null
-              : () => context.push('${AppRoutes.createDelivery}?transactionId=$id'),
+              : () async {
+                  final actor = ref.read(sessionBoundaryProvider);
+                  await context.push('${AppRoutes.createDelivery}?transactionId=$id');
+                  // Tải lại sau khi chọn điểm/giao nhận; không dùng snapshot của phiên cũ.
+                  if (mounted && actor == ref.read(sessionBoundaryProvider)) {
+                    refreshTransaction(ref, details.id);
+                  }
+                },
           icon: const Icon(Icons.local_shipping_outlined),
-          label: const Text('Tạo nhiệm vụ giao hộ'),
+          label: const Text('Chọn cách giao và điểm hẹn'),
         ),
     ];
     final secondary = <Widget>[

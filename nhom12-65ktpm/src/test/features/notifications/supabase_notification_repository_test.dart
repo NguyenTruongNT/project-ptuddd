@@ -15,6 +15,7 @@ import 'package:studyshare/features/notifications/providers/notification_provide
 
 import '../../support/workflow_rpc_fixture.dart';
 import 'notification_db_fixture.dart';
+import 'package:studyshare/features/notifications/data/legacy_notification_repository.dart';
 
 const _noticeId = '0b9a2f3e-1111-4c2d-9e8f-000000000001';
 
@@ -45,7 +46,7 @@ void main() {
     ]);
 
     final items =
-        await SupabaseNotificationQueryRepository(rpc).getMyNotifications();
+        await LegacyNotificationQueryRepository(rpc).getMyNotifications();
 
     final request = backend.requests.single;
     expect(request.method, 'GET');
@@ -72,7 +73,7 @@ void main() {
       {..._row(), 'created_at': '2026-11-25T03:00:00'},
     ]);
     await expectLater(
-      SupabaseNotificationQueryRepository(rpc).getMyNotifications(),
+      LegacyNotificationQueryRepository(rpc).getMyNotifications(),
       throwsA(isA<AppError>()),
     );
   });
@@ -82,7 +83,7 @@ void main() {
     backend.onRpc = (_) =>
         workflowResponse([_row(readAt: '2026-11-25T05:00:00+00:00')]);
 
-    final result = await SupabaseNotificationRepository(rpc)
+    final result = await LegacyNotificationRepository(rpc)
         .markRead(_noticeId, idempotencyKey: 'k1');
 
     expect(result, isA<CommandOk<AppNotification>>());
@@ -102,7 +103,7 @@ void main() {
         ? workflowResponse([])
         : workflowResponse([_row(readAt: '2026-11-25T04:00:00+00:00')]);
 
-    final result = await SupabaseNotificationRepository(rpc)
+    final result = await LegacyNotificationRepository(rpc)
         .markRead(_noticeId, idempotencyKey: 'k1');
 
     expect((result as CommandOk<AppNotification>).data.readAt,
@@ -113,7 +114,7 @@ void main() {
   test('Không có quyền và ID sai định dạng trả cùng một lỗi chung', () async {
     final (backend, rpc) = await _backend();
     backend.onRpc = (_) => workflowResponse([]);
-    final repo = SupabaseNotificationRepository(rpc);
+    final repo = LegacyNotificationRepository(rpc);
 
     final hidden = await repo.markRead(_noticeId, idempotencyKey: 'k1');
     final requestsAfterHidden = backend.requests.length;
@@ -132,7 +133,7 @@ void main() {
     final (backend, rpc) = await _backend();
     backend.onRpc = (_) => throw http.ClientException('offline');
 
-    final result = await SupabaseNotificationRepository(rpc)
+    final result = await LegacyNotificationRepository(rpc)
         .markAllRead(idempotencyKey: 'k1');
 
     expect((result as CommandError<int>).code, DomainErrorCode.timeoutUnknown);
@@ -154,7 +155,7 @@ void main() {
       );
     };
 
-    final unread = await SupabaseNotificationQueryRepository(rpc).getUnreadCount();
+    final unread = await LegacyNotificationQueryRepository(rpc).getUnreadCount();
     expect(unread, 105);
   });
 
@@ -165,7 +166,7 @@ void main() {
       {'id': '0b9a2f3e-1111-4c2d-9e8f-000000000002'},
     ]);
 
-    final result = await SupabaseNotificationRepository(rpc)
+    final result = await LegacyNotificationRepository(rpc)
         .markAllRead(idempotencyKey: 'k1');
 
     expect((result as CommandOk<int>).data, 2);
@@ -178,7 +179,7 @@ void main() {
 
   test('Retry markAllRead sau mất ACK không đánh dấu thông báo mới đến', () async {
     final (backend, rpc) = await _backend();
-    final repo = SupabaseNotificationRepository(rpc);
+    final repo = LegacyNotificationRepository(rpc);
     const id2 = '0b9a2f3e-1111-4c2d-9e8f-000000000002';
     const id3New = '0b9a2f3e-1111-4c2d-9e8f-000000000003';
     var patchAttempt = 0;
@@ -216,12 +217,12 @@ void main() {
   });
 
   group('Đánh dấu tất cả: đối soát sau mất ACK (DB có trạng thái)', () {
-    Future<(NotificationDbFixture, SupabaseNotificationRepository,
+    Future<(NotificationDbFixture, LegacyNotificationRepository,
         WorkflowTestBackend)> world() async {
       final (backend, rpc) = await _backend();
       final db = NotificationDbFixture();
       backend.onRpc = db.handle;
-      return (db, SupabaseNotificationRepository(rpc), backend);
+      return (db, LegacyNotificationRepository(rpc), backend);
     }
 
     test('DB đã ghi nhưng mất ACK, có thông báo mới: retry trả đúng 2, '
@@ -321,7 +322,9 @@ void main() {
 
     test('Phiên thật đọc bảng notifications qua Supabase', () async {
       final (backend, _) = await _backend();
-      backend.onRpc = (request) => request.method == 'HEAD'
+      backend.onRpc = (request) => request.url.path.contains('/rpc/')
+          ? workflowResponse({'code': 'PGRST202', 'message': 'RPC not deployed'}, status: 404)
+          : request.method == 'HEAD'
           ? http.Response(
               '',
               200,

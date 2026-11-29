@@ -1,4 +1,5 @@
 import 'domain_enums.dart';
+import 'models/meeting.dart';
 
 // Các input chỉ truyền dữ liệu nghiệp vụ. Không truyền actorId, ownerId,
 // holderId hoặc status mới: server phải tự xác định từ session và dữ liệu DB.
@@ -40,9 +41,11 @@ class CreateDeliveryTaskInput {
   const CreateDeliveryTaskInput({
     required this.transactionId,
     required this.finalReceiverId,
+    this.meeting,
   });
   final String transactionId;
   final String finalReceiverId;
+  final MeetingDetails? meeting;
 }
 
 class SubmitHandoverEvidenceInput {

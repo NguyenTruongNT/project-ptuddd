@@ -20,8 +20,11 @@ class StudyShareApp extends ConsumerWidget {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'StudyShare',
-      builder: (context, child) =>
-          StudyFeedbackHost(child: PreferencesFeedback(child: child!)),
+      // Scaffold trong suốt: giữ màu canvas phía sau Navigator làm nền dự phòng.
+      builder: (context, child) => ColoredBox(
+        color: StudyShareTheme.canvasOf(Theme.of(context)),
+        child: StudyFeedbackHost(child: PreferencesFeedback(child: child!)),
+      ),
       theme: StudyShareTheme.build(
         Brightness.light,
         seed: preferences.palette.seed,

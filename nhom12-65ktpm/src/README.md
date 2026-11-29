@@ -43,9 +43,9 @@ Tại thư mục gốc repository:
 
 ## Phạm vi hiện tại
 
-- Có 5 tab, 26 route chính, theme/l10n, Supabase foundation và module Transaction mock (PR #21).
+- Có 5 tab, các route nghiệp vụ, theme/l10n và repository Supabase cho các module đã ghép qua #30–#33.
 - Nhánh Auth/Profile bổ sung Splash, đăng nhập/đăng ký, xác minh email, quên/đổi mật khẩu qua PKCE deep link, auth guard, hồ sơ cá nhân và logout; lưu tùy chọn giao diện trên thiết bị.
-- Material và Listing đã có repository/RPC/RLS thật; Transactions/Payment/Issues theo module của Sơn. ExchangeRequest/Handover/Notification còn điểm tích hợp theo phân công. Không lấy tài khoản A/B từ mock làm actor khi chạy thật; cache riêng tư được tái tạo khi đổi tài khoản hoặc logout. Xem [CONTRACTS §15](../docs/CONTRACTS.md#15-listing-ngày-3) để kiểm thử và bàn giao Listing.
+- Material/Listing, Transaction/Payment/Issue, Request/mượn trả và Handover đã có repository/RPC thật. Cloud development đã đủ 20 migration ngày 29/11/2026; luồng liên thông Request → giao hộ → trả, SELL/DONATE, ảnh và thông báo đã chạy đạt với JWT/Storage/RPC thật theo [bàn giao ngày 5](../docs/BAN_GIAO_TICH_HOP_NGAY_5.md). Notification ưu tiên RPC và giữ adapter bảng RLS trong giai đoạn chuyển tiếp; camera QR thực tế vẫn cần Đăng tích hợp. Cache riêng tư gắn với phiên, không lấy tài khoản mock làm actor thật.
 - Không suy diễn dữ liệu mock là giao dịch đã được xác nhận; quyền và state transition phải được kiểm tra tại server.
 
 Phân công module, quy trình commit và checklist bàn giao: **`../docs/SHARED_HANDOFF.md`** và **`../docs/QUY_TRINH_GIT_NHOM.md`**.
@@ -68,7 +68,7 @@ Luồng kiểm tra: đăng ký → xác minh nếu server yêu cầu → đăng 
 
 ## Duyệt giao diện Auth/Profile trên Chrome
 
-Đặc tả bố cục và xác nhận: [UIUX_AUTH_PROFILE_REVIEW.md](../docs/UIUX_AUTH_PROFILE_REVIEW.md). Bản chỉnh giao diện hiện lưu bằng commit local trên nhánh Auth/Profile, chờ Trường duyệt trước khi push/cập nhật PR.
+Đặc tả bố cục và xác nhận: [UIUX_AUTH_PROFILE_REVIEW.md](../docs/UIUX_AUTH_PROFILE_REVIEW.md). Auth/Profile đã tích hợp; nội dung dưới đây hướng dẫn kiểm tra với Supabase local.
 
 Trong `src/`, sau khi mở Docker Desktop và khởi động Supabase local:
 

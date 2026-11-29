@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Lớp trang trí, không nhận thao tác chạm và chỉ gắn ở Home.
+/// Lớp trang trí, không nhận thao tác chạm; gắn qua StudyBackdrop ở các màn xem/danh sách.
 /// Không dùng tại QR scanner, evidence, form hay xác nhận giao nhận.
 class LeafFallOverlay extends StatefulWidget {
   const LeafFallOverlay({super.key});

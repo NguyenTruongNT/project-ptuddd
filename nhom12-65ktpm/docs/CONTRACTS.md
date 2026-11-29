@@ -504,3 +504,126 @@ Flutter **368 test đạt**, 7 integration opt-in bỏ qua. Giữ nguyên migrat
 QR/Home `20261127000200`; migration Request `20261127000400` thuộc PR #32.
 Không chạy lại JWT/pgTAP local do Docker daemon chưa chạy và không triển khai
 lại Cloud trong đợt này. Chi tiết ở đặc tả QR/Home §9.
+
+## 17. Thông báo và bàn giao phối hợp ngày 5
+
+Nguồn quy tắc: SS-BR §3.4/§4. Hướng dẫn nghiệm thu và trạng thái môi trường:
+[BAN_GIAO_TICH_HOP_NGAY_5.md](BAN_GIAO_TICH_HOP_NGAY_5.md).
+
+| RPC | Input / output |
+|---|---|
+| `get_my_notifications(p_limit int=100,p_offset int=0)` | Auth bắt buộc; limit 1–100, offset ≥0; `{items,unreadCount,hasMore}`; mới nhất theo created_at/id. Items giữ snake_case của `notificationFromRow`, không thêm DTO trùng AppNotification. |
+| `mark_notification_read(p_notification_id text,p_idempotency_key text)` | UUID hợp lệ; ID thiếu/không thuộc actor đều FORBIDDEN; đã đọc giữ mốc cũ. |
+| `mark_all_notifications_read(p_idempotency_key text)` | Chốt toàn bộ ID chưa đọc ở lần xử lý đầu, không giới hạn 100; data `{count}`. Retry cùng key trả receipt cũ kể cả sau app restart, không chạm thông báo mới. |
+
+Hai mutation trả `{ok,command_id,server_revision,data}` hoặc `{ok:false,code,message}`,
+dùng `WorkflowRpc.receiptCommand`, không bịa TransactionEvent. Revision ACK lấy từ
+sequence server và lưu trong receipt; không phải revision của Transaction hay Material.
+Key 1–128 ký tự, không padding/control; actor chỉ lấy từ JWT. Cùng actor/lệnh/key
+khác payload trả CONFLICT. Timestamp đọc chỉ do server ghi. Read thiếu JWT báo
+AUTH_REQUIRED; lỗi đầu vào là INVALID_INPUT, không biến thành danh sách rỗng.
+
+Nguồn fanout: chuyển trạng thái Request, DeliveryTask, DeliveryApplication,
+Handover và Event Transaction/Issue. Khóa duy nhất `(source_kind,source_event_type,
+source_id,recipient_id)` chống trùng; Request ACCEPTED không fanout lại qua
+TransactionEvent, Issue chỉ qua IssueEvent. Preview là mẫu cố định, không ghép
+safe_description. QR/verification kỹ thuật không tự gửi thông báo.
+Handover awaiting gửi receiver; confirmed gửi A/B và hai đầu đúng chặng, trừ actor.
+Courier mở DELIVERY_TASK/ISSUE có quyền, không bị ép vào Transaction dành cho A/B.
+
+`NotificationQueryRepository`/`NotificationRepository` giữ nguyên interface.
+Adapter ưu tiên RPC; callback `onMissingRpc` mới của gateway chỉ chạy với PGRST202
+(API chưa phát hành). Missing table/column/internal function, timeout, sai DTO,
+mất phiên và mất ACK không kích hoạt legacy. Mapping lỗi của các module khác giữ nguyên.
+Legacy vẫn là bảng thật có RLS, không dùng mock để che lỗi Cloud.
+
+Migration `20261129000100` giữ PATCH legacy trong giai đoạn chuyển tiếp; trigger
+buộc timestamp server và giữ mốc đã đọc. Sau khi client RPC phát hành và được Sơn
+nghiệm thu, chạy riêng `supabase/operations/notification_rpc_cutover.sql` để thu hồi
+UPDATE(read_at). Không tự chạy operation này khi áp migration.
+Migration không xóa thông báo cũ hoặc phát lại lịch sử; dòng nguồn legacy null
+được giữ nguyên, loại đích lạ vẫn đọc được theo contract UI hiện có.
+
+Migration `20261129000200` kiểm tra Evidence gắn object đã upload: bucket private,
+path `<giver>/<handover>/<file>`, owner Storage khớp giver, MIME và size hợp lệ.
+Sai object/giver/path trả EVIDENCE_UPLOAD_FAILED; awaiting/confirm thiếu object hợp lệ
+trả EVIDENCE_REQUIRED. Trigger QR mismatch vẫn chạy trước. Chữ ký RPC không đổi.
+Migration `20261129000300` sửa volatility của helper Request có gen_random_uuid();
+không đổi contract hoặc receipt cũ. Không sửa lại migration đã chia sẻ.
+
+Cloud development đã áp đủ hai migration Request ngày 27/11 và ba migration ngày
+29/11 sau khi Trường xác nhận triển khai; lịch sử local/Cloud khớp 20 phiên bản.
+Harness `tool/test_handoff_cloud.ps1` đã chạy đạt qua repository sản phẩm với JWT
+A/B/C/outsider, upload/Signed URL thật, retry notification và fanout Issue.
+Dữ liệu nghiệp vụ của 26 bảng khớp count/hash trước/sau sau khi chuẩn hóa các cột
+mặc định mới; fixture đã dọn. Chưa chạy operation cutover; 24 Handover legacy
+awaiting không có ảnh đạt guard mới cần xử lý theo luồng nghiệp vụ trước ACK.
+
+## 18. Điểm vào bàn giao trực tiếp từ Transaction
+
+Migration `20261129000400_direct_handover_entry.sql` bổ sung dữ liệu cho
+`get_transaction_details(text)` và `get_my_transactions()`, dùng lại
+`TransactionDetails` và `Handover` hiện có:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `directHandover` | Lượt trực tiếp PENDING/awaiting đang mở, đúng chiều giao A → B hoặc trả B → A; null khi không có |
+| `canPrepareDirectHandover` | Người giao được tiếp tục SCR-18 khi lượt còn PENDING |
+| `canReviewDirectHandover` | Người nhận được mở SCR-20 khi đã nộp minh chứng và chờ xác nhận |
+
+Server chọn lượt mới nhất đúng chiều và không gắn DeliveryTask; không lấy nhầm
+chặng giao hộ, lượt đã đóng hoặc lượt giao cũ khi đang trả. Chỉ A/B được đọc;
+helper private không cấp EXECUTE cho client. DTO không chứa QR, private path
+hoặc Signed URL. Adapter chấp nhận DTO cũ thiếu trường mới, nhưng từ chối quyền
+sai kiểu hoặc context sai giao dịch/người tham gia.
+
+SCR-14 hiển thị nút mở SCR-18/20 theo quyền trên. Quay lại màn cha hoặc mở từ
+thông báo phải tải lại snapshot; có nút Tải lại cho thay đổi từ thiết bị khác.
+Quyền review không thay quyền ACK: SCR-20 và RPC hiện có vẫn kiểm tra người nhận,
+ảnh đã upload, QR, trạng thái và Issue. Không thay `allowedActions`, chữ ký
+command, receipt, holder, owner hoặc lịch sử. Lượt legacy thiếu ảnh vẫn bị guard
+ACK hiện có chặn; không tự sửa dữ liệu để vượt validation.
+
+## 19. Điểm hẹn giao/nhận và chỉ đường
+
+`MeetingPoint` chứa `description` đã trim (1..500 ký tự), tọa độ tùy chọn gồm
+đủ `latitude` (-90..90) và `longitude` (-180..180). `MeetingDetails` gồm `pickup`,
+`dropoff?`, `note?` (tối đa 500 ký tự; có thể ghi thời gian đã hẹn).
+Trực tiếp có một điểm gặp; giao hộ có hai điểm. Lượt trả tạo thông tin riêng.
+
+Migration `20261129000500_meeting_points.sql` lưu tại bảng private
+`ss_meeting_plans`, không đưa địa chỉ lên Listing hoặc Task OPEN. RLS bật,
+client không được đọc/ghi trực tiếp. FK cascade chỉ dọn plan khi xóa fixture
+cha; migration không sửa hoặc suy diễn địa chỉ cho lịch sử cũ.
+
+| RPC mới | Đầu vào ngoài idempotency key |
+|---|---|
+| `create_handover_with_meeting` | `p_transaction_id`, `p_receiver_id`, `p_meeting` (một điểm) |
+| `create_delivery_task_with_meeting` | `p_transaction_id`, `p_receiver_id`, `p_meeting` (hai điểm) |
+| `set_handover_meeting` | `p_handover_id`, `p_meeting` (một điểm) |
+
+Các RPC tạo bọc command hiện có trong cùng transaction, giữ guard tiền, holder,
+participant, active Transaction/Task/Handover và notification; điểm và receipt
+được lưu nguyên tử. Khóa actor/key chống retry đồng thời, hash gồm cả địa chỉ,
+tọa độ và note; cùng key khác payload trả CONFLICT. JSON sai kiểu, khóa lạ,
+thiếu mô tả, quá dài hoặc tọa độ sai trả INVALID_INPUT. Chỉ authenticated được gọi.
+Chữ ký RPC cũ giữ tương thích; form hiện tại dùng RPC mới có validation điểm hẹn.
+Migration `20261129000600` dùng key ngẫu nhiên cho command nội bộ, ngăn client
+tạo trước receipt legacy để gắn địa chỉ vào lượt lịch sử. Migration `20261129000700`
+đồng nhất trim với Dart, gồm tab/xuống dòng, NBSP và Unicode whitespace.
+`CreateDeliveryTaskInput.meeting` bổ sung tùy chọn; adapter Supabase từ chối input
+không có hai điểm thay vì tự điền địa chỉ giả.
+
+`Handover.meeting` và `DeliveryTaskBundle.meeting` được đọc qua RPC đã kiểm quyền;
+SCR-14 cũng nhận điểm qua `directHandover`. Task chỉ trả địa chỉ/tọa độ/note cho
+sender, final receiver hoặc courier được chọn. Từng chặng courier nhận đúng điểm
+lấy/giao tương ứng; hoàn về sender dùng điểm lấy. Mô tả giao hộ legacy hợp lệ vẫn
+hiển thị, trực tiếp legacy chưa có điểm ghi rõ chưa thiết lập. Chỉ người giao sửa
+lượt trực tiếp PENDING; sau nộp ảnh hoặc kết thúc thì khóa. Event chỉ ghi câu an
+toàn, không ghi địa chỉ vào preview/timeline.
+
+SCR-16 nhập điểm/ghi chú; SCR-14/18/20 và SCR-17 đọc cùng dữ liệu. GPS chỉ được
+gọi một lần khi bấm và xác nhận, không tracking; từ chối quyền/tắt vị trí/lỗi vẫn
+nhập địa chỉ được. Sửa địa chỉ bỏ tọa độ cũ. Mở chỉ đường bằng URL HTTPS ngoài app,
+không mở được thì giữ địa chỉ để sao chép. Hướng dẫn plugin: [geolocator](https://pub.dev/packages/geolocator),
+[url_launcher](https://pub.dev/packages/url_launcher).
