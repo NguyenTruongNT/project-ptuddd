@@ -95,8 +95,34 @@ class MockDeliveryRepository implements DeliveryFeatureRepository {
         actorId == task.assignedCourierId;
     final desc = _descriptions[taskId];
     return DeliveryTaskBundle(
-      task: task,
-      applications: await getApplications(taskId),
+      task: DeliveryTask(
+        id: task.id,
+        transactionId: task.transactionId,
+        senderId: task.senderId,
+        finalReceiverId: task.finalReceiverId,
+        assignedCourierId: task.assignedCourierId,
+        status: task.status,
+        title: canSee ? task.title : null,
+        senderName: canSee ? MockFixtures.displayNames[task.senderId] : null,
+        receiverName: canSee
+            ? MockFixtures.displayNames[task.finalReceiverId]
+            : null,
+        courierName: canSee
+            ? MockFixtures.displayNames[task.assignedCourierId]
+            : null,
+      ),
+      applications: (await getApplications(taskId))
+          .where((a) => actorId == task.senderId || a.applicantId == actorId)
+          .map(
+            (a) => DeliveryApplication(
+              id: a.id,
+              taskId: a.taskId,
+              applicantId: a.applicantId,
+              status: a.status,
+              applicantName: MockFixtures.displayNames[a.applicantId],
+            ),
+          )
+          .toList(),
       pickupDescription: canSee ? desc?.$1 : null,
       meeting: canSee ? _meetings[taskId] : null,
       dropoffDescription: canSee ? desc?.$2 : null,

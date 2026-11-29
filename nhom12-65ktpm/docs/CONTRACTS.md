@@ -627,3 +627,10 @@ gọi một lần khi bấm và xác nhận, không tracking; từ chối quyề
 nhập địa chỉ được. Sửa địa chỉ bỏ tọa độ cũ. Mở chỉ đường bằng URL HTTPS ngoài app,
 không mở được thì giữ địa chỉ để sao chép. Hướng dẫn plugin: [geolocator](https://pub.dev/packages/geolocator),
 [url_launcher](https://pub.dev/packages/url_launcher).
+
+## 20. Nhãn người tham gia và giao diện chi tiết
+
+- `DeliveryTask` bổ sung tùy chọn `title`, `senderName`, `receiverName`, `courierName`; RPC trả `material_title`, `sender_display`, `receiver_display`, `courier_display` chỉ cho các bên đã có quyền xem chi tiết. C chưa được chọn vẫn không đọc tên các bên/địa chỉ riêng. `DeliveryApplication.applicantName` đọc `applicant_display` đã có trong RPC; người gửi xem ứng viên, người khác chỉ xem đơn của mình.
+- `Handover` bổ sung `fromName`, `toName`, `materialTitle` từ projection riêng tư đã qua guard. Migration `20261129000800_participant_display_labels.sql` bọc projection cũ, không đổi command/receipt, không mở SELECT Profile/Auth cho client. Field thiếu ở server cũ dùng nhãn thành viên chung; không dùng UUID làm tên hoặc suy đoán tên từ ID.
+- UI dùng UUID nguyên vẹn cho quyền/điều hướng; mã tham chiếu chỉ nằm trong mục hỗ trợ thu gọn. Màn tin bị khóa dùng nội dung đọc và lý do từ cờ server. Lưu local khác ACK máy chủ; màn hẹp/chữ lớn không ép các nút dài vào cùng hàng.
+- Chuỗi kịch bản trong dữ liệu demo không được tự cắt khỏi nội dung bằng regex phía UI. Việc chuẩn hóa dữ liệu Cloud cần đối chiếu bản ghi demo riêng, không sửa snapshot/lịch sử giao dịch.

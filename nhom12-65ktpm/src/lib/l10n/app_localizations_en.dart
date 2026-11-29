@@ -114,19 +114,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listingPrice => 'Price (VND)';
 
   @override
-  String get listingDescription => 'Offer description';
+  String get listingDescription => 'Listing description';
 
   @override
   String get listingArea => 'General meeting area (optional)';
 
   @override
-  String get listingSave => 'Save server draft';
+  String get listingSave => 'Save draft';
 
   @override
   String get listingLocal => 'Save on device';
 
   @override
-  String get listingPublish => 'Publish';
+  String get listingPublish => 'Publish listing';
 
   @override
   String get listingHide => 'Hide';

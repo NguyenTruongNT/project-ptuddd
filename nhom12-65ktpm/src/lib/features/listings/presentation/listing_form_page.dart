@@ -14,6 +14,7 @@ import '../../../core/contracts/models/listing.dart' as listing_model;
 import '../../../core/errors/app_error.dart';
 import '../../../core/providers/mock_query_providers.dart';
 import '../../../design_system/widgets/study_confirm.dart';
+import '../../../design_system/widgets/detail_section.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../materials/presentation/material_widgets.dart';
 import '../../materials/providers/material_providers.dart';
@@ -39,6 +40,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   final _price = TextEditingController();
   final _description = TextEditingController();
   final _area = TextEditingController();
+  final _scroll = ScrollController();
   MaterialDetails? _material;
   ManagedListing? _managed;
   OfferType? _offer;
@@ -49,6 +51,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   Object? _loadError;
   String? _message;
   String? _localKey;
+  bool _savedLocally = false;
   bool get _same => mounted && ref.read(sessionBoundaryProvider) == _actor;
   bool get _writable =>
       _material != null &&
@@ -76,6 +79,24 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
               (_managed!.listing.askingPriceVnd?.toString() ?? '') ||
           _description.text.trim() != (_managed!.listing.description ?? '') ||
           _area.text.trim() != (_managed!.listing.meetingArea ?? ''));
+
+  String _lockMessage(AppLocalizations t) {
+    // Các cờ do server cung cấp chỉ giải thích UI; không tự cấp quyền sửa.
+    if (_managed?.hasActiveTransaction ?? false) {
+      return 'Tin đang có giao dịch. Bạn có thể tiếp tục theo dõi trong mục Giao dịch.';
+    }
+    if (_managed?.hasPendingRequests ?? false) {
+      return 'Tin đang có yêu cầu chờ xử lý. Hãy xử lý yêu cầu trước khi sửa nội dung.';
+    }
+    if (_managed?.listing.status == ListingStatus.published) {
+      return 'Tin đang công bố. Hãy ẩn tin trước khi chỉnh sửa.';
+    }
+    if (_material?.editBlockedReason != null) {
+      return materialBlock(_material!.editBlockedReason, t);
+    }
+    return 'Hiện chưa thể chỉnh sửa tin. Hãy tải lại để kiểm tra trạng thái tài liệu.';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -88,6 +109,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
     _price.dispose();
     _description.dispose();
     _area.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -270,8 +292,14 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       if (mounted && _same && !silent) {
         setState(() {
           _dirty = false;
-          _message = AppLocalizations.of(context)!.listingLocalSaved;
+          _savedLocally = true;
+          _message = null;
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.listingLocalSaved),
+          ),
+        );
       }
     } catch (e) {
       if (mounted && _same) {
@@ -345,6 +373,14 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       );
       if (error != null) {
         setState(() => _message = error);
+        // Lỗi ở đầu form phải được đưa vào vùng nhìn thấy sau khi bấm nút cuối.
+        if (_scroll.hasClients) {
+          await _scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+          );
+        }
         return;
       }
       if (action == ListingAction.publish && _material!.images.isEmpty) {
@@ -429,8 +465,12 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         setState(() {
           _managed = current;
           _dirty = false;
-          _message = AppLocalizations.of(context)!.listingSaved;
+          _savedLocally = false;
+          _message = null;
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.listingSaved)),
+        );
         if (command.action == ListingAction.publish &&
             current.listing.status == ListingStatus.published) {
           setState(() => _leaving = true);
@@ -502,6 +542,19 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           ),
           leading: BackButton(onPressed: _leave),
           actions: [
+            if (_canType || _pending != null)
+              PopupMenuButton<String>(
+                tooltip: 'Tùy chọn bản nháp',
+                enabled: !_busy,
+                onSelected: (_) async {
+                  try {
+                    await _saveLocal();
+                  } catch (_) {}
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'local', child: Text(t.listingLocal)),
+                ],
+              ),
             IconButton(
               onPressed: _busy || _dirty || _pending != null
                   ? null
@@ -522,33 +575,70 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 760),
                   child: ListView(
+                    controller: _scroll,
                     padding: const EdgeInsets.all(20),
                     children: [
-                      Text(
-                        _material!.material.title,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      Text(
-                        '${_material!.material.subject} · ${_material!.material.condition}',
-                      ),
-                      if (_managed != null)
-                        Chip(
-                          label: Text(
-                            listingStatusLabel(_managed!.listing.status, t),
-                          ),
+                      DetailSection(
+                        title: 'Tài liệu đăng tin',
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: 76,
+                              height: 108,
+                              child: MaterialPhotoView(
+                                image: _material!.images.firstOrNull,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _material!.material.title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(_material!.material.subject),
+                                  const SizedBox(height: 6),
+                                  Text(_material!.material.condition),
+                                  if (_managed != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Text(
+                                        listingStatusLabel(
+                                          _managed!.listing.status,
+                                          t,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 150,
-                        child: MaterialPhotoView(
-                          image: _material!.images.firstOrNull,
-                          fit: BoxFit.contain,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          _dirty
+                              ? 'Có thay đổi chưa lưu'
+                              : _savedLocally
+                              ? 'Đã lưu trên thiết bị · Chưa đồng bộ'
+                              : _managed != null
+                              ? 'Nội dung đã lưu trên máy chủ'
+                              : 'Tin mới · Chưa công bố',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
                       if (_material!.images.isEmpty)
                         MaterialNotice(t.listingNoImages),
                       if (!_writable && !_material!.isCached)
-                        MaterialNotice(t.listingLocked),
+                        MaterialNotice(_lockMessage(t)),
                       if (_message != null)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -586,68 +676,109 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                         ),
                       ],
                       const SizedBox(height: 16),
-                      Text(t.listingOffer),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final offer in OfferType.values)
-                            ChoiceChip(
-                              key: ValueKey('listing-offer-${offer.wire}'),
-                              label: Text(offerLabel(offer, t)),
-                              selected: _offer == offer,
-                              onSelected: !_canType || _busy || _pending != null
-                                  ? null
-                                  : (_) {
-                                      // Bấm lại hình thức đang chọn không được xóa giá đã nhập.
-                                      if (_offer == offer) return;
-                                      setState(() {
-                                        _offer = offer;
-                                        _price.clear();
-                                        _dirty = true;
-                                      });
-                                    },
+                      if (_canType) ...[
+                        Text(t.listingOffer),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final offer in OfferType.values)
+                              ChoiceChip(
+                                key: ValueKey('listing-offer-${offer.wire}'),
+                                label: Text(offerLabel(offer, t)),
+                                selected: _offer == offer,
+                                onSelected:
+                                    !_canType || _busy || _pending != null
+                                    ? null
+                                    : (_) {
+                                        // Bấm lại hình thức đang chọn không được xóa giá đã nhập.
+                                        if (_offer == offer) return;
+                                        setState(() {
+                                          _offer = offer;
+                                          _price.clear();
+                                          _dirty = true;
+                                        });
+                                      },
+                              ),
+                          ],
+                        ),
+                        if (_offer == OfferType.sell)
+                          TextField(
+                            key: const ValueKey('listing-price'),
+                            controller: _price,
+                            keyboardType: TextInputType.number,
+                            enabled: _canType && !_busy && _pending == null,
+                            decoration: InputDecoration(
+                              labelText: t.listingPrice,
+                              helperText: 'Nhập số tiền nguyên, ví dụ: 50000',
                             ),
-                        ],
-                      ),
-                      if (_offer == OfferType.sell)
+                            onChanged: (_) => setState(() => _dirty = true),
+                          ),
+                        const SizedBox(height: 16),
                         TextField(
-                          key: const ValueKey('listing-price'),
-                          controller: _price,
-                          keyboardType: TextInputType.number,
+                          key: const ValueKey('listing-description'),
+                          controller: _description,
+                          maxLines: 4,
                           enabled: _canType && !_busy && _pending == null,
                           decoration: InputDecoration(
-                            labelText: t.listingPrice,
+                            labelText: t.listingDescription,
+                            helperText: 'Thông tin dành cho người muốn mượn, mua hoặc nhận tài liệu.',
+                            helperMaxLines: 2,
                           ),
                           onChanged: (_) => setState(() => _dirty = true),
                         ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        key: const ValueKey('listing-description'),
-                        controller: _description,
-                        maxLines: 4,
-                        enabled: _canType && !_busy && _pending == null,
-                        decoration: InputDecoration(
-                          labelText: t.listingDescription,
+                        const SizedBox(height: 16),
+                        TextField(
+                          key: const ValueKey('listing-area'),
+                          controller: _area,
+                          enabled: _canType && !_busy && _pending == null,
+                          decoration: InputDecoration(
+                            labelText: t.listingArea,
+                            helperText: 'Chỉ nhập khu vực chung. Điểm hẹn cụ thể sẽ thống nhất khi bàn giao.',
+                            helperMaxLines: 2,
+                          ),
+                          onChanged: (_) => setState(() => _dirty = true),
                         ),
-                        onChanged: (_) => setState(() => _dirty = true),
-                      ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        key: const ValueKey('listing-area'),
-                        controller: _area,
-                        enabled: _canType && !_busy && _pending == null,
-                        decoration: InputDecoration(labelText: t.listingArea),
-                        onChanged: (_) => setState(() => _dirty = true),
-                      ),
-                      const SizedBox(height: 20),
+                        const SizedBox(height: 20),
+                      ] else ...[
+                        DetailSection(
+                          title: 'Thông tin tin đăng',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _offer == null && _managed == null
+                                    ? 'Chưa chọn hình thức'
+                                    : offerLabel(
+                                        _offer ?? _managed!.listing.offerType,
+                                        t,
+                                      ),
+                              ),
+                              if (_managed?.listing.askingPriceVnd != null)
+                                Text('${_managed!.listing.askingPriceVnd} ₫'),
+                              if (_description.text.trim().isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Text(_description.text),
+                                ),
+                              if (_area.text.trim().isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Text(
+                                    'Khu vực gặp dự kiến: ${_area.text}',
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                      ],
                       if (_busy) const LinearProgressIndicator(),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
+                      DetailActions(
                         children: [
                           // Chỉ hiện thao tác phù hợp; tin công bố không có form sửa/nháp.
-                          if (_canType || _pending != null)
+                          if (_material!.isCached &&
+                              (_canType || _pending != null))
                             OutlinedButton(
                               onPressed: _busy
                                   ? null
@@ -699,7 +830,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                               child: Text(t.listingShow),
                             ),
                           if (_material!.canEdit)
-                            OutlinedButton(
+                            TextButton(
                               onPressed: _busy || _pending != null
                                   ? null
                                   : () async {
@@ -721,7 +852,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                                         await _load(restore: true);
                                       }
                                     },
-                              child: Text(t.matEdit),
+                              child: const Text('Sửa thông tin tài liệu'),
                             ),
                         ],
                       ),

@@ -1,3 +1,4 @@
+import '../../../design_system/widgets/detail_section.dart';
 import '../../../core/contracts/models/meeting.dart';
 import '../../../core/meeting/meeting_widgets.dart';
 
@@ -277,7 +278,9 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
         setState(() => _hasRated = true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Đã gửi đánh giá $_selectedStars sao cho Courier!'),
+            content: Text(
+              'Đã gửi đánh giá $_selectedStars sao cho người giao hộ!',
+            ),
           ),
         );
       case CommandError(:final safeMessage):
@@ -294,7 +297,7 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
     final bundleAsync = ref.watch(deliveryTaskBundleProvider(widget.taskId));
 
     return FeatureScaffold(
-      title: 'Nhiệm vụ: ${widget.taskId}',
+      title: 'Chi tiết giao hộ',
       fallbackLocation: AppRoutes.deliveries,
       body: bundleAsync.when(
         loading: () => const StudyLoading(),
@@ -310,7 +313,14 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
           }
 
           final task = bundle.task;
-          final apps = bundle.applications;
+          // Người gửi thấy các ứng viên; người khác chỉ thấy đơn của mình.
+          final apps = bundle.applications
+              .where(
+                (app) =>
+                    task.senderId == currentUserId ||
+                    app.applicantId == currentUserId,
+              )
+              .toList();
 
           final isSender = task.senderId == currentUserId;
           final isCourier = task.assignedCourierId == currentUserId;
@@ -335,8 +345,12 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (task.title?.isNotEmpty ?? false) ...[
+                  Text(task.title!, style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 16),
+                ],
                 Card(
-                  elevation: 2,
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -345,40 +359,63 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Text(
-                                'Trạng thái nhiệm vụ',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            Text(
+                              'Trạng thái nhiệm vụ',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                            Chip(
-                              label: Text(
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: statusColor.withValues(alpha: .1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
                                 statusLabel,
                                 style: TextStyle(
                                   color: statusColor,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              backgroundColor: statusColor.withValues(
-                                alpha: 0.1,
-                              ),
-                              side: BorderSide(color: statusColor),
                             ),
                           ],
                         ),
                         const Divider(height: 24),
-                        _buildInfoRow('Người gửi:', task.senderId),
-                        const SizedBox(height: 8),
-                        _buildInfoRow('Người nhận cuối:', task.finalReceiverId),
+                        _buildInfoRow(
+                          'Người gửi:',
+                          participantLabel(
+                            task.senderId,
+                            task.senderName,
+                            currentUserId,
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         _buildInfoRow(
-                          'Người giao hộ (C):',
-                          task.assignedCourierId ?? 'Chưa phân công',
+                          'Người nhận:',
+                          participantLabel(
+                            task.finalReceiverId,
+                            task.receiverName,
+                            currentUserId,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        _buildInfoRow(
+                          'Người giao hộ:',
+                          task.assignedCourierId == null
+                              ? 'Chưa phân công'
+                              : participantLabel(
+                                  task.assignedCourierId!,
+                                  task.courierName,
+                                  currentUserId,
+                                ),
                         ),
                       ],
                     ),
@@ -388,7 +425,9 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
 
                 MeetingDetailsCard(
                   title: 'Điểm hẹn và tuyến đường',
-                  emptyMessage: 'Điểm hẹn chi tiết hiển thị sau khi được duyệt.',
+                  emptyMessage: isParticipant
+                      ? 'Chưa có điểm hẹn. Hãy trao đổi với các bên trước khi bàn giao.'
+                      : 'Bạn sẽ thấy điểm nhận và giao sau khi được chọn.',
                   meeting:
                       bundle.meeting ??
                       (bundle.pickupDescription == null ||
@@ -406,7 +445,7 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                 const SizedBox(height: 16),
 
                 Card(
-                  elevation: 1,
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -423,15 +462,24 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                         ),
                         const SizedBox(height: 12),
                         _buildLegTile(
-                          title: 'Chặng 1 (H1): Người gửi → Courier C',
+                          title: 'Nhận tài liệu từ người gửi',
                           subtitle:
                               task.status == DeliveryTaskStatus.open ||
                                   task.status == DeliveryTaskStatus.assigned
-                              ? 'Chờ bàn giao sách cho C'
-                              : 'Đã hoàn thành chặng 1',
-                          isDone:
-                              task.status != DeliveryTaskStatus.open &&
-                              task.status != DeliveryTaskStatus.assigned,
+                              ? 'Chờ người giao hộ nhận tài liệu'
+                              : {
+                                  DeliveryTaskStatus.pickedUp,
+                                  DeliveryTaskStatus
+                                      .deliveryPendingConfirmation,
+                                  DeliveryTaskStatus.completed,
+                                }.contains(task.status)
+                              ? 'Người giao hộ đã nhận tài liệu'
+                              : 'Chặng giao đã dừng; xem lịch sử giao dịch',
+                          isDone: {
+                            DeliveryTaskStatus.pickedUp,
+                            DeliveryTaskStatus.deliveryPendingConfirmation,
+                            DeliveryTaskStatus.completed,
+                          }.contains(task.status),
                           canPrepare:
                               isSender &&
                               task.status == DeliveryTaskStatus.assigned &&
@@ -450,7 +498,7 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                         ),
                         const Divider(),
                         _buildLegTile(
-                          title: 'Chặng 2 (H2): Courier C → Người nhận B',
+                          title: 'Giao tài liệu cho người nhận',
                           subtitle: task.status == DeliveryTaskStatus.completed
                               ? 'Đã giao thành công'
                               : 'Chờ giao cho người nhận cuối',
@@ -486,7 +534,7 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                             ),
                             title: const Text('Chặng hoàn trả (Giao thất bại)'),
                             subtitle: const Text(
-                              'C phải bàn giao trả lại cho người gửi',
+                              'Người giao hộ cần trả lại tài liệu cho người gửi',
                             ),
                             trailing: isCourier
                                 ? FilledButton(
@@ -526,7 +574,7 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                   )
                 else if (apps.isNotEmpty)
                   Card(
-                    elevation: 1,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -536,7 +584,9 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Đơn ứng tuyển giao hộ (${apps.length})',
+                            isSender
+                                ? 'Người đăng ký giao hộ (${apps.length})'
+                                : 'Đăng ký giao hộ của bạn',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -561,25 +611,28 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                                 ),
                               ),
                               title: Text(
-                                'Ứng viên: ${app.applicantId}',
+                                participantLabel(
+                                  app.applicantId,
+                                  app.applicantName,
+                                  currentUserId,
+                                ),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              subtitle: Text('Trạng thái: ${app.status.name}'),
-                              trailing:
-                                  (isSender &&
-                                      task.status == DeliveryTaskStatus.open &&
-                                      app.status ==
-                                          DeliveryApplicationStatus.pending)
-                                  ? FilledButton(
-                                      onPressed: _isActionInProgress
-                                          ? null
-                                          : () => _handleSelectCourier(app.id),
-                                      child: const Text('Chọn người này'),
-                                    )
-                                  : null,
+                              subtitle: Text(
+                                applicationStatusLabelVi(app.status),
+                              ),
                             ),
+                            if (isSender &&
+                                task.status == DeliveryTaskStatus.open &&
+                                app.status == DeliveryApplicationStatus.pending)
+                              FilledButton(
+                                onPressed: _isActionInProgress
+                                    ? null
+                                    : () => _handleSelectCourier(app.id),
+                                child: const Text('Chọn người này'),
+                              ),
                             const Divider(),
                           ],
                         ],
@@ -591,7 +644,7 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                 if (task.status == DeliveryTaskStatus.completed &&
                     (isSender || isReceiver)) ...[
                   Card(
-                    elevation: 1,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -702,6 +755,12 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                     ),
                   ),
                 ],
+                SupportReference(
+                  references: {
+                    'M\u00e3 giao h\u1ed9': task.id,
+                    'M\u00e3 giao d\u1ecbch': task.transactionId,
+                  },
+                ),
               ],
             ),
           );
@@ -716,7 +775,12 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
       children: [
         SizedBox(
           width: 140,
-          child: Text(label, style: const TextStyle(color: Colors.grey)),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         ),
         Expanded(
           child: Text(
@@ -737,32 +801,44 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
     required bool canReceive,
     required VoidCallback onReceive,
   }) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: isDone ? Colors.green.shade100 : Colors.amber.shade100,
-        child: Icon(
-          isDone ? Icons.check : Icons.hourglass_top,
-          color: isDone ? Colors.green : Colors.amber.shade800,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: CircleAvatar(
+            backgroundColor: isDone
+                ? Colors.green.shade100
+                : Colors.amber.shade100,
+            child: Icon(
+              isDone ? Icons.check : Icons.hourglass_top,
+              color: isDone ? Colors.green : Colors.amber.shade800,
+            ),
+          ),
+          title: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text(subtitle),
         ),
-      ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(subtitle),
-      trailing: Wrap(
-        spacing: 8,
-        children: [
-          if (canPrepare)
-            OutlinedButton(
-              onPressed: _isActionInProgress ? null : onPrepare,
-              child: const Text('Bàn giao'),
-            ),
-          if (canReceive)
-            FilledButton(
-              onPressed: _isActionInProgress ? null : onReceive,
-              child: const Text('Xác nhận nhận'),
-            ),
-        ],
-      ),
+        // Nút đặt dưới nội dung để tên chặng không bị ép vào cột hẹp trên mobile.
+        OverflowBar(
+          spacing: 8,
+          overflowSpacing: 8,
+          children: [
+            if (canPrepare)
+              OutlinedButton(
+                onPressed: _isActionInProgress ? null : onPrepare,
+                child: const Text('Bàn giao'),
+              ),
+            if (canReceive)
+              FilledButton(
+                onPressed: _isActionInProgress ? null : onReceive,
+                child: const Text('Xác nhận nhận'),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

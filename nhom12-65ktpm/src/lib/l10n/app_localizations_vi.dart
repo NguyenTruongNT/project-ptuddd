@@ -114,19 +114,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get listingPrice => 'Giá bán (VND)';
 
   @override
-  String get listingDescription => 'Mô tả đề nghị';
+  String get listingDescription => 'Mô tả tin';
 
   @override
-  String get listingArea => 'Khu vực hẹn chung (không bắt buộc)';
+  String get listingArea => 'Khu vực gặp dự kiến (không bắt buộc)';
 
   @override
-  String get listingSave => 'Lưu nháp lên máy chủ';
+  String get listingSave => 'Lưu nháp';
 
   @override
   String get listingLocal => 'Lưu nháp trên thiết bị';
 
   @override
-  String get listingPublish => 'Công bố';
+  String get listingPublish => 'Đăng tin';
 
   @override
   String get listingHide => 'Ẩn tin';

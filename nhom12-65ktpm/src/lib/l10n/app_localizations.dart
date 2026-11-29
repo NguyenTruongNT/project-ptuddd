@@ -293,19 +293,19 @@ abstract class AppLocalizations {
   /// No description provided for @listingDescription.
   ///
   /// In vi, this message translates to:
-  /// **'Mô tả đề nghị'**
+  /// **'Mô tả tin'**
   String get listingDescription;
 
   /// No description provided for @listingArea.
   ///
   /// In vi, this message translates to:
-  /// **'Khu vực hẹn chung (không bắt buộc)'**
+  /// **'Khu vực gặp dự kiến (không bắt buộc)'**
   String get listingArea;
 
   /// No description provided for @listingSave.
   ///
   /// In vi, this message translates to:
-  /// **'Lưu nháp lên máy chủ'**
+  /// **'Lưu nháp'**
   String get listingSave;
 
   /// No description provided for @listingLocal.
@@ -317,7 +317,7 @@ abstract class AppLocalizations {
   /// No description provided for @listingPublish.
   ///
   /// In vi, this message translates to:
-  /// **'Công bố'**
+  /// **'Đăng tin'**
   String get listingPublish;
 
   /// No description provided for @listingHide.

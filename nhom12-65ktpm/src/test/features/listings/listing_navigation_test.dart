@@ -240,7 +240,7 @@ void main() {
         tester,
         find.byKey(const ValueKey('listing-material-$_materialId')),
       );
-      await _tap(tester, find.text('Chỉnh sửa'));
+      await _tap(tester, find.text('Sửa thông tin tài liệu'));
       expect(find.byType(MaterialFormPage), findsOneWidget);
       await tester.enterText(
         find.byKey(const ValueKey('material-condition')),

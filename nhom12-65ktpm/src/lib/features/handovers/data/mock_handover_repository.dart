@@ -54,6 +54,8 @@ class MockHandoverRepository implements HandoverFeatureRepository {
       evidencePhotoCount: h.evidencePhotoCount,
       qrMismatchBlocked: store.qrMismatchHandovers.contains(h.id),
       meeting: h.meeting,
+      fromName: MockFixtures.displayNames[h.fromUserId],
+      toName: MockFixtures.displayNames[h.toUserId],
     );
   }
 
