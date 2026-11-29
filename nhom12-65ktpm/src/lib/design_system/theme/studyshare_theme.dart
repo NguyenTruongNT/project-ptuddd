@@ -8,6 +8,11 @@ class StudyShareTheme {
   static const lime = Color(0xFFECF665);
   static const lightCanvas = Color(0xFFF4F7F4);
 
+  /// Màu nền trang (trước đây là scaffoldBackgroundColor), do StudyBackdrop vẽ.
+  static Color canvasOf(ThemeData theme) => theme.brightness == Brightness.light
+      ? lightCanvas
+      : theme.colorScheme.surface;
+
   static ThemeData build(Brightness brightness, {Color seed = brandGreen}) {
     final generated = ColorScheme.fromSeed(
       seedColor: seed,
@@ -16,12 +21,14 @@ class StudyShareTheme {
     final colorScheme = brightness == Brightness.light
         ? generated.copyWith(surface: Colors.white)
         : generated;
+    final canvas = brightness == Brightness.light
+        ? lightCanvas
+        : colorScheme.surface;
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: brightness == Brightness.light
-          ? lightCanvas
-          : colorScheme.surface,
+      // Trong suốt để nền caro/lá rơi của StudyBackdrop hiện dưới mọi màn.
+      scaffoldBackgroundColor: Colors.transparent,
       visualDensity: VisualDensity.standard,
     );
     final shape = RoundedRectangleBorder(
@@ -44,7 +51,8 @@ class StudyShareTheme {
         bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.45),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: base.scaffoldBackgroundColor,
+        // AppBar giữ nền đặc như cũ, hoa văn chỉ nằm dưới phần nội dung.
+        backgroundColor: canvas,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         titleTextStyle: base.textTheme.titleLarge?.copyWith(

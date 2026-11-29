@@ -9,6 +9,7 @@ import '../../design_system/widgets/study_error.dart';
 import '../../design_system/widgets/study_loading.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/presentation/logout_button.dart';
+import '../transactions/domain/transaction_navigation.dart';
 import 'profile_edit_dialog.dart';
 
 class ProfilePage extends ConsumerWidget {
@@ -20,6 +21,7 @@ class ProfilePage extends ConsumerWidget {
     String title,
     String route, {
     String? subtitle,
+    bool useGo = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
@@ -36,7 +38,7 @@ class ProfilePage extends ConsumerWidget {
       title: Text(title, style: Theme.of(context).textTheme.titleMedium),
       subtitle: subtitle == null ? null : Text(subtitle),
       trailing: const Icon(Icons.chevron_right, size: 20),
-      onTap: () => context.push(route),
+      onTap: () => useGo ? context.go(route) : context.push(route),
     );
   }
 
@@ -64,8 +66,10 @@ class ProfilePage extends ConsumerWidget {
               context,
               Icons.swap_horiz,
               text.profileMyTransactions,
-              AppRoutes.transactions,
+              transactionsFromProfileLocation,
               subtitle: text.profileTransactionsHint,
+              // Tab Giao dịch nằm trong shell: chuyển tab thay vì push chồng shell.
+              useGo: true,
             ),
             const Divider(height: 1, indent: 80, endIndent: 20),
             _link(

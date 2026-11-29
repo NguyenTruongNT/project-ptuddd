@@ -8,7 +8,6 @@ import '../../../app/app_routes.dart';
 import '../../../core/contracts/domain_enums.dart';
 import '../../../core/contracts/models/listing.dart';
 import '../../../core/providers/mock_query_providers.dart';
-import '../../../design_system/decorations/grid_paper.dart';
 import '../../../design_system/widgets/study_async_view.dart';
 import 'widgets/explore_listing_card.dart';
 
@@ -97,9 +96,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
 
     return Stack(
       children: [
-        const Positioned.fill(
-          child: IgnorePointer(child: CustomPaint(painter: GridPaperPainter())),
-        ),
+        // Nền caro do RouteBackdrop của shell vẽ chung (theo công tắc Cài đặt).
         SafeArea(
           bottom: false,
           child: RefreshIndicator(
