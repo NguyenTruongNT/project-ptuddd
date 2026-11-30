@@ -1,14 +1,14 @@
 # QUY TRÌNH HOẠT ĐỘNG STUDYSHARE
 
-> **Mã tài liệu:** SS-WF  
-> **Phiên bản:** 1.1 – **BẢN DỰ THẢO ĐỂ REVIEW**, chưa khóa Dart Contracts / SQL schema  
-> **Dự án:** StudyShare – Ứng dụng di động hỗ trợ cho mượn, chuyển nhượng tài liệu học tập và xác thực giao nhận giữa sinh viên  
-> **Nhóm:** 12 – Lớp 65KTPM  
-> **Nền tảng:** Flutter/Dart – **Android**, không có giao diện Web  
-> **Người tổng hợp:** Nguyễn Văn Trường (nhóm trưởng)  
-> **Các thành viên:** Nguyễn Văn Trường, **Vũ Tuấn Khanh**, Vũ Hải Đăng, Lý Đình Sơn  
-> **Ngày:** 21/11/2026  
-> **Tài liệu quy tắc tham chiếu:** [`QUY_TAC_NGHIEP_VU.md`](./QUY_TAC_NGHIEP_VU.md) (SS-BR v1.1)
+> **Mã tài liệu:** SS-WF\
+> **Phiên bản:** 2.0 — đồng bộ quy tắc và đầu mối triển khai hiện hành, 30/11/2026\
+> **Dự án:** StudyShare – Ứng dụng di động hỗ trợ cho mượn, chuyển nhượng tài liệu học tập và xác thực giao nhận giữa sinh viên\
+> **Nhóm:** 12 – Lớp 65KTPM\
+> **Nền tảng:** Flutter/Dart – **Android**; Chrome phục vụ kiểm tra/phát triển\
+> **Người tổng hợp:** Nguyễn Văn Trường (nhóm trưởng)\
+> **Các thành viên:** Nguyễn Văn Trường, **Vũ Tuấn Khanh**, Vũ Hải Đăng, Lý Đình Sơn\
+> **Ngày:** 21/11/2026\
+> **Tài liệu quy tắc tham chiếu:** [`QUY_TAC_NGHIEP_VU.md`](./QUY_TAC_NGHIEP_VU.md) (SS-BR hiện hành)
 
 ---
 
@@ -20,17 +20,17 @@ Tài liệu này trả lời câu hỏi **“Ai vào màn hình nào, làm gì, 
 
 1. `QUY_TAC_NGHIEP_VU.md`: quy tắc và quyết định đã chốt.
 2. **Tệp này:** trình tự nghiệp vụ và điểm phối hợp giữa các phân hệ.
-3. `TRANG_THAI_NGHIEP_VU.md`: bảng chuyển trạng thái chi tiết (**chưa tạo/khóa**).
-4. `MO_HINH_DU_LIEU.md` và `HOP_DONG_LAP_TRINH.md`: schema, model, repository interfaces (**chưa tạo/khóa**).
+3. [STATE_MACHINES.md](STATE_MACHINES.md): trạng thái và điều kiện chuyển.
+4. [CONTRACTS.md](CONTRACTS.md): mô hình logic, DTO, repository và RPC; schema vật lý theo migrations.
 5. Mock Data, source code và tests: phải tuân theo các quyết định đã merge của nhóm.
 
 **Nhãn bắt buộc khi đọc:**
 
 - **[ĐÃ CHỐT]**: quy tắc đã xác nhận; mọi module phải tuân thủ.
 - **[ĐỀ XUẤT]**: thiết kế thực thi đang chờ nhóm xác nhận; **AI không được tự coi là yêu cầu đã khóa**.
-- **[CẦN CHỐT]**: câu hỏi chưa có quyết định, có mã `WF-OPEN-xx` cuối tài liệu.
+- **[CẦN CHỐT]**: câu hỏi chưa có quyết định, phải đối chiếu nguồn hiện hành tại §18 trước khi triển khai.
 
-**Lưu ý về trạng thái:** Những tên enum viết hoa trong tài liệu này chỉ kế thừa hoặc gợi ý từ đề cương/SS-BR. Bảng trạng thái cuối cùng sẽ được khóa trong `TRANG_THAI_NGHIEP_VU.md`; không tự viết thêm enum vì chỉ thấy trong một ví dụ.
+**Lưu ý về trạng thái:** Các quyết định **BR-49** (hiển thị RESERVED) và **BR-50** (không bỏ qua QR sai) đã được nhóm trưởng chốt trong v1.2. Những tên enum viết hoa trong tài liệu này chỉ kế thừa hoặc gợi ý từ đề cương/SS-BR. Bảng trạng thái chuẩn tại `STATE_MACHINES.md`; không tự viết thêm enum vì chỉ thấy trong một ví dụ.
 
 ### 0.1. Quy tắc nền tảng không được phá vỡ
 
@@ -130,18 +130,18 @@ Các mã UI dưới đây bám theo **đề cương StudyShare**. Nếu một m�
 | Bước | Ai – UI – Hành động | Kiểm tra bắt buộc | Dữ liệu thay đổi / kết quả | Lỗi và nhánh khác |
 |---|---|---|---|---|
 | P1.1 | A – UI-05 – Chọn **Thêm tài liệu** | Session hợp lệ | Khởi tạo bản nháp chưa công khai | Offline: lưu bản nháp local **[ĐỀ XUẤT]** |
-| P1.2 | A – UI-05 – Nhập tên, môn/loại, tình trạng; chụp ảnh | Ảnh và trường bắt buộc trước khi công bố **[BR-08 ĐỀ XUẤT]** | Lưu ảnh tạm, form metadata | Thiếu ảnh/trường: thông báo field error |
+| P1.2 | A – UI-05 – Nhập tên, môn/loại, tình trạng; chụp ảnh | Ảnh và trường bắt buộc trước khi công bố **[BR-08; xem SS-BR hiện hành]** | Lưu ảnh tạm, form metadata | Thiếu ảnh/trường: thông báo field error |
 | P1.3 | A – UI-05 – Chọn đúng **một** hình thức `BORROW`/`DONATE`/`SELL` | Với SELL có giá > 0 VND **[ĐỀ XUẤT]** | Xác lập `Listing.offer_type`; nếu SELL giữ `asking_price_vnd` | Không cho chọn đồng thời nhiều hình thức |
 | P1.4 | A – UI-05 – Bấm **Lưu bản nháp** hoặc **Đăng công khai** | Kiểm tra chủ sở hữu, giới hạn Listing hiện hành | Tạo/cập nhật Material; tạo Listing ở DRAFT/PUBLISHED | Server từ chối nếu không có quyền / có Listing xung đột |
 | P1.5 | Server – định danh bản vật lý | Mỗi bản vật lý ID riêng | UUID Material và QR token; QR nội bộ có thể tạo rồi hiển thị trên UI-06 | ISBN giống nhau **không** gây trùng ID |
 | P1.6 | A – UI-06 – Xem và quản lý tài liệu | Chỉ tài liệu A có quyền | Hiển thị Listing, mã QR, tình trạng khả dụng từ dữ liệu server | Khi RESERVED/ON_LOAN không cho đổi giá/hình thức trái quy tắc |
-| P1.7 | B – UI-03 – Tìm thấy tài liệu | Listing PUBLISHED và Material chưa bị khóa để nhận yêu cầu | Kết quả tìm kiếm và chi tiết cập nhật | Nếu hết khả dụng: hiển thị nhưng ẩn/khóa nút yêu cầu theo chính sách **[ĐỀ XUẤT]** |
+| P1.7 | B – UI-03 – Tìm thấy tài liệu | Listing `PUBLISHED`, kể cả khi Material `RESERVED` | Nếu `RESERVED`, hiển thị nhãn **Đã được đặt**, nút **Gửi yêu cầu** bị khóa **[BR-49 ĐÃ CHỐT]** | Listing `ARCHIVED` không nằm trong khám phá thông thường; server từ chối yêu cầu khi Material không khả dụng |
 
 ### 4.2. Quy tắc khi sửa, ẩn và đăng lại
 
 - Chỉ A (owner hiện hành) có quyền sửa/ẩn; server xác thực quyền **BR-06**.
 - Khi Listing đang có Transaction hoạt động, **không đổi** giá, offer type, các điều kiện đã chốt; Transaction lưu ảnh chụp thỏa thuận tại lúc duyệt **[ĐỀ XUẤT]**.
-- Sau mượn/trả, **không tự tạo Listing mới** **[BR-07 ĐỀ XUẤT; OPEN-01]**; chủ sách có quyền đăng lại.
+- Sau mượn/trả, **không tự tạo Listing mới** **[BR-07; xem SS-BR hiện hành]**; chủ sách có quyền đăng lại.
 - Khi chuyển chủ sau DONATE/SELL, Listing của A kết thúc; cùng Material ID có thể có Listing mới do B tạo sau này **BR-03, BR-10**.
 - Mọi thay đổi quyền sở hữu là hệ quả nghiệp vụ server, **không** phải nút tự sửa `owner_id`.
 
@@ -157,10 +157,10 @@ Các mã UI dưới đây bám theo **đề cương StudyShare**. Nếu một m�
 
 | Bước | Ai – UI – Hành động | Điều kiện/kiểm tra | Dữ liệu / trạng thái | Trường hợp lỗi |
 |---|---|---|---|---|
-| P2.1 | B – UI-03 – Tìm/lọc môn học, mượn/tặng/bán | Chỉ Listing công khai phù hợp | Kết quả danh sách | Empty/loading/error, thử lại |
-| P2.2 | B – UI-04 – Xem thông tin thật của bản sách | Có Listing hợp lệ | Xem ảnh, chủ sách, offer, giá/nội dung mượn | Đã RESERVED: không cho gửi yêu cầu mới **[BR-15 ĐỀ XUẤT]** |
+| P2.1 | B – UI-03 – Tìm/lọc môn học, mượn/tặng/bán | Listing `PUBLISHED`; `ARCHIVED` không hiển thị trong khám phá thông thường | Kết quả danh sách, bao gồm mục `RESERVED` có nhãn **Đã được đặt** **[BR-49 ĐÃ CHỐT]** | Empty/loading/error, thử lại |
+| P2.2 | B – UI-04 – Xem thông tin thật của bản sách | Có Listing `PUBLISHED` | Xem ảnh, chủ sách, offer; nếu `RESERVED` hiện nhãn **Đã được đặt** | `RESERVED`: khóa nút Gửi yêu cầu **[BR-49 ĐÃ CHỐT]** |
 | P2.3 | B – UI-07 – Điền yêu cầu | BORROW: đề xuất số ngày; SELL: giá hiển thị; DONATE: không có tiền | Form yêu cầu, ghi chú, khu vực nhận nếu chọn chia sẻ **[OPEN-05]** | Thiếu dữ liệu: validation |
-| P2.4 | B – UI-07 – **Gửi yêu cầu** | Session, không tự yêu cầu sách của mình; không gửi trùng PENDING **[BR-15 ĐỀ XUẤT]** | `ExchangeRequest(PENDING)` và `created_at` **do server tạo** | Listing thay đổi/hết khả dụng: báo lý do, không tạo yêu cầu |
+| P2.4 | B – UI-07 – **Gửi yêu cầu** | Session; Listing PUBLISHED và Material còn khả dụng **[BR-49 ĐÃ CHỐT]**; không tự yêu cầu sách mình/không gửi trùng **[BR-15; xem SS-BR hiện hành]** | `ExchangeRequest(PENDING)` và `created_at` **do server tạo** | Nếu Material chuyển RESERVED giữa lúc xem và gửi, server từ chối; không tạo yêu cầu |
 | P2.5 | A – UI-08 – Mở danh sách yêu cầu đến | Là owner hiện hành, request PENDING | Thời điểm gửi, người yêu cầu, loại giao dịch; **sắp cũ nhất trước [ĐỀ XUẤT]** | Không dùng timestamp điện thoại để xếp hàng |
 
 **Không áp dụng FIFO bắt buộc:** A được chọn một người bất kỳ trong số yêu cầu hợp lệ; `created_at` chỉ hỗ trợ cân nhắc công bằng, không tự quyết người trúng.
@@ -193,9 +193,9 @@ Các mã UI dưới đây bám theo **đề cương StudyShare**. Nếu một m�
 
 | Bước | Ai – UI – Hành động | Điều kiện/kiểm tra | Dữ liệu / trạng thái | Lỗi và phương án |
 |---|---|---|---|---|
-| P3.1 | Bên gửi – UI-10 – Chọn **Giao trực tiếp** | Transaction đang chờ bàn giao/chờ trả | Xác định `from_user_id`, `to_user_id`, điểm hẹn | Người gửi không đúng holder ghi nhận: từ chối |
+| P3.1 | Bên gửi – UI-10 – Chọn **Giao trực tiếp** | Transaction đang chờ bàn giao/chờ trả; nhập một điểm gặp đã thống nhất, mô tả 1–500 ký tự | Xác định `from_user_id`, `to_user_id`; lưu điểm/ghi chú cùng Handover nguyên tử | Người gửi không đúng holder ghi nhận hoặc điểm hẹn không hợp lệ: từ chối |
 | P3.2 | Server – tạo Handover | Bên gửi và nhận khác nhau, thuộc Transaction, có quyền | `Handover(PENDING)` với ID ổn định | Không tạo nhiều Handover active trùng chặng **[ĐỀ XUẤT]** |
-| P3.3 | Bên gửi – UI-13 – Đối chiếu tài liệu | **Ưu tiên** QR Material → QR lượt giao → đối chiếu thủ công có lý do | Ghi cách đối chiếu `verification_method`; kết quả đối chiếu | QR sai: báo lỗi, không gọi là đã xác thực; thủ công phải ghi lý do |
+| P3.3 | Bên gửi – UI-13 – Đối chiếu tài liệu | Ưu tiên QR Material; **thiếu QR/camera không đọc được** thì dùng QR lượt giao hoặc thủ công có lý do **[BR-32]** | Ghi `verification_method` và kết quả đối chiếu hợp lệ | **QR đã đọc nhưng không khớp:** chặn bàn giao, không được chuyển thủ công để bỏ qua; đối chiếu lại **[BR-50]** |
 | P3.4 | Bên gửi – UI-13 – **Chụp ít nhất 1 ảnh** | Camera cấp quyền; hình là ảnh cho Handover này | Ảnh cục bộ gắn `handover_id` | Từ chối quyền camera/chưa có ảnh: không gửi xác nhận |
 | P3.5 | Bên gửi – **Gửi minh chứng** | Ảnh tải lên Storage private và được server ghi nhận; quyền đúng | Handover → `AWAITING_RECEIVER_CONFIRMATION`; tạo Evidence | Offline/upload lỗi: giữ bản nháp, không coi server đã nhận |
 | P3.6 | Bên nhận – UI-14 – Xem ảnh, tài liệu, người giao | Đúng tài khoản `to_user_id` | Hiển thị thông tin bản giao và ảnh private được cấp quyền | Chưa có evidence server: không bật Xác nhận |
@@ -220,8 +220,8 @@ Các mã UI dưới đây bám theo **đề cương StudyShare**. Nếu một m�
 
 | Bước | Ai – UI – Hành động | Điều kiện/kiểm tra | Dữ liệu / trạng thái | Lỗi |
 |---|---|---|---|---|
-| P4.1 | Người đang giữ sách – UI-10 – Chọn **Giao hộ** | Có quyền tạo nhiệm vụ ở chặng hiện tại | `DeliveryTask(OPEN)` với người gửi và người nhận cuối, điểm lấy/giao | Thiếu điểm hẹn mô tả: yêu cầu bổ sung **[BR-42 ĐỀ XUẤT]** |
-| P4.2 | C – UI-11 – Xem nhiệm vụ có thể nhận | Đăng nhập; C khác hai bên nhiệm vụ **[BR-41 ĐỀ XUẤT]** | Danh sách nhiệm vụ OPEN phù hợp quyền xem | Không công khai địa chỉ riêng tư đầy đủ cho người chưa được chọn |
+| P4.1 | Người đang giữ sách – UI-10 – Chọn **Giao hộ** | Có quyền tạo nhiệm vụ ở chặng hiện tại | `DeliveryTask(OPEN)` với người gửi và người nhận cuối, điểm lấy/giao | Thiếu điểm hẹn mô tả: yêu cầu bổ sung **[BR-42; xem SS-BR hiện hành]** |
+| P4.2 | C – UI-11 – Xem nhiệm vụ có thể nhận | Đăng nhập; C khác hai bên nhiệm vụ **[BR-41; xem SS-BR hiện hành]** | Danh sách nhiệm vụ OPEN phù hợp quyền xem | Không công khai địa chỉ riêng tư đầy đủ cho người chưa được chọn |
 | P4.3 | C – UI-12 – **Đăng ký giao hộ** | Chưa được phân công người khác; C không gửi trùng đơn ứng tuyển **[ĐỀ XUẤT]** | DeliveryApplication PENDING | Nhiệm vụ đã khóa: báo hết chỗ |
 | P4.4 | Người tạo nhiệm vụ – UI-12 – Xem ứng viên và **duyệt C** | Tài khoản tạo nhiệm vụ; chưa có courier được duyệt | Một C ASSIGNED; ứng viên còn lại từ chối/đóng **[ĐỀ XUẤT]** | Duyệt đồng thời: chỉ một người được nhận |
 | P4.5 | C – UI-12 – Xem điểm lấy và chỉ đường | C đã được duyệt | Thấy điểm hẹn phù hợp; có thể mở Maps | GPS từ chối: dùng mô tả địa điểm; không khóa nhiệm vụ |
@@ -238,7 +238,7 @@ Các mã UI dưới đây bám theo **đề cương StudyShare**. Nếu một m�
 
 ### 7.3. Người giao hộ gặp sự cố
 
-- **C rút trước khi H1 được xác nhận:** người tạo nhiệm vụ có thể hủy phân công, chọn C khác **[ĐỀ XUẤT]**.
+- **C rút trước khi H1 được xác nhận:** đơn PENDING có thể WITHDRAWN; nếu đã ASSIGNED mà chưa pickup thì hủy Task có lý do, tạo Task mới khi cần; không sửa lịch sử để chọn lại trên Task cũ (SS-BR §14/MVP-D04).
 - **C đã được xác nhận cầm sách nhưng giao thất bại:** holder **vẫn là C**; mở Issue; chọn giao lại hoặc **tạo Handover mới** để trả về người gửi, không xóa H1.
 - **B không phản hồi xác nhận H2:** H2 vẫn chờ; C có thể gửi nhắc hoặc báo Issue; không tự `CONFIRMED` theo thời gian.
 - **B báo tài liệu hư/hỏng:** H2 → DISPUTED; giữ người giữ đã xác nhận gần nhất, đưa P9 đối soát.
@@ -257,13 +257,13 @@ Người tạo nhiệm vụ ở lượt trả có thể là **B đang giữ sác
 
 | Bước | Ai – UI – Hành động | Điều kiện | Dữ liệu/kết quả | Ngoại lệ |
 |---|---|---|---|---|
-| P5.1 | B – UI-07 – Đề xuất số ngày mượn | Số ngày > 0, trong giới hạn sẽ chốt **[OPEN-02]** | `requested_borrow_days` trong request **[BR-20 ĐỀ XUẤT]** | Không nhập hợp lệ: báo lỗi |
+| P5.1 | B – UI-07 – Đề xuất số ngày mượn | Số ngày nguyên từ 1–30 theo BorrowPolicy/SS-BR §5 | `requested_borrow_days` trong request **[BR-20; xem SS-BR hiện hành]** | Không nhập hợp lệ: báo lỗi |
 | P5.2 | A – UI-08 – Duyệt | A đồng ý số ngày B đề xuất; chưa thương lượng trong MVP **[ĐỀ XUẤT]** | Sao chép `agreed_borrow_days` vào thỏa thuận giao dịch | A không đồng ý: REJECTED; B có thể gửi yêu cầu mới nếu còn Listing |
 | P5.3 | A/B/C – UI-10 đến UI-14 – Bàn giao | Giao trực tiếp P3 hoặc giao hộ P4, có ảnh từng Handover | Khi **B xác nhận Handover cuối và server ACK**, holder = B | B chưa xác nhận: chưa bắt đầu kỳ mượn |
 | P5.4 | Server – bắt đầu kỳ mượn | P5.3 thành công; lần đầu B nhận sách của giao dịch | `BorrowingRecord.started_at` lấy timestamp server; Transaction → BORROWING | Không cho client tự đặt thời gian nhận |
-| P5.5 | Server – tính hạn | Có số ngày đã chốt | `due_date` từ **ngày nhận theo Asia/Ho_Chi_Minh + số ngày** **[BR-21 ĐỀ XUẤT]** | Không đủ dữ liệu: chặn chuyển sang BORROWING và ghi lỗi nhất quán |
+| P5.5 | Server – tính hạn | Có số ngày đã chốt | `due_date` từ **ngày nhận theo Asia/Ho_Chi_Minh + số ngày** **[BR-21; xem SS-BR hiện hành]** | Không đủ dữ liệu: chặn chuyển sang BORROWING và ghi lỗi nhất quán |
 
-**Ví dụ đề xuất:** Nếu B nhận hợp lệ ngày 21/11/2026, số ngày 7 thì hạn cuối **28/11/2026** theo ngày lịch Việt Nam; quá hạn sau hết ngày đó. Quy tắc giờ/ngày chính thức vẫn cần khóa ở OPEN-07.
+**Ví dụ theo ngày lịch Việt Nam:** Nếu B nhận hợp lệ ngày 21/11/2026, số ngày 7 thì hạn cuối **28/11/2026** theo ngày lịch Việt Nam; quá hạn sau hết ngày đó. Quy tắc ngày chính thức theo SS-BR §5 và STATE_MACHINES §4.
 
 ### 8.2. Theo dõi và trả sách
 
@@ -274,7 +274,7 @@ Người tạo nhiệm vụ ở lượt trả có thể là **B đang giữ sác
 | P5.8 | B – UI-10 – Chọn trực tiếp/giao hộ | Đang có nghĩa vụ hoàn trả; B/courier giữ hợp lệ | Tạo Handover B→A hoặc DeliveryTask trả | Chọn giao hộ phải qua P4 từ đầu |
 | P5.9 | Các bên – UI-13/UI-14 – Bàn giao trả | **Mỗi chặng** đủ ảnh + bên nhận xác nhận | Handover được xác nhận; holder chuyển dần theo từng chặng | Chỉ bấm “Tôi đã trả” không làm giao dịch hoàn tất |
 | P5.10 | **A xác nhận nhận lại** | A là chủ sở hữu; Handover cuối → A CONFIRMED | **Nguyên tử ở server:** BorrowingRecord kết thúc, Transaction → COMPLETED, giải phóng Material | A báo hư/hỏng: Handover DISPUTED, Issue, không hoàn tất |
-| P5.11 | A – UI-06 – Quản lý sau trả | P5.10 ACK | Material lại khả dụng; Listing cũ **không tự công khai** **[BR-07 ĐỀ XUẤT]** | Muốn cho mượn lần sau: tạo/công bố Listing mới nếu nhóm chốt |
+| P5.11 | A – UI-06 – Quản lý sau trả | P5.10 ACK | Material lại khả dụng; Listing cũ **không tự công khai** **[BR-07; xem SS-BR hiện hành]** | Muốn cho mượn lần sau: tạo/công bố Listing mới theo SS-BR §3.1.2 |
 
 **Quyền sở hữu:** Trong tất cả P5, `Material.owner_id = A` không thay đổi; `holder_id` chuyển qua C/B/D theo các Handover CONFIRMED.
 
@@ -290,7 +290,7 @@ Người tạo nhiệm vụ ở lượt trả có thể là **B đang giữ sác
 | P6.2 | A – UI-08 – Duyệt B | P2 xử lý nguyên tử | Request ACCEPTED; Transaction TRANSFER/DONATE, giữ chỗ | Request khác REJECTED |
 | P6.3 | A/B/C – UI-10 đến UI-14 – Giao trực tiếp hoặc hộ | P3/P4, mỗi Handover có ảnh và xác nhận | Holder cuối = B sau ACK | B chưa xác nhận: chưa chuyển chủ |
 | P6.4 | Server – kết thúc tặng | Handover cuối đến B CONFIRMED | **Nguyên tử:** Transaction COMPLETED, owner = B, holder = B, Listing cũ ARCHIVED, ghi event | Không có bước thanh toán |
-| P6.5 | B – UI-06 – Quản lý tài liệu mới | Server đã cập nhật owner | B có quyền xem/sở hữu Material; có thể tạo Listing mới **[BR-10 ĐỀ XUẤT]** | Không tự dùng Listing của A để đăng tiếp |
+| P6.5 | B – UI-06 – Quản lý tài liệu mới | Server đã cập nhật owner | B có quyền xem/sở hữu Material; có thể tạo Listing mới **[BR-10; xem SS-BR hiện hành]** | Không tự dùng Listing của A để đăng tiếp |
 
 ---
 
@@ -302,8 +302,8 @@ Người tạo nhiệm vụ ở lượt trả có thể là **B đang giữ sác
 
 | Bước | Ai – UI – Hành động | Điều kiện | Dữ liệu/kết quả | Ngoại lệ |
 |---|---|---|---|---|
-| P7.1 | B – UI-04/UI-07 – Bấm **Mua tài liệu** | Listing SELL còn hiệu lực | Request PENDING, **chưa được yêu cầu chuyển tiền** | Không hiển thị QR chuyển khoản trước duyệt **[BR-27 ĐỀ XUẤT]** |
-| P7.2 | A – UI-08 – Chấp thuận | P2 nguyên tử | Transaction SELL với giá niêm yết được **snapshot lúc duyệt** **[BR-28 ĐỀ XUẤT]** | A từ chối: không phát sinh giao dịch/QR thanh toán |
+| P7.1 | B – UI-04/UI-07 – Bấm **Mua tài liệu** | Listing SELL còn hiệu lực | Request PENDING, **chưa được yêu cầu chuyển tiền** | Không hiển thị QR chuyển khoản trước duyệt **[BR-27; xem SS-BR hiện hành]** |
+| P7.2 | A – UI-08 – Chấp thuận | P2 nguyên tử | Transaction SELL với giá niêm yết được **snapshot lúc duyệt** **[BR-28; xem SS-BR hiện hành]** | A từ chối: không phát sinh giao dịch/QR thanh toán |
 | P7.3 | B – UI-09 – Xem QR chuyển khoản A | Transaction đã duyệt; thông tin nhận tiền do A khai báo | Hiển thị ngân hàng, người nhận, số tiền, nội dung/mã tham chiếu | Không yêu cầu/không lưu mật khẩu, OTP ngân hàng |
 | P7.4 | B – app ngân hàng **ngoài StudyShare** – Chuyển khoản | B tự quyết định thao tác chuyển | StudyShare **không biết tự động** tiền thành công hay không | App ngân hàng lỗi: trong StudyShare vẫn chưa xác nhận |
 | P7.5 | B – UI-09 – Bấm **Tôi đã chuyển khoản** (nếu có) | Transaction SELL chưa hoàn tất | Chỉ gửi **thông báo** cho A, không đánh dấu tiền đã đến **[ĐỀ XUẤT]** | Không được tự hoàn tất giao dịch |
@@ -320,7 +320,7 @@ Người tạo nhiệm vụ ở lượt trả có thể là **B đang giữ sác
 | **Rồi** | Chưa | **B** | **A** | Chờ xác nhận tiền |
 | **Rồi** | **Rồi** | **B** | **B** | **COMPLETED** |
 
-**Quy tắc nguyên tử:** Sự kiện cuối cùng trong hai điều kiện (P7.6 hoặc Handover cuối CONFIRMED) kích hoạt server kiểm tra và **chuyển owner đúng một lần**, đồng thời ARCHIVE Listing cũ và ghi event. **Không quan trọng xác nhận tiền trước hay giao sách trước**; luồng ưu tiên là nhận tiền trước giao sách **[BR-29 ĐỀ XUẤT]**.
+**Quy tắc nguyên tử:** Sự kiện cuối cùng trong hai điều kiện (P7.6 hoặc Handover cuối CONFIRMED) kích hoạt server kiểm tra và **chuyển owner đúng một lần**, đồng thời ARCHIVE Listing cũ và ghi event. **A phải xác nhận tiền trước mọi Handover SELL**; ACK cuối của B sau đó mới đủ điều kiện chuyển chủ và hoàn tất theo SS-BR §7.
 
 **Chưa triển khai:** thanh toán trong app, thanh toán QR tự xác minh, đối soát API ngân hàng, ví nội bộ, hoàn tiền tự động, COD đa phương thức nếu chưa được nhóm chốt.
 
@@ -328,18 +328,18 @@ Người tạo nhiệm vụ ở lượt trả có thể là **B đang giữ sác
 
 ## 11. P8 – Điểm hẹn, GPS và chỉ đường (Đăng)
 
-**Mục tiêu:** Hỗ trợ di chuyển **từ điểm lấy đến điểm giao**, không thay thế xác nhận bàn giao. **BR-40 [ĐÃ CHỐT]; BR-42–BR-43 [ĐỀ XUẤT]**.
+**Mục tiêu:** Hiển thị nơi gặp/giao/nhận và hỗ trợ chỉ đường, không thay thế xác nhận bàn giao. **BR-40 [ĐÃ CHỐT]; BR-42–BR-43 theo quy ước MVP trong SS-BR**.
 
 | Bước | Ai – UI – Hành động | Điều kiện/kiểm tra | Dữ liệu/kết quả | Khi từ chối GPS / lỗi |
 |---|---|---|---|---|
-| P8.1 | Người gửi/nhận – UI-10 – Thống nhất điểm hẹn | Mô tả điểm lấy và điểm giao **[ĐỀ XUẤT]** | `pickup_point`, `dropoff_point`: tên/mô tả, tọa độ nếu có | Người dùng nhập mô tả thủ công |
+| P8.1 | Người gửi/nhận – UI-10 – Thống nhất điểm hẹn | Một điểm chung khi trực tiếp, hai điểm khi giao hộ; mô tả 1–500 ký tự, ghi chú tối đa 500 | Điểm hẹn riêng cho từng lượt giao/trả; GPS tùy chọn, không dùng khu vực Listing thay địa chỉ cụ thể | Từ chối đầu vào rỗng/quá dài/sai tọa độ ở cả UI và RPC |
 | P8.2 | Người dùng – UI-10 – Dùng **Vị trí của tôi** | Hỏi quyền vị trí Android tại thời điểm cần | Lấy vị trí tham khảo; người dùng xác nhận đây là điểm hẹn | Từ chối/cấp gần đúng: không chặn quy trình |
-| P8.3 | C – UI-12 – Xem nhiệm vụ đã được duyệt | C có quyền xem; nhiệm vụ hợp lệ | Hiển thị điểm lấy, điểm giao, ghi chú | Chưa được duyệt: không hiện địa chỉ chi tiết **[ĐỀ XUẤT]** |
+| P8.3 | Các bên – UI-09/12/13/14 – Xem điểm hẹn | A/B có quyền, C được chọn trên Task tương ứng | Đọc cùng địa điểm/ghi chú từ server; chỉ người giao sửa lượt trực tiếp PENDING | Chưa được duyệt: C không thấy địa chỉ/tọa độ/ghi chú; lượt cũ thiếu điểm ghi rõ chưa thiết lập |
 | P8.4 | C – UI-12 – Chọn **Chỉ đường đến điểm lấy** | Có vị trí/địa chỉ đủ dùng | Mở ứng dụng bản đồ/URL chỉ đường | Không mở được Maps: hiển thị địa chỉ để sao chép |
 | P8.5 | C – UI-12 – Sau H1 CONFIRMED, chọn **Chỉ đường đến điểm giao** | C đang giữ sách | Mở hướng dẫn tuyến tiếp theo | Không tự suy ra “đã lấy” chỉ vì GPS ở gần điểm lấy |
 | P8.6 | Các bên – UI-13/UI-14 – Xác nhận giao | Áp dụng P3/P4 | Ảnh và xác nhận quyết định việc bàn giao | Tọa độ/chỉ đường không đủ chứng minh bàn giao |
 
-**Không có trong v1.1 nếu chưa chốt thêm:** theo dõi vị trí C theo thời gian thực, background location, thuật toán tối ưu tuyến, phí giao theo km.
+**Ngoài phạm vi MVP:** theo dõi vị trí C theo thời gian thực, background location, thuật toán tối ưu tuyến, phí giao theo km.
 
 ---
 
@@ -351,9 +351,9 @@ Người tạo nhiệm vụ ở lượt trả có thể là **B đang giữ sác
 |---|---|---|---|---|---|
 | E-01 | A vừa duyệt B thì C/D cũng yêu cầu sách | UI-08 | Chặn duyệt trùng; request còn lại REJECTED do hết khả dụng | Thông báo kết quả | Khanh |
 | E-02 | B muốn hủy request PENDING | UI-08 | Cho hủy khi còn PENDING **[ĐỀ XUẤT]** | Không tạo Transaction | Khanh |
-| E-03 | Hủy sau duyệt nhưng chưa bàn giao/tiền | UI-09 | Kiểm tra điều kiện server; rollback nghiệp vụ hủy theo chính sách **[BR-45 ĐỀ XUẤT]** | Giải phóng Material khi an toàn, ghi event | Sơn |
+| E-03 | Hủy sau duyệt nhưng chưa bàn giao/tiền | UI-09 | Kiểm tra điều kiện server; rollback nghiệp vụ hủy theo chính sách **[BR-45; xem SS-BR hiện hành]** | Giải phóng Material khi an toàn, ghi event | Sơn |
 | E-04 | Hủy sau khi Handover đã gửi hoặc đã xác nhận | UI-09 | Không cho hủy một nút; có thể đã chuyển sách thật | Tạo Issue / trả sách / đối soát | Sơn + Đăng |
-| E-05 | QR tài liệu không khớp | UI-13 | Thông báo sai mã; **không coi QR đó là đối chiếu hợp lệ** | Quét lại hoặc chọn thủ công có lý do | Đăng |
+| E-05 | QR đã đọc nhưng không khớp Material/Handover | UI-13 | Thông báo sai mã; **chặn xác nhận lượt giao** **[BR-50]** | Kiểm tra lại sách và quét/đối chiếu đúng mã; **không được dùng thủ công để bỏ qua mã sai** | Đăng |
 | E-06 | Không có ảnh / ảnh upload lỗi | UI-13 | Không cho server chuyển sang chờ người nhận | Lưu nháp và thử gửi lại | Đăng |
 | E-07 | Người nhận không phản hồi | UI-14 / UI-09 | Giữ Handover đang chờ, **không tự xác nhận** | Nhắc, tạo Issue khi cần | Sơn + Đăng |
 | E-08 | Người nhận báo sai/hỏng/chưa nhận | UI-14 | Handover DISPUTED, không đổi holder, tạo Issue | Xác minh, tạo lượt giao thay thế/hoàn trả | Sơn + Đăng |
@@ -370,7 +370,7 @@ Người tạo nhiệm vụ ở lượt trả có thể là **B đang giữ sác
 2. Server ghi `Issue` với Transaction/Handover, người báo, thời điểm, mô tả và bằng chứng liên quan (chỉ các bên có quyền xem).
 3. UI-09/UI-16 hiển thị **cần xử lý**; **không** tự sửa `holder_id`/`owner_id` để cho giao dịch có vẻ hoàn tất.
 4. **[ĐỀ XUẤT]** Các bên chọn hướng: thử giao lại, trả về người gửi qua Handover mới, hoặc để trạng thái chờ đối soát; mọi kết quả phải có event.
-5. **[CẦN CHỐT: WF-OPEN-06]** Ai được kết luận tranh chấp kéo dài và đóng Issue khi hai bên không đồng ý? MVP chưa xây giao diện Admin đầy đủ.
+5. Theo SS-BR §9, §14: không có admin ép đóng Issue hoặc sửa owner/holder; phương án phải đủ đồng thuận của các bên chịu tác động, đúng revision.
 
 **Chỉ được đóng giao dịch do điều kiện nghiệp vụ thỏa mãn**, không được đóng bằng cách sửa thủ công trường status trong database từ UI.
 
@@ -491,9 +491,9 @@ Mã quy tắc: BR-xx, pipeline Px.y:
 
 ---
 
-## 17. Mã lỗi nghiệp vụ đề xuất để toàn nhóm nói cùng ngôn ngữ
+## 17. Mã lỗi nghiệp vụ dùng trong quy trình
 
-**Các mã dưới đây là [ĐỀ XUẤT], chưa khóa trong Dart/RPC:**
+Bảng mô tả tình huống và cách xử lý. Mã wire/mapping thực tế theo CONTRACTS §6, §15.2 và `src/lib/core/errors/app_error.dart`; không tự thêm mã chỉ từ ví dụ trong pipeline.
 
 | Mã lỗi | Khi phát sinh | UI cần làm |
 |---|---|---|
@@ -503,7 +503,7 @@ Mã quy tắc: BR-xx, pipeline Px.y:
 | `DUPLICATE_ACTIVE_TRANSACTION` | Thao tác duyệt trùng | Làm mới request/transaction, không tạo bản sao |
 | `REQUEST_NOT_PENDING` | Duyệt/hủy request đã xử lý | Làm mới yêu cầu |
 | `INVALID_HANDOVER_PARTICIPANT` | Người giao/nhận không khớp | Không cho xác nhận |
-| `QR_MISMATCH` | Mã quét sai tài liệu/lượt | Quét lại hoặc quy trình thủ công có lý do |
+| `QR_MISMATCH` | Đọc được mã nhưng không đúng Material/Handover | Dừng đối chiếu, báo sai tài liệu; **không cho fallback thủ công để bỏ qua** **[BR-50]** |
 | `EVIDENCE_REQUIRED` | Chưa có ảnh server | Yêu cầu chụp/upload lại |
 | `EVIDENCE_UPLOAD_FAILED` | Lỗi upload | Giữ nháp, cho thử lại |
 | `RECEIVER_CONFIRMATION_REQUIRED` | Chưa có bên nhận xác nhận | Hiển thị đang chờ |
@@ -516,26 +516,24 @@ Các lỗi từ Supabase phải được **mapping có kiểm soát** sang mã l
 
 ---
 
-## 18. Vấn đề còn mở trước khi khóa state machine và contracts
+## 18. Đối chiếu các điểm từng để mở
 
-> **Bắt buộc phân biệt các mục dưới đây với quy tắc đã chốt.** Không để AI tự đặt giá trị enum, giới hạn hoặc cơ chế xác nhận rồi coi như quyết định của nhóm.
+Các câu hỏi thiết kế ban đầu đã được cụ thể hóa trong nguồn chung dưới đây.
+Đây là bảng tra, không là danh sách nghiệp vụ mới hoặc xác nhận camera đã triển khai.
 
-| ID | Vấn đề | Phương án mặc định đề xuất | Tác động nếu đổi | Người phối hợp |
-|---|---|---|---|---|
-| `WF-OPEN-01` | Có tự mở Listing cũ sau trả sách? | **Không**; chủ sách tạo Listing mới (BR-07, OPEN-01) | Material/Listing state, UI-06 | Trường + Khanh |
-| `WF-OPEN-02` | Giới hạn số ngày mượn, cách chốt số ngày? | B nhập số ngày, A duyệt/từ chối; giới hạn cần thống nhất (BR-20, OPEN-02) | Request/BorrowingRecord, validation | Khanh |
-| `WF-OPEN-03` | Múi giờ/hết hạn trả chi tiết? | Ngày lịch `Asia/Ho_Chi_Minh`, sau hết ngày mới OVERDUE (BR-21, OPEN-07) | Due date và tests | Khanh + Sơn |
-| `WF-OPEN-04` | Bằng chứng có cần người **giao** bắt buộc chụp? | Có, người giao chụp/submit; bên nhận confirm (BR-31 một phần ĐỀ XUẤT) | UI-13/UI-14, RLS | Đăng |
-| `WF-OPEN-05` | Duyệt ứng viên giao hộ nếu nhiều người cùng bấm? | Duyệt duy nhất một, các ứng viên còn lại bị từ chối (BR-41 ĐỀ XUẤT) | DeliveryApplication schema/RPC | Đăng + Sơn |
-| `WF-OPEN-06` | Ai được kết luận tranh chấp kéo dài? | Chỉ theo dõi/escalate, không tự sửa owner/holder; chưa làm Admin UI (BR-47, OPEN-08) | Issue resolution, auth | Sơn + Trường |
-| `WF-OPEN-07` | Khu vực nhận sách của người yêu cầu có xuất hiện? | Người dùng tự khai báo khu vực, không tự thu GPS để xếp hạng (OPEN-05) | UI-07/UI-08, privacy | Khanh + Đăng |
-| `WF-OPEN-08` | Hủy sau khi duyệt: actor nào có quyền và có cần đối tác đồng ý? | Chỉ cho hủy đơn giản khi chưa có ảnh gửi/bàn giao/tiền; người hủy được xác thực (BR-45, OPEN-04) | Cancel RPC, UI-09 | Sơn + Khanh |
-| `WF-OPEN-09` | Sau SELL khi tiền nhận sai/nhầm? | Mở Issue, hoàn tiền ngoài app; không tự hoàn tiền (BR-29, OPEN-08) | Payment, issue | Sơn |
-| `WF-OPEN-10` | Cách lưu và cung cấp QR lượt giao (một lần/thời hạn)? | Tạo mã định danh Handover; cơ chế token bảo mật sẽ chốt trong Contracts, không dùng UUID trần làm bảo đảm nhận hàng | QR security, UX | Đăng + Trường |
-| `WF-OPEN-11` | Cách chọn điểm trên bản đồ v1.1? | Mô tả điểm hẹn bắt buộc; GPS tùy chọn; mở Maps chỉ đường (BR-42, OPEN-10) | Permission, UI, DB | Đăng |
-| `WF-OPEN-12` | Giá trị trạng thái chính thức (Listing/Transaction/DeliveryTask/Handover) | Khóa trong `TRANG_THAI_NGHIEP_VU.md`; chưa cấp quyền mọi UI tự chỉnh status | State machine, database | Sơn + cả nhóm |
+| Nội dung | Nguồn hiện hành |
+|---|---|
+| Tái đăng sau trả; Listing trùng | SS-BR §3.1.2; CONTRACTS §15 |
+| Mượn 1–30 ngày; lịch Việt Nam, hạn từ B ACK | SS-BR §5; STATE_MACHINES §4 |
+| Ảnh của giver; ACK của receiver; QR/fallback | SS-BR §4, §14; CONTRACTS §9, §16 |
+| Một courier được chọn; phục hồi khi thất bại | SS-BR §8; STATE_MACHINES §7 |
+| Hủy, tiền/hoàn tiền SELL; đồng thuận Issue | SS-BR §7, §9–10; CONTRACTS §5.1 |
+| Điểm hẹn nhập tay/GPS tùy chọn và quyền đọc | SS-BR §14; CONTRACTS §19 |
+| Enum/RPC và dữ liệu thực tế | STATE_MACHINES; CONTRACTS; migrations và Dart contracts |
+| Mức nghiệm thu và giới hạn còn lại | BAO_CAO_TONG_KET_DE_TAI.docx |
 
----
+SCR-19 hiện kiểm tra payload QR qua server, còn thiếu camera giải mã QR thực tế.
+Các mô tả camera trong pipeline là yêu cầu UX, không phải bằng chứng nghiệm thu.
 
 ## 19. Ma trận nghiệm thu theo pipeline
 
@@ -546,13 +544,16 @@ Các lỗi từ Supabase phải được **mapping có kiểm soát** sang mã l
 | WF-T03 | P2 | Duyệt đồng thời | Một Transaction duy nhất |
 | WF-T04 | P3 | Giao trực tiếp thiếu ảnh | Không submit/CONFIRMED |
 | WF-T05 | P3 | Người giao tự xác nhận thay B | Bị từ chối phía server |
-| WF-T06 | P3 | Sai QR, chuyển thủ công ghi lý do | Không chấp nhận mã sai; thủ công vẫn đòi ảnh và B xác nhận |
+| WF-T06 | P3 | Không có QR hoặc camera không đọc được QR | Có thể dùng QR lượt giao/thủ công có lý do; vẫn cần ảnh và B xác nhận |
+| WF-T21 | P3 | Quét được QR nhưng mã sai | Không thể gửi xác nhận bằng phương án thủ công để vượt qua QR sai; yêu cầu đối chiếu đúng |
+| WF-T22 | P1/P2 | Listing còn PUBLISHED nhưng sách RESERVED | Vẫn hiển thị **Đã được đặt**; không được gửi yêu cầu, server từ chối nếu gửi trực tiếp |
+| WF-T23 | P1/P2 | Listing ARCHIVED | Không xuất hiện trong khám phá thông thường |
 | WF-T07 | P4 | Giao hộ A→C→B | Hai Handover, hai ảnh, holder A→C→B |
 | WF-T08 | P4/P9 | C đã lấy nhưng giao thất bại | Holder vẫn C, có Issue |
 | WF-T09 | P5 | B nhận sách muộn so với ngày duyệt | `started_at` là thời điểm bàn giao B nhận thành công |
 | WF-T10 | P5 | Trả qua D | Hai Handover trả độc lập; T COMPLETED khi A xác nhận |
 | WF-T11 | P6 | Tặng miễn phí | B nhận hợp lệ → owner B, không có thanh toán |
-| WF-T12 | P7 | B nhận SELL trước khi A xác nhận tiền | Holder B, owner A, Transaction chưa completed |
+| WF-T12 | P7 | Thử tạo/bàn giao SELL trước khi A xác nhận tiền | Server chặn mọi Handover; holder/owner giữ nguyên |
 | WF-T13 | P7 | A xác nhận tiền trước khi giao | Owner vẫn A cho đến lúc B nhận |
 | WF-T14 | P7 | Đủ hai điều kiện SELL | Owner B đúng một lần |
 | WF-T15 | P8 | Từ chối quyền GPS | Dùng điểm hẹn thủ công, vẫn giao được |
@@ -564,17 +565,11 @@ Các lỗi từ Supabase phải được **mapping có kiểm soát** sang mã l
 
 ---
 
-## 20. Hướng dẫn review, commit và quản lý thay đổi
+## 20. Bảo trì và review
 
-1. Tạo **GitHub Issue** để cả nhóm cùng review tệp này; dẫn liên kết tới `QUY_TAC_NGHIEP_VU.md`.
-2. **Trường** kiểm tra P0/P1, Material/Listing và Mock nền; **Khanh** kiểm tra P2/P5; **Đăng** kiểm tra P3/P4/P8/P10; **Sơn** kiểm tra P6/P7/P9 và tác động Transaction.
-3. Với mỗi nội dung cần sửa, bình luận kèm mã `Px.y`, `BR-xx` hoặc `WF-OPEN-xx`, tình huống minh họa và đề xuất cụ thể.
-4. Chỉ sau khi chốt `WF-OPEN` quan trọng mới viết bảng state machine, signature Dart và migrations SQL, tránh tình trạng sửa bốn module vì một enum.
-5. Tài liệu được merge bằng **Pull Request nội bộ** vào nhánh `nhom12-65ktpm` trong Fork; tất cả file của nhóm nằm trong `nhom12-65ktpm/`. Không commit trực tiếp lên `main` của repository thầy.
-6. Khi thay đổi quy trình đã merge, **cập nhật cùng lúc** quy tắc tương ứng, test liên quan và hướng dẫn UI; tăng version, tránh để AI dựa trên bản cũ.
-
-**Commit message đề xuất:** `docs(nhom12-65ktpm): bo sung quy trinh hoat dong StudyShare v1.1`.
-
----
-
-> **KẾT LUẬN:** Tài liệu mô tả các pipeline và điểm phối hợp để phát triển từ Mock sang Supabase. **Không đồng nghĩa Contracts/schema đã khóa**. Mọi điều kiện gắn `[ĐỀ XUẤT]` hoặc `WF-OPEN-xx` phải được nhóm rà soát, không tự biến thành nghiệp vụ bắt buộc khi giao việc cho AI.
+Mọi thay đổi quy trình phải đối chiếu SS-BR, state machines, contracts, migration
+và test của module liên quan. Nhờ người tiêu thụ contract review, đặc biệt các
+điểm Request → Transaction → Handover → timeline/Notification.
+Thực hiện PR theo [quy trình Git nhóm](QUY_TRINH_GIT_NHOM.md); không push thẳng
+nhánh nộp hoặc tự coi file trên feature đã merge.
+Kết quả theo mốc và giới hạn nghiệm thu ở [báo cáo tổng kết](BAO_CAO_TONG_KET_DE_TAI.docx).
