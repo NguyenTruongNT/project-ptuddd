@@ -1,5 +1,8 @@
+import '../../../core/errors/app_error.dart';
+import '../../../l10n/app_localizations.dart';
 import 'handover_summary_card.dart';
 import 'handover_meeting_panel.dart';
+
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -28,15 +31,13 @@ import '../providers/handover_providers.dart';
 /// Hỗ trợ chụp ảnh bằng ImagePicker, lưu nháp cục bộ (sqflite) khi offline,
 /// upload lên bucket private `studyshare-handover-evidence` và đối chiếu QR.
 class PrepareHandoverPage extends ConsumerStatefulWidget {
-  const PrepareHandoverPage({
-    super.key,
-    required this.handoverId,
-  });
+  const PrepareHandoverPage({super.key, required this.handoverId});
 
   final String handoverId;
 
   @override
-  ConsumerState<PrepareHandoverPage> createState() => _PrepareHandoverPageState();
+  ConsumerState<PrepareHandoverPage> createState() =>
+      _PrepareHandoverPageState();
 }
 
 class _PickedEvidencePhoto {
@@ -56,7 +57,7 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
   bool _isQrVerified = false;
   bool _isSubmitting = false;
   HandoverDraftUploadState _draftState = HandoverDraftUploadState.draftLocal;
-  String? _errorMessage;
+  String Function(AppLocalizations)? _errorMessage;
 
   @override
   void initState() {
@@ -76,10 +77,7 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
         setState(() {
           for (final p in draft.localPhotoPaths) {
             _localEvidencePhotos.add(
-              _PickedEvidencePhoto(
-                path: p,
-                extension: _extensionFromName(p),
-              ),
+              _PickedEvidencePhoto(path: p, extension: _extensionFromName(p)),
             );
           }
           _draftState = draft.uploadState;
@@ -137,7 +135,9 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
       picked = _PickedEvidencePhoto(
         path: file.path,
         bytes: bytes,
-        extension: _extensionFromName(file.name.isNotEmpty ? file.name : file.path),
+        extension: _extensionFromName(
+          file.name.isNotEmpty ? file.name : file.path,
+        ),
       );
     } catch (_) {
       // Chỉ demo được tạo đường dẫn mô phỏng. Phiên thật cần báo lỗi camera,
@@ -157,18 +157,18 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
               path: fallbackFile.path,
               bytes: bytes,
               extension: _extensionFromName(
-                fallbackFile.name.isNotEmpty ? fallbackFile.name : fallbackFile.path,
+                fallbackFile.name.isNotEmpty
+                    ? fallbackFile.name
+                    : fallbackFile.path,
               ),
             );
           } catch (_) {
             if (!mounted) return;
-            setState(() => _errorMessage =
-                'Không thể mở camera hoặc ảnh. Kiểm tra quyền truy cập và thử lại.');
+            setState(() => _errorMessage = (t) => t.handoverCameraError);
             return;
           }
         } else {
-          setState(() => _errorMessage =
-              'Không thể mở camera hoặc ảnh. Kiểm tra quyền truy cập và thử lại.');
+          setState(() => _errorMessage = (t) => t.handoverCameraError);
           return;
         }
       } else {
@@ -189,7 +189,11 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Đã lưu ảnh minh chứng ${_localEvidencePhotos.length} vào bản nháp!'),
+        content: Text(
+          AppLocalizations.of(
+            context,
+          )!.handoverPhotoDraftSaved((_localEvidencePhotos.length).toString()),
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -203,7 +207,9 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
   }
 
   Future<void> _handleOpenQrScanner() async {
-    final result = await context.push<bool>(AppRoutes.scanQr(widget.handoverId));
+    final result = await context.push<bool>(
+      AppRoutes.scanQr(widget.handoverId),
+    );
     if (result == true && mounted) {
       setState(() {
         _isQrVerified = true;
@@ -214,8 +220,7 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
   Future<void> _handleSubmitEvidence(Handover handover) async {
     if (_localEvidencePhotos.isEmpty) {
       setState(() {
-        _errorMessage =
-            'Bất biến INV-04: Bắt buộc phải chụp ít nhất 1 ảnh minh chứng trước khi giao sách.';
+        _errorMessage = (t) => t.handoverEvidenceRequiredHint;
       });
       return;
     }
@@ -236,12 +241,12 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
           uploadedPaths.add(photo.path);
         } else {
           if (!storage.isCloudEnabled) {
-            throw StateError('Ảnh nháp không còn hoặc phiên đăng nhập đã thay đổi.');
+            throw StateError('Draft photo or session unavailable');
           }
           Uint8List? bytes = photo.bytes;
           if (bytes == null) {
             if (!kIsWeb && !await File(photo.path).exists()) {
-              throw StateError('Ảnh nháp không còn hoặc phiên đăng nhập đã thay đổi.');
+              throw StateError('Draft photo or session unavailable');
             }
             bytes = await XFile(photo.path).readAsBytes();
           }
@@ -259,8 +264,7 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
       setState(() {
         _isSubmitting = false;
         _draftState = HandoverDraftUploadState.failedUpload;
-        _errorMessage =
-            'Không tải được ảnh. Giữ bản nháp để thử lại hoặc chụp lại ảnh bị mất.';
+        _errorMessage = (t) => t.handoverUploadError;
       });
       return;
     }
@@ -291,18 +295,20 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
         if (!mounted) return;
         refreshHandover(ref, widget.handoverId);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã nộp minh chứng bàn giao thành công! Chờ người nhận xác nhận.'),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.handoverEvidenceSubmitted,
+            ),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 3),
           ),
         );
         context.pop();
-      case CommandError(:final safeMessage):
+      case CommandError(:final code, :final safeMessage):
         await _persistDraft(HandoverDraftUploadState.failedUpload);
         setState(() {
           _draftState = HandoverDraftUploadState.failedUpload;
-          _errorMessage = safeMessage;
+          _errorMessage = (t) => domainErrorMessage(code, safeMessage, t);
         });
     }
   }
@@ -313,20 +319,26 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
     final handoverAsync = ref.watch(handoverDetailsProvider(widget.handoverId));
 
     return FeatureScaffold(
-      title: 'Chuẩn bị bàn giao',
+      title: AppLocalizations.of(context)!.handoverPrepareTitle,
       fallbackLocation: AppRoutes.deliveries,
       body: handoverAsync.when(
         loading: () => const StudyLoading(),
         error: (err, stack) => StudyError(
-          onRetry: () => ref.invalidate(handoverDetailsProvider(widget.handoverId)),
+          onRetry: () =>
+              ref.invalidate(handoverDetailsProvider(widget.handoverId)),
         ),
         data: (handover) {
           if (handover == null) {
-            return const StudyEmpty(message: 'Không tìm thấy lượt bàn giao này.');
+            return StudyEmpty(
+              message: AppLocalizations.of(context)!.handoverNotFound,
+            );
           }
 
           final statusColor = handoverStatusColor(handover.status);
-          final statusLabel = handoverStatusLabelVi(handover.status);
+          final statusLabel = handoverStatusLabelVi(
+            handover.status,
+            l10n: AppLocalizations.of(context)!,
+          );
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -334,7 +346,12 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 HandoverMeetingPanel(handover: handover),
-                HandoverSummaryCard(handover: handover, viewer: ref.watch(demoViewerIdProvider), statusLabel: statusLabel, statusColor: statusColor),
+                HandoverSummaryCard(
+                  handover: handover,
+                  viewer: ref.watch(demoViewerIdProvider),
+                  statusLabel: statusLabel,
+                  statusColor: statusColor,
+                ),
                 const SizedBox(height: 16),
 
                 if (handover.qrMismatchBlocked) ...[
@@ -345,13 +362,14 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: Colors.red.shade300),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(Icons.block, color: Colors.red),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Mã QR từng bị quét sai (QR_MISMATCH). Vui lòng mở màn Quét mã để đối chiếu lại đúng mã QR trước khi nộp minh chứng.',
+                            AppLocalizations.of(context)!
+                                .handoverQrMismatchHint,
                             style: TextStyle(color: Colors.red, fontSize: 13),
                           ),
                         ),
@@ -359,7 +377,8 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                ] else if (handover.status == HandoverStatus.awaitingReceiverConfirmation) ...[
+                ] else if (handover.status ==
+                    HandoverStatus.awaitingReceiverConfirmation) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -367,13 +386,14 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: Colors.green.shade300),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(Icons.hourglass_top, color: Colors.green),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Lượt bàn giao này đã nộp minh chứng và đang chờ người nhận xác nhận.',
+                            AppLocalizations.of(context)!
+                                .handoverAlreadySubmitted,
                             style: TextStyle(color: Colors.green, fontSize: 13),
                           ),
                         ),
@@ -396,7 +416,10 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                         const Icon(Icons.error_outline, color: Colors.red),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
+                          child: Text(
+                            _errorMessage!(AppLocalizations.of(context)!),
+                            style: const TextStyle(color: Colors.red),
+                          ),
                         ),
                       ],
                     ),
@@ -406,7 +429,9 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
 
                 Card(
                   elevation: 1,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -417,14 +442,21 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                           children: [
                             Expanded(
                               child: Text(
-                                '1. Ảnh minh chứng bàn giao *',
-                                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                AppLocalizations.of(context)!.handoverPhotoStep,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                             Text(
-                              '${_localEvidencePhotos.length} ảnh (Tối thiểu 1)',
+                              AppLocalizations.of(context)!
+                                  .handoverPhotoMinimum(
+                                    (_localEvidencePhotos.length).toString(),
+                                  ),
                               style: TextStyle(
-                                color: _localEvidencePhotos.isEmpty ? Colors.red : Colors.green,
+                                color: _localEvidencePhotos.isEmpty
+                                    ? Colors.red
+                                    : Colors.green,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
@@ -433,8 +465,25 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Trạng thái bản nháp: ${_draftState.wire}',
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          AppLocalizations.of(context)!
+                              .handoverDraftStatus(switch (_draftState) {
+                                HandoverDraftUploadState.draftLocal =>
+                                  AppLocalizations.of(context)!
+                                      .handoverDraftLocal,
+                                HandoverDraftUploadState.queuedUpload =>
+                                  AppLocalizations.of(context)!
+                                      .handoverDraftQueued,
+                                HandoverDraftUploadState.failedUpload =>
+                                  AppLocalizations.of(context)!
+                                      .handoverDraftFailed,
+                                HandoverDraftUploadState.syncedEvidence =>
+                                  AppLocalizations.of(context)!
+                                      .handoverDraftSynced,
+                              }),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
                         ),
                         const SizedBox(height: 12),
 
@@ -443,7 +492,11 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                             spacing: 8,
                             runSpacing: 8,
                             children: [
-                              for (var i = 0; i < _localEvidencePhotos.length; i++)
+                              for (
+                                var i = 0;
+                                i < _localEvidencePhotos.length;
+                                i++
+                              )
                                 Stack(
                                   children: [
                                     Container(
@@ -452,27 +505,47 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                                       decoration: BoxDecoration(
                                         color: Colors.grey.shade200,
                                         borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: Colors.grey.shade400),
+                                        border: Border.all(
+                                          color: Colors.grey.shade400,
+                                        ),
                                       ),
                                       clipBehavior: Clip.antiAlias,
-                                      child: _localEvidencePhotos[i].bytes != null
+                                      child:
+                                          _localEvidencePhotos[i].bytes != null
                                           ? Image.memory(
                                               _localEvidencePhotos[i].bytes!,
                                               fit: BoxFit.cover,
                                             )
                                           : (!kIsWeb &&
-                                                  File(_localEvidencePhotos[i].path).existsSync())
-                                              ? Image.file(
-                                                  File(_localEvidencePhotos[i].path),
-                                                  fit: BoxFit.cover,
-                                                )
-                                              : Column(
-                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                  children: [
-                                                    const Icon(Icons.image, size: 36, color: Colors.grey),
-                                                    Text('Ảnh ${i + 1}', style: const TextStyle(fontSize: 11)),
-                                                  ],
+                                                File(
+                                                  _localEvidencePhotos[i].path,
+                                                ).existsSync())
+                                          ? Image.file(
+                                              File(
+                                                _localEvidencePhotos[i].path,
+                                              ),
+                                              fit: BoxFit.cover,
+                                            )
+                                          : Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                const Icon(
+                                                  Icons.image,
+                                                  size: 36,
+                                                  color: Colors.grey,
                                                 ),
+                                                Text(
+                                                  AppLocalizations.of(context)!
+                                                      .handoverPhotoIndex(
+                                                        (i + 1).toString(),
+                                                      ),
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                     ),
                                     Positioned(
                                       top: 2,
@@ -485,7 +558,11 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                                             shape: BoxShape.circle,
                                           ),
                                           padding: const EdgeInsets.all(2),
-                                          child: const Icon(Icons.close, size: 14, color: Colors.white),
+                                          child: const Icon(
+                                            Icons.close,
+                                            size: 14,
+                                            color: Colors.white,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -500,15 +577,21 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                           children: [
                             Expanded(
                               child: OutlinedButton.icon(
-                                onPressed: () => _handlePickPhoto(ImageSource.camera),
+                                onPressed: () =>
+                                    _handlePickPhoto(ImageSource.camera),
                                 icon: const Icon(Icons.camera_alt),
-                                label: const Text('Chụp thêm ảnh minh chứng'),
+                                label: Text(
+                                  AppLocalizations.of(context)!
+                                      .handoverTakeMorePhotos,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
                             IconButton.outlined(
-                              tooltip: 'Chọn từ thư viện',
-                              onPressed: () => _handlePickPhoto(ImageSource.gallery),
+                              tooltip: AppLocalizations.of(context)!
+                                  .handoverChooseGallery,
+                              onPressed: () =>
+                                  _handlePickPhoto(ImageSource.gallery),
                               icon: const Icon(Icons.photo_library_outlined),
                             ),
                           ],
@@ -521,49 +604,68 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
 
                 Card(
                   elevation: 1,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '2. Đối chiếu mã QR tài liệu',
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                          AppLocalizations.of(context)!.handoverQrStep,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Quét mã QR dán trên bản sách vật lý để đối chiếu chính xác tài liệu.',
+                        Text(
+                          AppLocalizations.of(context)!
+                              .handoverScanPhysicalHint,
                           style: TextStyle(fontSize: 13, color: Colors.grey),
                         ),
                         const SizedBox(height: 12),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: CircleAvatar(
-                            backgroundColor:
-                                _isQrVerified ? Colors.green.shade100 : Colors.blue.shade100,
+                            backgroundColor: _isQrVerified
+                                ? Colors.green.shade100
+                                : Colors.blue.shade100,
                             child: Icon(
-                              _isQrVerified ? Icons.check_circle : Icons.qr_code_scanner,
+                              _isQrVerified
+                                  ? Icons.check_circle
+                                  : Icons.qr_code_scanner,
                               color: _isQrVerified ? Colors.green : Colors.blue,
                             ),
                           ),
                           title: Text(
                             _isQrVerified
-                                ? 'Đã đối chiếu mã QR thành công'
-                                : 'Chưa đối chiếu mã QR',
+                                ? AppLocalizations.of(context)!
+                                      .handoverQrVerified
+                                : AppLocalizations.of(context)!
+                                      .handoverQrUnverified,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: _isQrVerified ? Colors.green : Colors.black87,
+                              color: _isQrVerified
+                                  ? Colors.green
+                                  : Colors.black87,
                             ),
                           ),
                           subtitle: Text(
                             _isQrVerified
-                                ? 'Mã khớp với giao dịch.'
-                                : 'Bấm để mở máy ảnh quét QR.',
+                                ? AppLocalizations.of(context)!
+                                      .handoverQrMatches
+                                : AppLocalizations.of(context)!
+                                      .handoverOpenCameraHint,
                           ),
                           trailing: FilledButton.tonal(
                             onPressed: _handleOpenQrScanner,
-                            child: Text(_isQrVerified ? 'Quét lại' : 'Quét mã'),
+                            child: Text(
+                              _isQrVerified
+                                  ? AppLocalizations.of(context)!
+                                        .handoverScanAgain
+                                  : AppLocalizations.of(context)!.handoverScan,
+                            ),
                           ),
                         ),
                       ],
@@ -573,20 +675,29 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
                 const SizedBox(height: 24),
 
                 FilledButton.icon(
-                  onPressed: _isSubmitting ? null : () => _handleSubmitEvidence(handover),
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => _handleSubmitEvidence(handover),
                   icon: _isSubmitting
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Icon(Icons.cloud_upload),
                   label: Text(
-                    _isSubmitting ? 'Đang tải lên...' : 'Nộp minh chứng & Chờ xác nhận',
+                    _isSubmitting
+                        ? AppLocalizations.of(context)!.handoverUploading
+                        : AppLocalizations.of(context)!.handoverSubmitEvidence,
                   ),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ],
@@ -596,6 +707,4 @@ class _PrepareHandoverPageState extends ConsumerState<PrepareHandoverPage> {
       ),
     );
   }
-
-
 }

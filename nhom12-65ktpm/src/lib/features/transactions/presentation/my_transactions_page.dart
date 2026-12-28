@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +31,12 @@ class MyTransactionsPage extends ConsumerWidget {
             TabBar(
               tabs: [
                 for (final tab in TransactionTab.values)
-                  Tab(text: transactionTabLabelVi(tab)),
+                  Tab(
+                    text: transactionTabLabelVi(
+                      tab,
+                      l10n: AppLocalizations.of(context)!,
+                    ),
+                  ),
               ],
             ),
             Expanded(
@@ -64,10 +71,16 @@ class _TransactionTabList extends ConsumerWidget {
   final TransactionTab tab;
   final List<TransactionDetails> items;
 
-  String get _emptyMessage => switch (tab) {
-    TransactionTab.active => 'Chưa có giao dịch đang xử lý.\nKhi yêu cầu được duyệt, giao dịch sẽ xuất hiện ở đây.',
-    TransactionTab.completed => 'Chưa có giao dịch đã hoàn tất hoặc đã hủy.',
-    TransactionTab.withIssue => 'Không có giao dịch nào đang có sự cố.',
+  String _emptyMessage(BuildContext context) => switch (tab) {
+    TransactionTab.active => AppLocalizations.of(
+      context,
+    )!.transactionsEmptyActive,
+    TransactionTab.completed => AppLocalizations.of(
+      context,
+    )!.transactionsEmptyCompleted,
+    TransactionTab.withIssue => AppLocalizations.of(
+      context,
+    )!.transactionsEmptyIssues,
   };
 
   @override
@@ -82,7 +95,7 @@ class _TransactionTabList extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         physics: const AlwaysScrollableScrollPhysics(),
         children: items.isEmpty
-            ? [StudyEmpty(message: _emptyMessage)]
+            ? [StudyEmpty(message: _emptyMessage(context))]
             : [
                 for (final item in items)
                   Padding(

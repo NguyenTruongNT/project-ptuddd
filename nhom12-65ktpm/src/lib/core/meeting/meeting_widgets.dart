@@ -1,3 +1,5 @@
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,18 +50,21 @@ class _MeetingPointInputState extends ConsumerState<MeetingPointInput> {
       final accepted = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Dùng vị trí này làm điểm hẹn?'),
+          title: Text(AppLocalizations.of(ctx)!.meetingUseLocationTitle),
           content: Text(
-            'Tọa độ ${coords.$1.toStringAsFixed(6)}, ${coords.$2.toStringAsFixed(6)}.\nHãy nhập thêm địa chỉ hoặc mốc dễ tìm.',
+            AppLocalizations.of(ctx)!.meetingCoordinatesHint(
+              (coords.$1.toStringAsFixed(6)).toString(),
+              (coords.$2.toStringAsFixed(6)).toString(),
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Bỏ qua'),
+              child: Text(AppLocalizations.of(ctx)!.meetingSkip),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Dùng vị trí này'),
+              child: Text(AppLocalizations.of(ctx)!.meetingUseLocation),
             ),
           ],
         ),
@@ -76,8 +81,10 @@ class _MeetingPointInputState extends ConsumerState<MeetingPointInput> {
           SnackBar(
             content: Text(
               e is MeetingLocationException
-                  ? e.message
-                  : 'Không lấy được vị trí. Bạn vẫn có thể nhập địa chỉ.',
+                  ? e.code == 'disabled'
+                        ? AppLocalizations.of(context)!.meetingLocationDisabled
+                        : AppLocalizations.of(context)!.meetingLocationDenied
+                  : AppLocalizations.of(context)!.meetingLocationError,
             ),
           ),
         );
@@ -97,7 +104,7 @@ class _MeetingPointInputState extends ConsumerState<MeetingPointInput> {
         maxLines: 2,
         decoration: InputDecoration(
           labelText: widget.label,
-          hintText: 'Địa chỉ và mốc dễ nhận biết',
+          hintText: AppLocalizations.of(context)!.meetingAddressHint,
           border: const OutlineInputBorder(),
         ),
         onChanged: (_) {
@@ -109,9 +116,9 @@ class _MeetingPointInputState extends ConsumerState<MeetingPointInput> {
           _changed();
         },
         validator: (value) => value == null || value.trim().isEmpty
-            ? 'Vui lòng nhập điểm hẹn.'
+            ? AppLocalizations.of(context)!.meetingPointRequired
             : value.trim().runes.length > 500
-            ? 'Tối đa 500 ký tự.'
+            ? AppLocalizations.of(context)!.meetingMaxLength
             : null,
       ),
       Wrap(
@@ -120,7 +127,11 @@ class _MeetingPointInputState extends ConsumerState<MeetingPointInput> {
           TextButton.icon(
             onPressed: _busy ? null : _locate,
             icon: const Icon(Icons.my_location),
-            label: Text(_busy ? 'Đang lấy vị trí…' : 'Dùng vị trí của tôi'),
+            label: Text(
+              _busy
+                  ? AppLocalizations.of(context)!.meetingLocating
+                  : AppLocalizations.of(context)!.meetingUseMyLocation,
+            ),
           ),
           if (_lat != null)
             TextButton(
@@ -131,7 +142,9 @@ class _MeetingPointInputState extends ConsumerState<MeetingPointInput> {
                 });
                 _changed();
               },
-              child: const Text('Bỏ tọa độ'),
+              child: Text(
+                AppLocalizations.of(context)!.meetingRemoveCoordinates,
+              ),
             ),
         ],
       ),
@@ -146,11 +159,11 @@ class MeetingDetailsCard extends ConsumerWidget {
     super.key,
     required this.meeting,
     this.onEdit,
-    this.title = 'Điểm hẹn bàn giao',
-    this.emptyMessage = 'Chưa thiết lập điểm hẹn',
+    this.title,
+    this.emptyMessage,
   });
-  final String title;
-  final String emptyMessage;
+  final String? title;
+  final String? emptyMessage;
   final MeetingDetails? meeting;
   final VoidCallback? onEdit;
   Future<void> _directions(
@@ -169,9 +182,7 @@ class MeetingDetailsCard extends ConsumerWidget {
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Không mở được bản đồ. Bạn có thể sao chép địa chỉ.'),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context)!.meetingMapError)),
       );
     }
   }
@@ -183,15 +194,25 @@ class MeetingDetailsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          if (meeting == null) Text(emptyMessage),
+          Text(
+            title ?? AppLocalizations.of(context)!.meetingHandoverTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          if (meeting == null)
+            Text(emptyMessage ?? AppLocalizations.of(context)!.meetingNotSet),
           if (meeting != null) ...[
             for (final entry in [
               (
-                meeting!.dropoff == null ? 'Điểm gặp' : 'Điểm lấy',
+                meeting!.dropoff == null
+                    ? AppLocalizations.of(context)!.meetingSharedLabel
+                    : AppLocalizations.of(context)!.meetingPickupLabel,
                 meeting!.pickup,
               ),
-              if (meeting!.dropoff != null) ('Điểm giao', meeting!.dropoff!),
+              if (meeting!.dropoff != null)
+                (
+                  AppLocalizations.of(context)!.meetingDropoffLabel,
+                  meeting!.dropoff!,
+                ),
             ]) ...[
               const SizedBox(height: 8),
               Text('${entry.$1}: ${entry.$2.description}'),
@@ -207,24 +228,33 @@ class MeetingDetailsCard extends ConsumerWidget {
                       ClipboardData(text: entry.$2.description),
                     ),
                     icon: const Icon(Icons.copy),
-                    label: const Text('Sao chép địa chỉ'),
+                    label: Text(
+                      AppLocalizations.of(context)!.meetingCopyAddress,
+                    ),
                   ),
                   TextButton.icon(
                     onPressed: () => _directions(context, ref, entry.$2),
                     icon: const Icon(Icons.directions),
-                    label: const Text('Mở chỉ đường'),
+                    label: Text(
+                      AppLocalizations.of(context)!.meetingDirections,
+                    ),
                   ),
                 ],
               ),
             ],
             if (meeting!.note?.isNotEmpty ?? false)
-              Text('Ghi chú: ${meeting!.note}'),
+              Text(
+                AppLocalizations.of(context)!
+                    .meetingNoteValue((meeting!.note).toString()),
+              ),
           ],
           if (onEdit != null)
             TextButton(
               onPressed: onEdit,
               child: Text(
-                meeting == null ? 'Thiết lập điểm hẹn' : 'Sửa điểm hẹn',
+                meeting == null
+                    ? AppLocalizations.of(context)!.meetingSetup
+                    : AppLocalizations.of(context)!.meetingEdit,
               ),
             ),
         ],

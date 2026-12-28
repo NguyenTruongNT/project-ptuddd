@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -130,8 +132,9 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                               emptyMessage:
                                   _keyword.isEmpty &&
                                       _filter == ExploreOfferFilter.all
-                                  ? 'Chưa có tin đăng công khai.'
-                                  : 'Không tìm thấy tài liệu phù hợp.',
+                                  ? AppLocalizations.of(context)!.exploreEmpty
+                                  : AppLocalizations.of(context)!
+                                        .exploreNoResults,
                               builder: (items) {
                                 final visible = _visibleListings(items);
 
@@ -192,15 +195,12 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Khám phá tài liệu',
+                  AppLocalizations.of(context)!.exploreHeading,
                   style: Theme.of(context).textTheme.headlineSmall
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Tìm sách, giáo trình và tài liệu '
-                  'đang được chia sẻ.',
-                ),
+                Text(AppLocalizations.of(context)!.exploreDescription),
               ],
             ),
           ),
@@ -215,7 +215,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
               const SizedBox(height: 8),
               IconButton.filledTonal(
                 key: const ValueKey('explore-open-requests'),
-                tooltip: 'Yêu cầu của tôi',
+                tooltip: AppLocalizations.of(context)!.exploreMyRequests,
                 onPressed: () => context.push(AppRoutes.requestCenter),
                 icon: const Icon(Icons.inbox_outlined),
               ),
@@ -233,13 +233,13 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
       maxLength: 200,
       decoration: InputDecoration(
         counterText: '',
-        hintText: 'Tìm theo tên hoặc môn học',
+        hintText: AppLocalizations.of(context)!.exploreSearchHint,
         prefixIcon: const Icon(Icons.search_rounded),
         suffixIcon: _searchController.text.isEmpty
             ? null
             : IconButton(
                 key: const ValueKey('explore-clear-search'),
-                tooltip: 'Xóa tìm kiếm',
+                tooltip: AppLocalizations.of(context)!.exploreClearSearch,
                 onPressed: _clearSearch,
                 icon: const Icon(Icons.close_rounded),
               ),
@@ -250,11 +250,11 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   }
 
   Widget _buildFilters() {
-    const labels = <ExploreOfferFilter, String>{
-      ExploreOfferFilter.all: 'Tất cả',
-      ExploreOfferFilter.borrow: 'Mượn',
-      ExploreOfferFilter.donate: 'Tặng',
-      ExploreOfferFilter.sell: 'Bán',
+    final labels = <ExploreOfferFilter, String>{
+      ExploreOfferFilter.all: AppLocalizations.of(context)!.commonAllItems,
+      ExploreOfferFilter.borrow: AppLocalizations.of(context)!.offerBorrow,
+      ExploreOfferFilter.donate: AppLocalizations.of(context)!.offerDonate,
+      ExploreOfferFilter.sell: AppLocalizations.of(context)!.offerSell,
     };
 
     return Wrap(

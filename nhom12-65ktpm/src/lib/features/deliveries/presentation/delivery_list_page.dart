@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,10 +47,10 @@ class DeliveryListPage extends ConsumerWidget {
         child: Scaffold(
           appBar: AppBar(
             leading: BackButton(onPressed: handleBack),
-            title: const Text('Nhiệm vụ giao hộ'),
+            title: Text(AppLocalizations.of(context)!.deliveryTasksTitle),
             actions: [
               IconButton(
-                tooltip: 'Tải lại',
+                tooltip: AppLocalizations.of(context)!.commonRefresh,
                 icon: const Icon(Icons.refresh),
                 onPressed: () => refreshDeliveries(ref),
               ),
@@ -57,7 +59,12 @@ class DeliveryListPage extends ConsumerWidget {
               isScrollable: true,
               tabs: [
                 for (final tab in DeliveryTab.values)
-                  Tab(text: deliveryTabLabelVi(tab)),
+                  Tab(
+                    text: deliveryTabLabelVi(
+                      tab,
+                      l10n: AppLocalizations.of(context)!,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -68,14 +75,19 @@ class DeliveryListPage extends ConsumerWidget {
                 loading: () => const StudyLoading(),
                 error: (err, stack) => StudyError(
                   message: err is AppError
-                      ? err.safeMessage
-                      : 'Không thể tải dữ liệu. Vui lòng thử lại.',
+                      ? domainErrorMessage(
+                          err.code,
+                          err.safeMessage,
+                          AppLocalizations.of(context)!,
+                        )
+                      : AppLocalizations.of(context)!.commonLoadFailed,
                   onRetry: () => ref.invalidate(availableDeliveryTasksProvider),
                 ),
                 data: (availableList) {
                   if (availableList.isEmpty) {
-                    return const StudyEmpty(
-                      message: 'Hiện chưa có nhiệm vụ giao hộ nào đang mở.',
+                    return StudyEmpty(
+                      message: AppLocalizations.of(context)!
+                          .deliveryEmptyAvailable,
                     );
                   }
                   return ListView.builder(
@@ -98,10 +110,14 @@ class DeliveryListPage extends ConsumerWidget {
                             ),
                           ),
                           title: Text(
-                            summary.publicTitle,
+                            // Public summaries deliberately contain a generic task title.
+                            AppLocalizations.of(context)!.deliveryMaterialTask,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          subtitle: Text('Đang tìm người giao hộ'),
+                          subtitle: Text(
+                            AppLocalizations.of(context)!
+                                .deliveryLookingForCourier,
+                          ),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => context.push(
                             AppRoutes.deliveryDetails(summary.id),
@@ -118,8 +134,12 @@ class DeliveryListPage extends ConsumerWidget {
                 loading: () => const StudyLoading(),
                 error: (err, stack) => StudyError(
                   message: err is AppError
-                      ? err.safeMessage
-                      : 'Không thể tải dữ liệu. Vui lòng thử lại.',
+                      ? domainErrorMessage(
+                          err.code,
+                          err.safeMessage,
+                          AppLocalizations.of(context)!,
+                        )
+                      : AppLocalizations.of(context)!.commonLoadFailed,
                   onRetry: () => ref.invalidate(myDeliveryTasksProvider),
                 ),
                 data: (allTasks) {
@@ -132,8 +152,9 @@ class DeliveryListPage extends ConsumerWidget {
                       )
                       .toList();
                   if (appliedTasks.isEmpty) {
-                    return const StudyEmpty(
-                      message: 'Bạn chưa nộp đơn ứng tuyển nhiệm vụ nào.',
+                    return StudyEmpty(
+                      message: AppLocalizations.of(context)!
+                          .deliveryEmptyApplications,
                     );
                   }
                   return _buildTaskList(appliedTasks, context);
@@ -145,8 +166,12 @@ class DeliveryListPage extends ConsumerWidget {
                 loading: () => const StudyLoading(),
                 error: (err, stack) => StudyError(
                   message: err is AppError
-                      ? err.safeMessage
-                      : 'Không thể tải dữ liệu. Vui lòng thử lại.',
+                      ? domainErrorMessage(
+                          err.code,
+                          err.safeMessage,
+                          AppLocalizations.of(context)!,
+                        )
+                      : AppLocalizations.of(context)!.commonLoadFailed,
                   onRetry: () => ref.invalidate(myDeliveryTasksProvider),
                 ),
                 data: (allTasks) {
@@ -160,8 +185,9 @@ class DeliveryListPage extends ConsumerWidget {
                       )
                       .toList();
                   if (activeTasks.isEmpty) {
-                    return const StudyEmpty(
-                      message: 'Không có nhiệm vụ giao hộ nào đang thực hiện.',
+                    return StudyEmpty(
+                      message: AppLocalizations.of(context)!
+                          .deliveryEmptyActive,
                     );
                   }
                   return _buildTaskList(activeTasks, context);
@@ -173,8 +199,12 @@ class DeliveryListPage extends ConsumerWidget {
                 loading: () => const StudyLoading(),
                 error: (err, stack) => StudyError(
                   message: err is AppError
-                      ? err.safeMessage
-                      : 'Không thể tải dữ liệu. Vui lòng thử lại.',
+                      ? domainErrorMessage(
+                          err.code,
+                          err.safeMessage,
+                          AppLocalizations.of(context)!,
+                        )
+                      : AppLocalizations.of(context)!.commonLoadFailed,
                   onRetry: () => ref.invalidate(myDeliveryTasksProvider),
                 ),
                 data: (allTasks) {
@@ -187,8 +217,9 @@ class DeliveryListPage extends ConsumerWidget {
                       )
                       .toList();
                   if (historyTasks.isEmpty) {
-                    return const StudyEmpty(
-                      message: 'Chưa có lịch sử nhiệm vụ giao hộ.',
+                    return StudyEmpty(
+                      message: AppLocalizations.of(context)!
+                          .deliveryEmptyHistory,
                     );
                   }
                   return _buildTaskList(historyTasks, context);

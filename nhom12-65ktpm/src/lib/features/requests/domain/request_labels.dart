@@ -1,32 +1,46 @@
+import '../../../l10n/app_localizations_vi.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/contracts/domain_enums.dart';
 import '../../../core/errors/app_error.dart';
 
-String requestStatusLabel(ExchangeRequestStatus status) => switch (status) {
-  ExchangeRequestStatus.pending => 'Đang chờ duyệt',
-  ExchangeRequestStatus.accepted => 'Đã được duyệt',
-  ExchangeRequestStatus.rejected => 'Bị từ chối',
-  ExchangeRequestStatus.cancelled => 'Đã rút',
+String requestStatusLabel(
+  ExchangeRequestStatus status, {
+  AppLocalizations? l10n,
+}) => switch (status) {
+  ExchangeRequestStatus.pending =>
+    (l10n ?? AppLocalizationsVi()).requestStatusPending,
+  ExchangeRequestStatus.accepted =>
+    (l10n ?? AppLocalizationsVi()).requestStatusAccepted,
+  ExchangeRequestStatus.rejected =>
+    (l10n ?? AppLocalizationsVi()).requestStatusRejected,
+  ExchangeRequestStatus.cancelled =>
+    (l10n ?? AppLocalizationsVi()).requestStatusCancelled,
 };
 
-String requestOfferLabel(OfferType type) => switch (type) {
-  OfferType.borrow => 'Mượn',
-  OfferType.sell => 'Mua',
-  OfferType.donate => 'Nhận tặng',
-};
+String requestOfferLabel(OfferType type, {AppLocalizations? l10n}) =>
+    switch (type) {
+      OfferType.borrow => (l10n ?? AppLocalizationsVi()).offerBorrow,
+      OfferType.sell => (l10n ?? AppLocalizationsVi()).offerBuy,
+      OfferType.donate => (l10n ?? AppLocalizationsVi()).requestOfferDonation,
+    };
 
 /// Thông báo theo mã lỗi đã chốt của module Request.
 /// Không hiển thị message SQL/backend thô; mã khác dùng thông báo chung đã an toàn.
-String requestErrorMessage(DomainErrorCode code, String fallback) =>
-    switch (code) {
-      DomainErrorCode.duplicateRequest =>
-        'Bạn đã có một yêu cầu đang chờ cho tin đăng này.',
-      DomainErrorCode.materialUnavailable => 'Tài liệu hiện không thể nhận yêu cầu (đã được giữ chỗ hoặc ngừng chia sẻ).',
-      DomainErrorCode.requestNotPending =>
-        'Yêu cầu không còn ở trạng thái chờ. Danh sách đã được tải lại.',
-      DomainErrorCode.duplicateActiveTransaction =>
-        'Tài liệu đã có một giao dịch đang hoạt động.',
-      _ => fallback,
-    };
+String requestErrorMessage(
+  DomainErrorCode code,
+  String fallback, {
+  AppLocalizations? l10n,
+}) => switch (code) {
+  DomainErrorCode.duplicateRequest =>
+    (l10n ?? AppLocalizationsVi()).requestAlreadyPending,
+  DomainErrorCode.materialUnavailable =>
+    (l10n ?? AppLocalizationsVi()).requestMaterialReservedOrClosed,
+  DomainErrorCode.requestNotPending =>
+    (l10n ?? AppLocalizationsVi()).requestNoLongerPending,
+  DomainErrorCode.duplicateActiveTransaction =>
+    (l10n ?? AppLocalizationsVi()).requestActiveTransactionExists,
+  _ => domainErrorMessage(code, fallback, l10n ?? AppLocalizationsVi()),
+};
 
 /// Ngày giờ theo giờ Việt Nam (UTC+7), không phụ thuộc múi giờ máy.
 String formatVnDateTime(DateTime utc) {

@@ -140,6 +140,7 @@ Widget _app({
   required String initial,
   required String viewer,
   RequestCenterRepository? repository,
+  String localeCode = 'vi',
 }) {
   final router = GoRouter(
     initialLocation: initial,
@@ -179,7 +180,7 @@ Widget _app({
       ),
     ],
     child: MaterialApp.router(
-      locale: const Locale('vi'),
+      locale: Locale(localeCode),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: router,
@@ -188,6 +189,76 @@ Widget _app({
 }
 
 void main() {
+  testWidgets(
+    'English request cards and rejection dialog preserve the submitted reason',
+    (tester) async {
+      final repo = _FakeRequestRepository(
+        views: [
+          _view(
+            'en-incoming',
+            role: RequestViewerRole.owner,
+            actions: {RequestAction.reject},
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(
+          initial: '/requests',
+          viewer: MockFixtures.userA,
+          repository: repo,
+          localeCode: 'en',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Request center'), findsOneWidget);
+      expect(find.text('Pending approval'), findsOneWidget);
+      expect(find.textContaining('Giáo trình en-incoming'), findsOneWidget);
+      await tester.tap(find.text('Reject'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reject request'), findsOneWidget);
+      expect(find.text('Reason (visible to requester)'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Reject'));
+      await tester.pumpAndSettle();
+      expect(find.text('Please enter a rejection reason.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Tôi cần dùng sách.');
+      await tester.tap(find.widgetWithText(FilledButton, 'Reject'));
+      await tester.pumpAndSettle();
+      expect(repo.lastRejectReason, 'Tôi cần dùng sách.');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'English request failure uses the code, without Vietnamese server text',
+    (tester) async {
+      final repo = _FakeRequestRepository()
+        ..createResults.add(
+          const CommandError(
+            DomainErrorCode.duplicateRequest,
+            'Bạn đã gửi yêu cầu.',
+          ),
+        );
+      await tester.pumpWidget(
+        _app(
+          initial: '/requests/new/list-donate-01',
+          viewer: MockFixtures.outsider,
+          repository: repo,
+          localeCode: 'en',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Send request (receive donation)'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('request-submit')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('You already have a pending request for this listing.'),
+        findsOneWidget,
+      );
+      expect(find.text('Bạn đã gửi yêu cầu.'), findsNothing);
+      expect(repo.calls, ['create']);
+    },
+  );
+
   group('SCR-11 Gửi yêu cầu', () {
     testWidgets('người ngoài gửi yêu cầu nhận tặng rồi sang SCR-12', (
       tester,

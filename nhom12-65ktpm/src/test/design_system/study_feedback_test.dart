@@ -11,6 +11,10 @@ void main() {
     late BuildContext page;
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('vi'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+
         builder: (_, child) => StudyFeedbackHost(child: child!),
         home: Builder(
           builder: (context) {

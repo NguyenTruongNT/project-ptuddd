@@ -1,3 +1,4 @@
+import '../../../l10n/app_localizations.dart';
 import '../../../design_system/widgets/detail_section.dart';
 import '../../../core/contracts/models/meeting.dart';
 import '../../../core/meeting/meeting_widgets.dart';
@@ -54,14 +55,25 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
       case CommandOk():
         refreshDeliveries(ref, taskId: widget.taskId);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã gửi đơn ứng tuyển giao hộ thành công!'),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.deliveryApplicationSent,
+            ),
             backgroundColor: Colors.green,
           ),
         );
-      case CommandError(:final safeMessage):
+      case CommandError(:final code, :final safeMessage):
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(safeMessage), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              domainErrorMessage(
+                code,
+                safeMessage,
+                AppLocalizations.of(context)!,
+              ),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
     }
   }
@@ -70,18 +82,16 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xác nhận rút đơn giao hộ'),
-        content: const Text(
-          'Nếu bạn chưa nhận sách, đơn ứng tuyển sẽ rút (hoặc nhiệm vụ bị hủy nếu đã được phân công).',
-        ),
+        title: Text(AppLocalizations.of(ctx)!.deliveryWithdrawTitle),
+        content: Text(AppLocalizations.of(ctx)!.deliveryWithdrawHint),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Đóng'),
+            child: Text(AppLocalizations.of(ctx)!.commonCloseAction),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Xác nhận rút'),
+            child: Text(AppLocalizations.of(ctx)!.deliveryConfirmWithdraw),
           ),
         ],
       ),
@@ -102,14 +112,25 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
       case CommandOk():
         refreshDeliveries(ref, taskId: widget.taskId);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã rút đơn giao hộ thành công.'),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.deliveryApplicationWithdrawn,
+            ),
             backgroundColor: Colors.orange,
           ),
         );
-      case CommandError(:final safeMessage):
+      case CommandError(:final code, :final safeMessage):
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(safeMessage), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              domainErrorMessage(
+                code,
+                safeMessage,
+                AppLocalizations.of(context)!,
+              ),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
     }
   }
@@ -119,21 +140,21 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Báo giao thất bại'),
+        title: Text(AppLocalizations.of(ctx)!.deliveryReportFailure),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Bạn đã nhận sách nhưng không thể giao được cho người nhận cuối? Hệ thống sẽ đánh dấu nhiệm vụ THẤT BẠI và mở lượt bàn giao trả lại cho người đã giao sách cho bạn.',
+            Text(
+              AppLocalizations.of(ctx)!.deliveryFailureHint,
               style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: reasonController,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Lý do giao thất bại *',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(ctx)!.deliveryFailureReason,
                 border: OutlineInputBorder(),
               ),
             ),
@@ -142,22 +163,24 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Đóng'),
+            child: Text(AppLocalizations.of(ctx)!.commonCloseAction),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () {
               if (reasonController.text.trim().isEmpty) {
                 ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(
-                    content: Text('Vui lòng nhập lý do giao thất bại.'),
+                  SnackBar(
+                    content: Text(
+                      AppLocalizations.of(ctx)!.deliveryFailureReasonRequired,
+                    ),
                   ),
                 );
                 return;
               }
               Navigator.pop(ctx, true);
             },
-            child: const Text('Xác nhận thất bại'),
+            child: Text(AppLocalizations.of(ctx)!.deliveryConfirmFailure),
           ),
         ],
       ),
@@ -179,16 +202,25 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
       case CommandOk():
         refreshDeliveries(ref, taskId: widget.taskId);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Đã ghi nhận giao thất bại. Vui lòng bàn giao trả lại sách cho người gửi.',
+              AppLocalizations.of(context)!.deliveryFailureRecorded,
             ),
             backgroundColor: Colors.red,
           ),
         );
-      case CommandError(:final safeMessage):
+      case CommandError(:final code, :final safeMessage):
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(safeMessage), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              domainErrorMessage(
+                code,
+                safeMessage,
+                AppLocalizations.of(context)!,
+              ),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
     }
   }
@@ -197,18 +229,16 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xác nhận chọn người giao hộ'),
-        content: const Text(
-          'Bạn chỉ có thể chọn đúng một sinh viên giao hộ. Các đơn ứng tuyển khác sẽ bị từ chối.',
-        ),
+        title: Text(AppLocalizations.of(ctx)!.deliverySelectCourierTitle),
+        content: Text(AppLocalizations.of(ctx)!.deliverySelectCourierHint),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Hủy'),
+            child: Text(AppLocalizations.of(ctx)!.commonCancelAction),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Đồng ý'),
+            child: Text(AppLocalizations.of(ctx)!.commonAgreeAction),
           ),
         ],
       ),
@@ -229,14 +259,25 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
       case CommandOk():
         refreshDeliveries(ref, taskId: widget.taskId);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã chọn người giao hộ thành công!'),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.deliveryCourierSelected,
+            ),
             backgroundColor: Colors.green,
           ),
         );
-      case CommandError(:final safeMessage):
+      case CommandError(:final code, :final safeMessage):
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(safeMessage), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              domainErrorMessage(
+                code,
+                safeMessage,
+                AppLocalizations.of(context)!,
+              ),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
     }
   }
@@ -285,7 +326,16 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
           refreshDeliveries(ref, taskId: widget.taskId);
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(safeMessage), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              domainErrorMessage(
+                code,
+                safeMessage,
+                AppLocalizations.of(context)!,
+              ),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
     }
   }
@@ -303,13 +353,23 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Đã gửi đánh giá $_selectedStars sao cho người giao hộ!',
+              AppLocalizations.of(context)!
+                  .deliveryRatingSent((_selectedStars).toString()),
             ),
           ),
         );
-      case CommandError(:final safeMessage):
+      case CommandError(:final code, :final safeMessage):
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(safeMessage), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              domainErrorMessage(
+                code,
+                safeMessage,
+                AppLocalizations.of(context)!,
+              ),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
     }
   }
@@ -321,7 +381,7 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
     final bundleAsync = ref.watch(deliveryTaskBundleProvider(widget.taskId));
 
     return FeatureScaffold(
-      title: 'Chi tiết giao hộ',
+      title: AppLocalizations.of(context)!.deliveryDetailsTitle,
       fallbackLocation: AppRoutes.deliveries,
       body: bundleAsync.when(
         loading: () => const StudyLoading(),
@@ -331,8 +391,8 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
         ),
         data: (bundle) {
           if (bundle == null) {
-            return const StudyEmpty(
-              message: 'Không tìm thấy nhiệm vụ giao hộ này.',
+            return StudyEmpty(
+              message: AppLocalizations.of(context)!.deliveryTaskNotFound,
             );
           }
 
@@ -362,7 +422,10 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                       task.status == DeliveryTaskStatus.assigned));
 
           final statusColor = deliveryStatusColor(task.status);
-          final statusLabel = deliveryStatusLabelVi(task.status);
+          final statusLabel = deliveryStatusLabelVi(
+            task.status,
+            l10n: AppLocalizations.of(context)!,
+          );
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -387,7 +450,7 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Trạng thái nhiệm vụ',
+                              AppLocalizations.of(context)!.deliveryTaskStatus,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -414,31 +477,34 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                         ),
                         const Divider(height: 24),
                         _buildInfoRow(
-                          'Người gửi:',
+                          AppLocalizations.of(context)!.deliverySenderLabel,
                           participantLabel(
                             task.senderId,
                             task.senderName,
                             currentUserId,
+                            l10n: AppLocalizations.of(context)!,
                           ),
                         ),
                         const SizedBox(height: 8),
                         _buildInfoRow(
-                          'Người nhận:',
+                          AppLocalizations.of(context)!.deliveryReceiverLabel,
                           participantLabel(
                             task.finalReceiverId,
                             task.receiverName,
                             currentUserId,
+                            l10n: AppLocalizations.of(context)!,
                           ),
                         ),
                         const SizedBox(height: 8),
                         _buildInfoRow(
-                          'Người giao hộ:',
+                          AppLocalizations.of(context)!.deliveryCourierLabel,
                           task.assignedCourierId == null
-                              ? 'Chưa phân công'
+                              ? AppLocalizations.of(context)!.deliveryUnassigned
                               : participantLabel(
                                   task.assignedCourierId!,
                                   task.courierName,
                                   currentUserId,
+                                  l10n: AppLocalizations.of(context)!,
                                 ),
                         ),
                       ],
@@ -448,10 +514,10 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                 const SizedBox(height: 16),
 
                 MeetingDetailsCard(
-                  title: 'Điểm hẹn và tuyến đường',
+                  title: AppLocalizations.of(context)!.deliveryMeetingRoute,
                   emptyMessage: isParticipant
-                      ? 'Chưa có điểm hẹn. Hãy trao đổi với các bên trước khi bàn giao.'
-                      : 'Bạn sẽ thấy điểm nhận và giao sau khi được chọn.',
+                      ? AppLocalizations.of(context)!.deliveryNoMeetingHint
+                      : AppLocalizations.of(context)!.deliveryMeetingRestricted,
                   meeting:
                       bundle.meeting ??
                       (bundle.pickupDescription == null ||
@@ -479,26 +545,31 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Tiến trình các chặng bàn giao',
+                          AppLocalizations.of(context)!
+                              .deliveryHandoverProgress,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         const SizedBox(height: 12),
                         _buildLegTile(
-                          title: 'Nhận tài liệu từ người gửi',
+                          title: AppLocalizations.of(context)!
+                              .deliveryPickupTitle,
                           subtitle:
                               task.status == DeliveryTaskStatus.open ||
                                   task.status == DeliveryTaskStatus.assigned
-                              ? 'Chờ người giao hộ nhận tài liệu'
+                              ? AppLocalizations.of(context)!
+                                    .deliveryWaitingPickup
                               : {
                                   DeliveryTaskStatus.pickedUp,
                                   DeliveryTaskStatus
                                       .deliveryPendingConfirmation,
                                   DeliveryTaskStatus.completed,
                                 }.contains(task.status)
-                              ? 'Người giao hộ đã nhận tài liệu'
-                              : 'Chặng giao đã dừng; xem lịch sử giao dịch',
+                              ? AppLocalizations.of(context)!
+                                    .deliveryPickedUpHint
+                              : AppLocalizations.of(context)!
+                                    .deliveryLegStopped,
                           isDone: {
                             DeliveryTaskStatus.pickedUp,
                             DeliveryTaskStatus.deliveryPendingConfirmation,
@@ -517,14 +588,17 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                               isCourier &&
                               task.status == DeliveryTaskStatus.assigned &&
                               bundle.leg1HandoverId != null,
-                          onReceive: () => _openHandoverReceive(bundle.leg1HandoverId!),
+                          onReceive: () =>
+                              _openHandoverReceive(bundle.leg1HandoverId!),
                         ),
                         const Divider(),
                         _buildLegTile(
-                          title: 'Giao tài liệu cho người nhận',
+                          title: AppLocalizations.of(context)!
+                              .deliveryDropoffTitle,
                           subtitle: task.status == DeliveryTaskStatus.completed
-                              ? 'Đã giao thành công'
-                              : 'Chờ giao cho người nhận cuối',
+                              ? AppLocalizations.of(context)!.deliveryDelivered
+                              : AppLocalizations.of(context)!
+                                    .deliveryWaitingDropoff,
                           isDone: task.status == DeliveryTaskStatus.completed,
                           canPrepare:
                               isCourier &&
@@ -540,7 +614,8 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                                   DeliveryTaskStatus
                                       .deliveryPendingConfirmation &&
                               bundle.leg2HandoverId != null,
-                          onReceive: () => _openHandoverReceive(bundle.leg2HandoverId!),
+                          onReceive: () =>
+                              _openHandoverReceive(bundle.leg2HandoverId!),
                         ),
                         if (task.status == DeliveryTaskStatus.failed &&
                             bundle.returnHandoverId != null) ...[
@@ -554,23 +629,34 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                                 color: Colors.white,
                               ),
                             ),
-                            title: const Text('Chặng hoàn trả (Giao thất bại)'),
-                            subtitle: const Text(
-                              'Người giao hộ cần trả lại tài liệu cho người gửi',
+                            title: Text(
+                              AppLocalizations.of(context)!.deliveryReturnLeg,
+                            ),
+                            subtitle: Text(
+                              AppLocalizations.of(context)!
+                                  .deliveryReturnLegHint,
                             ),
                             trailing: isCourier
                                 ? FilledButton(
-                                    onPressed: () =>
-                                        _openHandoverPrepare(bundle.returnHandoverId!),
-                                    child: const Text('Trả sách'),
+                                    onPressed: () => _openHandoverPrepare(
+                                      bundle.returnHandoverId!,
+                                    ),
+                                    child: Text(
+                                      AppLocalizations.of(context)!
+                                          .deliveryReturnBook,
+                                    ),
                                   )
                                 : (isSender
-                                    ? FilledButton(
-                                        onPressed: () =>
-                                            _openHandoverReceive(bundle.returnHandoverId!),
-                                        child: const Text('Nhận lại'),
-                                      )
-                                    : null),
+                                      ? FilledButton(
+                                          onPressed: () => _openHandoverReceive(
+                                            bundle.returnHandoverId!,
+                                          ),
+                                          child: Text(
+                                            AppLocalizations.of(context)!
+                                                .deliveryReceiveBack,
+                                          ),
+                                        )
+                                      : null),
                           ),
                         ],
                       ],
@@ -580,11 +666,11 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                 const SizedBox(height: 16),
 
                 if (apps.isEmpty && task.status == DeliveryTaskStatus.open)
-                  const Card(
+                  Card(
                     child: Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
-                        'Chưa có sinh viên nào ứng tuyển nhiệm vụ này.',
+                        AppLocalizations.of(context)!.deliveryNoApplicants,
                       ),
                     ),
                   )
@@ -601,8 +687,12 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                         children: [
                           Text(
                             isSender
-                                ? 'Người đăng ký giao hộ (${apps.length})'
-                                : 'Đăng ký giao hộ của bạn',
+                                ? AppLocalizations.of(context)!
+                                      .deliveryApplicantsCount(
+                                        (apps.length).toString(),
+                                      )
+                                : AppLocalizations.of(context)!
+                                      .deliveryYourApplication,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -631,13 +721,17 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                                   app.applicantId,
                                   app.applicantName,
                                   currentUserId,
+                                  l10n: AppLocalizations.of(context)!,
                                 ),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               subtitle: Text(
-                                applicationStatusLabelVi(app.status),
+                                applicationStatusLabelVi(
+                                  app.status,
+                                  l10n: AppLocalizations.of(context)!,
+                                ),
                               ),
                             ),
                             if (isSender &&
@@ -647,7 +741,10 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                                 onPressed: _isActionInProgress
                                     ? null
                                     : () => _handleSelectCourier(app.id),
-                                child: const Text('Chọn người này'),
+                                child: Text(
+                                  AppLocalizations.of(context)!
+                                      .deliverySelectApplicant,
+                                ),
                               ),
                             const Divider(),
                           ],
@@ -670,19 +767,20 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Đánh giá người giao hộ',
+                            AppLocalizations.of(context)!.deliveryRateCourier,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 8),
                           if (_hasRated) ...[
-                            const Row(
+                            Row(
                               children: [
                                 Icon(Icons.check_circle, color: Colors.green),
                                 SizedBox(width: 8),
                                 Text(
-                                  'Bạn đã gửi đánh giá cho người giao hộ này!',
+                                  AppLocalizations.of(context)!
+                                      .deliveryAlreadyRated,
                                 ),
                               ],
                             ),
@@ -709,7 +807,10 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                                 onPressed: _isActionInProgress
                                     ? null
                                     : _handleRateCourier,
-                                child: const Text('Gửi đánh giá'),
+                                child: Text(
+                                  AppLocalizations.of(context)!
+                                      .deliverySubmitRating,
+                                ),
                               ),
                             ),
                           ],
@@ -726,7 +827,7 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                   FilledButton.icon(
                     onPressed: _isActionInProgress ? null : _handleApply,
                     icon: const Icon(Icons.how_to_reg),
-                    label: const Text('Ứng tuyển nhận nhiệm vụ giao hộ này'),
+                    label: Text(AppLocalizations.of(context)!.deliveryApply),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
@@ -741,8 +842,8 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                       Icons.cancel_outlined,
                       color: Colors.orange,
                     ),
-                    label: const Text(
-                      'Rút đơn giao hộ',
+                    label: Text(
+                      AppLocalizations.of(context)!.deliveryWithdrawApplication,
                       style: TextStyle(color: Colors.orange),
                     ),
                     style: OutlinedButton.styleFrom(
@@ -761,8 +862,8 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                   OutlinedButton.icon(
                     onPressed: _isActionInProgress ? null : _handleFailDelivery,
                     icon: const Icon(Icons.report_off, color: Colors.red),
-                    label: const Text(
-                      'Báo giao thất bại (Trả sách lại)',
+                    label: Text(
+                      AppLocalizations.of(context)!.deliveryReportFailureAction,
                       style: TextStyle(color: Colors.red),
                     ),
                     style: OutlinedButton.styleFrom(
@@ -845,12 +946,14 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
             if (canPrepare)
               OutlinedButton(
                 onPressed: _isActionInProgress ? null : onPrepare,
-                child: const Text('Bàn giao'),
+                child: Text(AppLocalizations.of(context)!.handoverAction),
               ),
             if (canReceive)
               FilledButton(
                 onPressed: _isActionInProgress ? null : onReceive,
-                child: const Text('Xác nhận nhận'),
+                child: Text(
+                  AppLocalizations.of(context)!.handoverReceiveAction,
+                ),
               ),
           ],
         ),

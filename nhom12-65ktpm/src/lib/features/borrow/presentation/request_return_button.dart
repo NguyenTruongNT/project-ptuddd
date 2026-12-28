@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -34,8 +36,12 @@ class _RequestReturnButtonState extends ConsumerState<RequestReturnButton> {
       // Không có backend/phiên: báo rõ, không giả là timeout và không dùng mock.
       _showMessage(
         error is AppError
-            ? error.safeMessage
-            : 'Chức năng mượn/trả cần đăng nhập và kết nối Supabase.',
+            ? domainErrorMessage(
+                error.code,
+                error.safeMessage,
+                AppLocalizations.of(context)!,
+              )
+            : AppLocalizations.of(context)!.borrowBackendRequired,
       );
       return null;
     }
@@ -52,19 +58,16 @@ class _RequestReturnButtonState extends ConsumerState<RequestReturnButton> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Yêu cầu trả tài liệu?'),
-        content: const Text(
-          'Chủ tài liệu sẽ được thông báo. Bạn vẫn là người giữ sách cho đến khi '
-          'bàn giao trả được xác nhận.',
-        ),
+        title: Text(AppLocalizations.of(context)!.borrowReturnTitle),
+        content: Text(AppLocalizations.of(context)!.borrowReturnHint),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Để sau'),
+            child: Text(AppLocalizations.of(context)!.commonLater),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Yêu cầu trả'),
+            child: Text(AppLocalizations.of(context)!.borrowRequestReturn),
           ),
         ],
       ),
@@ -83,10 +86,7 @@ class _RequestReturnButtonState extends ConsumerState<RequestReturnButton> {
         idempotencyKey: key,
       );
     } catch (_) {
-      result = const CommandError(
-        DomainErrorCode.timeoutUnknown,
-        'Chưa rõ máy chủ đã ghi nhận hay chưa. Hãy thử lại cùng thao tác.',
-      );
+      result = CommandError(DomainErrorCode.timeoutUnknown, '');
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -95,13 +95,17 @@ class _RequestReturnButtonState extends ConsumerState<RequestReturnButton> {
     switch (result) {
       case CommandOk():
         _pendingKey = null;
-        message = 'Đã gửi yêu cầu trả. Hãy hẹn bàn giao trả với chủ tài liệu.';
+        message = AppLocalizations.of(context)!.borrowReturnRequested;
       case CommandError(:final code, :final safeMessage):
         final retryable =
             code == DomainErrorCode.timeoutUnknown ||
             code == DomainErrorCode.networkUnavailable;
         if (!retryable) _pendingKey = null;
-        message = safeMessage;
+        message = domainErrorMessage(
+          code,
+          safeMessage,
+          AppLocalizations.of(context)!,
+        );
     }
     _showMessage(message);
     refreshTransaction(ref, widget.transactionId);
@@ -119,7 +123,7 @@ class _RequestReturnButtonState extends ConsumerState<RequestReturnButton> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : const Icon(Icons.assignment_return_outlined),
-      label: const Text('Yêu cầu trả tài liệu'),
+      label: Text(AppLocalizations.of(context)!.borrowRequestReturnAction),
     );
   }
 }

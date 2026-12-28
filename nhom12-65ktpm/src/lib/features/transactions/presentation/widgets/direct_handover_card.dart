@@ -1,3 +1,5 @@
+import '../../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -41,7 +43,7 @@ class DirectHandoverCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Bàn giao trực tiếp',
+              AppLocalizations.of(context)!.handoverDirect,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
@@ -49,9 +51,11 @@ class DirectHandoverCard extends ConsumerWidget {
             Text(
               waiting
                   ? (details.canReviewDirectHandover
-                        ? 'Người giao đã nộp minh chứng. Hãy xem ảnh trước khi xác nhận nhận tài liệu.'
-                        : 'Đang chờ người nhận xác nhận.')
-                  : 'Người giao đang chuẩn bị ảnh minh chứng và đối chiếu QR.',
+                        ? AppLocalizations.of(context)!
+                              .handoverReviewEvidenceHint
+                        : AppLocalizations.of(context)!
+                              .handoverWaitingForReceiver)
+                  : AppLocalizations.of(context)!.handoverPreparingEvidence,
             ),
             if (details.canReviewDirectHandover) ...[
               const SizedBox(height: 12),
@@ -59,7 +63,9 @@ class DirectHandoverCard extends ConsumerWidget {
                 key: const Key('review-direct-handover'),
                 onPressed: () => open(AppRoutes.receiverAck(handover.id)),
                 icon: const Icon(Icons.fact_check_outlined),
-                label: const Text('Xem minh chứng và xác nhận nhận'),
+                label: Text(
+                  AppLocalizations.of(context)!.handoverReviewAndConfirm,
+                ),
               ),
             ],
             if (details.canPrepareDirectHandover) ...[
@@ -68,7 +74,9 @@ class DirectHandoverCard extends ConsumerWidget {
                 key: const Key('prepare-direct-handover'),
                 onPressed: () => open(AppRoutes.prepareHandover(handover.id)),
                 icon: const Icon(Icons.photo_camera_outlined),
-                label: const Text('Tiếp tục chuẩn bị bàn giao'),
+                label: Text(
+                  AppLocalizations.of(context)!.handoverContinuePreparation,
+                ),
               ),
             ],
           ],

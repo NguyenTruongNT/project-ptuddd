@@ -1,5 +1,8 @@
+import '../../../core/errors/app_error.dart';
+import '../../../l10n/app_localizations.dart';
 import 'handover_summary_card.dart';
 import 'handover_meeting_panel.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,10 +24,7 @@ import '../providers/handover_providers.dart';
 /// Người nhận (Receiver) kiểm tra ảnh minh chứng của người giao,
 /// bấm "Xác nhận đã nhận" hoặc "Từ chối / Báo sự cố".
 class ReceiverAckPage extends ConsumerStatefulWidget {
-  const ReceiverAckPage({
-    super.key,
-    required this.handoverId,
-  });
+  const ReceiverAckPage({super.key, required this.handoverId});
 
   final String handoverId;
 
@@ -35,7 +35,7 @@ class ReceiverAckPage extends ConsumerStatefulWidget {
 class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
     with WidgetsBindingObserver {
   bool _isActionInProgress = false;
-  String? _errorMessage;
+  String Function(AppLocalizations)? _errorMessage;
   DateTime? _scheduledRefreshForExpiry;
 
   @override
@@ -90,7 +90,7 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
           TextButton.icon(
             onPressed: _refreshSignedUrls,
             icon: const Icon(Icons.refresh, size: 18),
-            label: const Text('Thử lại'),
+            label: Text(AppLocalizations.of(context)!.commonRetryAction),
           ),
         ],
       ),
@@ -101,14 +101,17 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xác nhận nhận tài liệu'),
-        content: const Text(
-          'Bạn xác nhận đã gặp người giao, nhận đúng tài liệu và kiểm tra tình trạng sách?\n\n'
-          'Sau khi xác nhận, quyền giữ sách (holder) sẽ chính thức được chuyển sang bạn.',
-        ),
+        title: Text(AppLocalizations.of(ctx)!.handoverConfirmReceiptTitle),
+        content: Text(AppLocalizations.of(ctx)!.handoverConfirmReceiptHint),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Xác nhận đã nhận')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(AppLocalizations.of(ctx)!.commonCancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(AppLocalizations.of(ctx)!.handoverConfirmReceived),
+          ),
         ],
       ),
     );
@@ -121,9 +124,13 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
     });
 
     final repo = ref.read(handoverRepositoryProvider);
-    final idempotencyKey = 'confirm-receipt-${widget.handoverId}-${DateTime.now().millisecondsSinceEpoch}';
+    final idempotencyKey =
+        'confirm-receipt-${widget.handoverId}-${DateTime.now().millisecondsSinceEpoch}';
 
-    final result = await repo.confirmReceipt(widget.handoverId, idempotencyKey: idempotencyKey);
+    final result = await repo.confirmReceipt(
+      widget.handoverId,
+      idempotencyKey: idempotencyKey,
+    );
 
     if (!mounted) return;
     setState(() => _isActionInProgress = false);
@@ -133,15 +140,17 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
         refreshHandover(ref, widget.handoverId);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Xác nhận nhận tài liệu thành công!'),
+            content: Text(
+              AppLocalizations.of(context)!.handoverReceiptConfirmed,
+            ),
             backgroundColor: Colors.green,
             duration: const Duration(seconds: 3),
           ),
         );
         context.pop();
-      case CommandError(:final safeMessage):
+      case CommandError(:final code, :final safeMessage):
         setState(() {
-          _errorMessage = safeMessage;
+          _errorMessage = (t) => domainErrorMessage(code, safeMessage, t);
         });
     }
   }
@@ -152,40 +161,47 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Từ chối nhận tài liệu & Báo sự cố'),
+        title: Text(AppLocalizations.of(ctx)!.handoverRejectTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Vui lòng nhập rõ lý do từ chối (sai sách, sách hư hỏng, chưa gặp người giao...):',
+            Text(
+              AppLocalizations.of(ctx)!.handoverRejectHint,
               style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: reasonController,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Lý do từ chối *',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(ctx)!.handoverRejectReason,
                 border: OutlineInputBorder(),
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(AppLocalizations.of(ctx)!.commonCancelAction),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () {
               if (reasonController.text.trim().isEmpty) {
                 ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(content: Text('Vui lòng nhập lý do từ chối cụ thể.')),
+                  SnackBar(
+                    content: Text(
+                      AppLocalizations.of(ctx)!.handoverRejectReasonRequired,
+                    ),
+                  ),
                 );
                 return;
               }
               Navigator.pop(ctx, true);
             },
-            child: const Text('Xác nhận từ chối'),
+            child: Text(AppLocalizations.of(ctx)!.handoverConfirmRejection),
           ),
         ],
       ),
@@ -199,7 +215,8 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
     });
 
     final repo = ref.read(handoverRepositoryProvider);
-    final idempotencyKey = 'refuse-${widget.handoverId}-${DateTime.now().millisecondsSinceEpoch}';
+    final idempotencyKey =
+        'refuse-${widget.handoverId}-${DateTime.now().millisecondsSinceEpoch}';
 
     final result = await repo.refuseReceipt(
       RefuseHandoverInput(
@@ -217,15 +234,17 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
         refreshHandover(ref, widget.handoverId);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Đã ghi nhận từ chối nhận và tạo sự cố.'),
+            content: Text(
+              AppLocalizations.of(context)!.handoverRejectedMessage,
+            ),
             backgroundColor: Colors.orange.shade800,
             duration: const Duration(seconds: 3),
           ),
         );
         context.pushReplacement(AppRoutes.issues);
-      case CommandError(:final safeMessage):
+      case CommandError(:final code, :final safeMessage):
         setState(() {
-          _errorMessage = safeMessage;
+          _errorMessage = (t) => domainErrorMessage(code, safeMessage, t);
         });
     }
   }
@@ -235,8 +254,9 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
     final theme = Theme.of(context);
     final currentUserId = ref.watch(demoViewerIdProvider);
     final handoverAsync = ref.watch(handoverDetailsProvider(widget.handoverId));
-    final signedUrlsAsync =
-        ref.watch(handoverEvidenceSignedUrlsProvider(widget.handoverId));
+    final signedUrlsAsync = ref.watch(
+      handoverEvidenceSignedUrlsProvider(widget.handoverId),
+    );
     final currentEvidence = signedUrlsAsync.asData?.value;
     final now = ref.watch(evidenceClockProvider)();
     if (currentEvidence != null &&
@@ -251,24 +271,31 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
     }
 
     return FeatureScaffold(
-      title: 'Xác nhận nhận tài liệu',
+      title: AppLocalizations.of(context)!.handoverConfirmReceiptTitle,
       fallbackLocation: AppRoutes.deliveries,
       body: handoverAsync.when(
         loading: () => const StudyLoading(),
         error: (err, stack) => StudyError(
-          onRetry: () => ref.invalidate(handoverDetailsProvider(widget.handoverId)),
+          onRetry: () =>
+              ref.invalidate(handoverDetailsProvider(widget.handoverId)),
         ),
         data: (handover) {
           if (handover == null) {
-            return const StudyEmpty(message: 'Không tìm thấy lượt bàn giao này.');
+            return StudyEmpty(
+              message: AppLocalizations.of(context)!.handoverNotFound,
+            );
           }
 
           final isReceiver = handover.toUserId == currentUserId;
           final statusColor = handoverStatusColor(handover.status);
-          final statusLabel = handoverStatusLabelVi(handover.status);
+          final statusLabel = handoverStatusLabelVi(
+            handover.status,
+            l10n: AppLocalizations.of(context)!,
+          );
 
           final hasEvidence = handover.evidencePhotoCount > 0;
-          final canConfirm = handover.status == HandoverStatus.awaitingReceiverConfirmation;
+          final canConfirm =
+              handover.status == HandoverStatus.awaitingReceiverConfirmation;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -277,7 +304,12 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
               children: [
                 HandoverMeetingPanel(handover: handover),
                 // Thẻ thông tin chặng
-                HandoverSummaryCard(handover: handover, viewer: currentUserId, statusLabel: statusLabel, statusColor: statusColor),
+                HandoverSummaryCard(
+                  handover: handover,
+                  viewer: currentUserId,
+                  statusLabel: statusLabel,
+                  statusColor: statusColor,
+                ),
                 const SizedBox(height: 16),
 
                 if (_errorMessage != null) ...[
@@ -288,7 +320,10 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: Colors.red.shade200),
                     ),
-                    child: Text(_errorMessage!, style: const TextStyle(color: Colors.red)),
+                    child: Text(
+                      _errorMessage!(AppLocalizations.of(context)!),
+                      style: const TextStyle(color: Colors.red),
+                    ),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -296,7 +331,9 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                 // Ảnh minh chứng người giao đã nộp
                 Card(
                   elevation: 1,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -307,14 +344,22 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                           children: [
                             Expanded(
                               child: Text(
-                                'Ảnh minh chứng người giao',
-                                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                AppLocalizations.of(context)!
+                                    .handoverSenderEvidence,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                             Text(
                               hasEvidence
-                                  ? '${handover.evidencePhotoCount} ảnh minh chứng'
-                                  : 'Chưa có ảnh',
+                                  ? AppLocalizations.of(
+                                      context,
+                                    )!.handoverEvidencePhotoCount(
+                                      (handover.evidencePhotoCount).toString(),
+                                    )
+                                  : AppLocalizations.of(context)!
+                                        .handoverNoPhotos,
                               style: TextStyle(
                                 color: hasEvidence ? Colors.green : Colors.red,
                                 fontWeight: FontWeight.bold,
@@ -331,7 +376,8 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                               child: Center(child: CircularProgressIndicator()),
                             ),
                             error: (_, _) => _buildEvidenceErrorBox(
-                              'Không tải được ảnh minh chứng từ Storage. Vui lòng thử lại.',
+                              AppLocalizations.of(context)!
+                                  .handoverEvidenceStorageError,
                             ),
                             data: (evidence) {
                               if (evidence.isDemoMode) {
@@ -339,21 +385,42 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
-                                    for (var i = 1; i <= handover.evidencePhotoCount; i++)
+                                    for (
+                                      var i = 1;
+                                      i <= handover.evidencePhotoCount;
+                                      i++
+                                    )
                                       Container(
                                         width: 90,
                                         height: 90,
                                         decoration: BoxDecoration(
                                           color: Colors.green.shade50,
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: Colors.green.shade300),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          border: Border.all(
+                                            color: Colors.green.shade300,
+                                          ),
                                         ),
                                         child: Column(
-                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
                                           children: [
-                                            const Icon(Icons.verified, color: Colors.green, size: 32),
+                                            const Icon(
+                                              Icons.verified,
+                                              color: Colors.green,
+                                              size: 32,
+                                            ),
                                             const SizedBox(height: 4),
-                                            Text('Minh chứng $i', style: const TextStyle(fontSize: 11)),
+                                            Text(
+                                              AppLocalizations.of(context)!
+                                                  .handoverEvidenceIndex(
+                                                    (i).toString(),
+                                                  ),
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                              ),
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -362,7 +429,8 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                               }
                               if (evidence.urls.isEmpty) {
                                 return _buildEvidenceErrorBox(
-                                  'Không thể tải liên kết ảnh minh chứng. Vui lòng thử lại.',
+                                  AppLocalizations.of(context)!
+                                      .handoverEvidenceLinkError,
                                 );
                               }
                               return Column(
@@ -382,28 +450,46 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                                                   url,
                                                   fit: BoxFit.contain,
                                                   errorBuilder: (_, _, _) => Padding(
-                                                    padding: const EdgeInsets.all(24),
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                          24,
+                                                        ),
                                                     child: Column(
-                                                      mainAxisSize: MainAxisSize.min,
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
                                                       children: [
                                                         const Icon(
-                                                          Icons.broken_image_outlined,
+                                                          Icons
+                                                              .broken_image_outlined,
                                                           color: Colors.red,
                                                           size: 40,
                                                         ),
-                                                        const SizedBox(height: 8),
-                                                        const Text(
-                                                          'Không tải được ảnh. Liên kết có thể đã hết hạn.',
-                                                          textAlign: TextAlign.center,
+                                                        const SizedBox(
+                                                          height: 8,
                                                         ),
-                                                        const SizedBox(height: 12),
+                                                        Text(
+                                                          AppLocalizations.of(
+                                                            context,
+                                                          )!.handoverEvidenceExpired,
+                                                          textAlign:
+                                                              TextAlign.center,
+                                                        ),
+                                                        const SizedBox(
+                                                          height: 12,
+                                                        ),
                                                         TextButton.icon(
                                                           onPressed: () {
                                                             Navigator.pop(ctx);
                                                             _refreshSignedUrls();
                                                           },
-                                                          icon: const Icon(Icons.refresh),
-                                                          label: const Text('Thử lại'),
+                                                          icon: const Icon(
+                                                            Icons.refresh,
+                                                          ),
+                                                          label: Text(
+                                                            AppLocalizations.of(
+                                                              context,
+                                                            )!.commonRetryAction,
+                                                          ),
                                                         ),
                                                       ],
                                                     ),
@@ -416,8 +502,11 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                                             width: 96,
                                             height: 96,
                                             decoration: BoxDecoration(
-                                              borderRadius: BorderRadius.circular(8),
-                                              border: Border.all(color: Colors.green.shade300),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              border: Border.all(
+                                                color: Colors.green.shade300,
+                                              ),
                                             ),
                                             clipBehavior: Clip.antiAlias,
                                             child: Image.network(
@@ -427,15 +516,29 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                                                 onTap: _refreshSignedUrls,
                                                 child: Container(
                                                   color: Colors.red.shade50,
-                                                  padding: const EdgeInsets.all(6),
-                                                  child: const Column(
-                                                    mainAxisAlignment: MainAxisAlignment.center,
+                                                  padding: const EdgeInsets.all(
+                                                    6,
+                                                  ),
+                                                  child: Column(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
                                                     children: [
-                                                      Icon(Icons.broken_image_outlined, color: Colors.red, size: 24),
+                                                      Icon(
+                                                        Icons
+                                                            .broken_image_outlined,
+                                                        color: Colors.red,
+                                                        size: 24,
+                                                      ),
                                                       SizedBox(height: 4),
                                                       Text(
-                                                        'Thử lại',
-                                                        style: TextStyle(color: Colors.red, fontSize: 11),
+                                                        AppLocalizations.of(
+                                                          context,
+                                                        )!.commonRetryAction,
+                                                        style: TextStyle(
+                                                          color: Colors.red,
+                                                          fontSize: 11,
+                                                        ),
                                                       ),
                                                     ],
                                                   ),
@@ -449,7 +552,10 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                                   if (evidence.hasPartialFailure) ...[
                                     const SizedBox(height: 10),
                                     _buildEvidenceErrorBox(
-                                      'Không tải được ${evidence.failedCount} ảnh minh chứng. Vui lòng thử lại.',
+                                      AppLocalizations.of(context)!
+                                          .handoverEvidenceFailedCount(
+                                            (evidence.failedCount).toString(),
+                                          ),
                                     ),
                                   ],
                                 ],
@@ -463,13 +569,14 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                               color: Colors.amber.shade50,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Row(
+                            child: Row(
                               children: [
                                 Icon(Icons.warning_amber, color: Colors.amber),
                                 SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'Người giao chưa nộp ảnh minh chứng thực tế. Bạn không nên xác nhận nhận sách trước khi có ảnh.',
+                                    AppLocalizations.of(context)!
+                                        .handoverNoEvidenceWarning,
                                     style: TextStyle(fontSize: 13),
                                   ),
                                 ),
@@ -484,7 +591,8 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                 const SizedBox(height: 24),
 
                 // Các nút hành động cho bên nhận
-                if (isReceiver && handover.status != HandoverStatus.confirmed) ...[
+                if (isReceiver &&
+                    handover.status != HandoverStatus.confirmed) ...[
                   // Nút 1: Xác nhận đã nhận
                   FilledButton.icon(
                     onPressed: (_isActionInProgress || !canConfirm)
@@ -494,27 +602,45 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Icon(Icons.check_circle_outline),
-                    label: const Text('Xác nhận đã nhận tài liệu'),
+                    label: Text(
+                      AppLocalizations.of(context)!
+                          .handoverConfirmMaterialReceived,
+                    ),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       backgroundColor: const Color(0xFF16A34A),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
 
                   // Nút 2: Từ chối / Báo sự cố
                   OutlinedButton.icon(
-                    onPressed: _isActionInProgress ? null : () => _handleRefuseReceipt(handover),
-                    icon: const Icon(Icons.report_problem_outlined, color: Colors.red),
-                    label: const Text('Từ chối / Báo sự cố', style: TextStyle(color: Colors.red)),
+                    onPressed: _isActionInProgress
+                        ? null
+                        : () => _handleRefuseReceipt(handover),
+                    icon: const Icon(
+                      Icons.report_problem_outlined,
+                      color: Colors.red,
+                    ),
+                    label: Text(
+                      AppLocalizations.of(context)!.handoverRejectAction,
+                      style: TextStyle(color: Colors.red),
+                    ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       side: const BorderSide(color: Colors.red),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ] else if (handover.status == HandoverStatus.confirmed) ...[
@@ -525,14 +651,17 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: Colors.green.shade300),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.check_circle, color: Colors.green),
                         SizedBox(width: 8),
                         Text(
-                          'Lượt bàn giao này đã hoàn tất thành công.',
-                          style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+                          AppLocalizations.of(context)!.handoverCompletedHint,
+                          style: TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -545,6 +674,4 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
       ),
     );
   }
-
-
 }

@@ -34,7 +34,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
   bool _differentAccount = false;
   bool _requiresSignIn = false;
   Timer? _cooldown;
-  String? _error, _currentError, _nextError, _notice;
+  String Function(AppLocalizations)? _error, _currentError, _nextError, _notice;
   PasswordChangeOutcome? _outcome;
   bool get _same =>
       mounted &&
@@ -137,20 +137,20 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
               'bad_jwt',
             }.contains(code)) {
           _requiresSignIn = true;
-          _error = t.authPasswordChangeSessionExpired;
+          _error = (t) => t.authPasswordChangeSessionExpired;
         } else if (code == 'current_password_mismatch' ||
             code == 'current_password_invalid' ||
             code == 'current_password_required') {
-          _currentError = t.authCurrentPasswordWrong;
+          _currentError = (t) => t.authCurrentPasswordWrong;
         } else if (code == 'same_password') {
-          _nextError = t.authPasswordDifferent;
+          _nextError = (t) => t.authPasswordDifferent;
         } else if (code == 'weak_password') {
-          _nextError = t.authWeakPassword;
+          _nextError = (t) => t.authWeakPassword;
         } else if (code == 'reauthentication_needed' ||
             code == 'reauthentication_not_valid') {
-          _error = t.authReauthenticationRequired;
+          _error = (t) => t.authReauthenticationRequired;
         } else {
-          _error = authErrorMessage(e, t);
+          _error = (t) => authErrorMessage(e, t);
         }
       });
       if (_scroll.hasClients) {
@@ -170,7 +170,6 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
 
   Future<void> _recover(String email) async {
     if (_busy || !_same || (_cooldown?.isActive ?? false)) return;
-    final t = AppLocalizations.of(context)!;
     setState(() {
       _busy = true;
       _error = null;
@@ -182,13 +181,13 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
           .requestPasswordReset(email)
           .timeout(const Duration(seconds: 20));
       if (_same) {
-        setState(() => _notice = t.authResetSent);
+        setState(() => _notice = (t) => t.authResetSent);
         _cooldown = Timer(const Duration(minutes: 1), () {
           if (mounted) setState(() {});
         });
       }
     } catch (e) {
-      if (_same) setState(() => _error = authErrorMessage(e, t));
+      if (_same) setState(() => _error = (t) => authErrorMessage(e, t));
     } finally {
       if (mounted) {
         _clear();
@@ -283,9 +282,9 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                             t.authRepeatNewPassword,
                           ][i],
                           errorText: i == 0
-                              ? _currentError
+                              ? _currentError?.call(t)
                               : i == 1
-                              ? _nextError
+                              ? _nextError?.call(t)
                               : null,
                           suffixIcon: IconButton(
                             tooltip: _hidden[i]
@@ -348,13 +347,13 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                   if (_notice != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(_notice!),
+                      child: Text(_notice!(t)),
                     ),
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        _error!,
+                        _error!(t),
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                         ),

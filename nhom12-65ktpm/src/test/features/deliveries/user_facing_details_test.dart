@@ -34,7 +34,12 @@ void main() {
       applicantName: 'Đăng',
     ),
   ];
-  Future<void> open(WidgetTester t, String viewer, {double scale = 1}) async {
+  Future<void> open(
+    WidgetTester t,
+    String viewer, {
+    double scale = 1,
+    String localeCode = 'vi',
+  }) async {
     t.view.physicalSize = const Size(360, 800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
@@ -60,7 +65,7 @@ void main() {
         child: MaterialApp.router(
           routerConfig: router,
           theme: StudyShareTheme.build(Brightness.light),
-          locale: const Locale('vi'),
+          locale: Locale(localeCode),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (c, w) => MediaQuery(
@@ -105,6 +110,19 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
   });
+  testWidgets(
+    'English mobile layout supports large text and preserves participant names',
+    (t) async {
+      await open(t, 'sender-private', scale: 1.6, localeCode: 'en');
+      expect(find.text('Trường (You)'), findsOneWidget);
+      for (var i = 0; i < 4; i++) {
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -480));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+      }
+      expect(find.text('Select this person'), findsOneWidget);
+    },
+  );
   testWidgets('Mã bàn giao chỉ có trong mục hỗ trợ mở theo yêu cầu', (t) async {
     const h = Handover(
       id: 'handover-private',
@@ -117,6 +135,10 @@ void main() {
     );
     await t.pumpWidget(
       MaterialApp(
+        locale: const Locale('vi'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+
         home: Scaffold(
           body: SingleChildScrollView(
             child: HandoverSummaryCard(

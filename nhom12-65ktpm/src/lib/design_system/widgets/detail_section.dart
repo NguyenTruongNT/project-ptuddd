@@ -1,13 +1,28 @@
+import '../../l10n/app_localizations_vi.dart';
+import '../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Chỉ dùng tên được read model cấp; ID vẫn dùng cho quyền và điều hướng.
-String participantLabel(String id, String? name, String viewer) {
+String participantLabel(
+  String id,
+  String? name,
+  String viewer, {
+  AppLocalizations? l10n,
+}) {
   final label = name?.trim();
-  final display = label == null || label.isEmpty
-      ? 'Thành viên StudyShare'
+  final display =
+      label == null ||
+          label.isEmpty ||
+          label == AppLocalizationsVi().commonMember
+      ? (l10n ?? AppLocalizationsVi()).commonMember
       : label;
-  return id == viewer ? '$display (Bạn)' : display;
+  return id == viewer
+      ? (l10n ?? AppLocalizationsVi()).commonParticipantYou(
+          (display).toString(),
+        )
+      : display;
 }
 
 class DetailSection extends StatelessWidget {
@@ -41,7 +56,7 @@ class SupportReference extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExpansionTile(
     tilePadding: EdgeInsets.zero,
-    title: const Text('Thông tin hỗ trợ'),
+    title: Text(AppLocalizations.of(context)!.supportInformation),
     children: [
       for (final entry in references.entries)
         ListTile(
@@ -49,13 +64,17 @@ class SupportReference extends StatelessWidget {
           title: Text(entry.key),
           subtitle: SelectableText(entry.value),
           trailing: IconButton(
-            tooltip: 'Sao chép mã tham chiếu',
+            tooltip: AppLocalizations.of(context)!.supportCopyReference,
             icon: const Icon(Icons.copy_outlined),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: entry.value));
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Đã sao chép mã tham chiếu.')),
+                  SnackBar(
+                    content: Text(
+                      AppLocalizations.of(context)!.supportReferenceCopied,
+                    ),
+                  ),
                 );
               }
             },

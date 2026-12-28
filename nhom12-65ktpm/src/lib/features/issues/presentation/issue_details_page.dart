@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +8,8 @@ import '../../../app/app_routes.dart';
 import '../../../core/contracts/models/issue.dart';
 import '../../../design_system/widgets/study_async_view.dart';
 import '../../../design_system/widgets/study_empty.dart';
-import '../../transactions/domain/transaction_labels.dart' show formatServerTimeVn;
+import '../../transactions/domain/transaction_labels.dart'
+    show formatServerTimeVn;
 import '../domain/issue_labels.dart';
 import '../providers/issue_providers.dart';
 import 'widgets/issue_actions.dart';
@@ -34,13 +37,15 @@ class IssueDetailsPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Chi tiết sự cố')),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)!.issueDetailsTitle),
+      ),
       body: StudyAsyncView<IssueDetails?>(
         value: details,
         onRetry: () => ref.invalidate(issueDetailsProvider(issueId)),
         // Không phân biệt "không tồn tại" và "không có quyền" để tránh lộ dữ liệu.
         isEmpty: (data) => data == null,
-        emptyMessage: noAccessMessage,
+        emptyMessage: AppLocalizations.of(context)!.issueNoAccess,
         builder: (data) => RefreshIndicator(
           onRefresh: refresh,
           child: _DetailsBody(details: data!),
@@ -114,16 +119,26 @@ class _HeaderCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(issue.reason, style: textTheme.bodyMedium),
             const SizedBox(height: 10),
-            Text(issueProgressVi(details), style: textTheme.bodyMedium),
+            Text(
+              issueProgressVi(details, l10n: AppLocalizations.of(context)!),
+              style: textTheme.bodyMedium,
+            ),
             const SizedBox(height: 4),
             Text(
-              '${issueRelationLabelVi(details)} · mở lúc '
-              '${formatServerTimeVn(issue.openedAt)}',
+              AppLocalizations.of(context)!.issueOpenedAt(
+                (issueRelationLabelVi(
+                  details,
+                  l10n: AppLocalizations.of(context)!,
+                )).toString(),
+                (formatServerTimeVn(issue.openedAt)).toString(),
+              ),
               style: textTheme.bodySmall,
             ),
             if (issue.resolvedAt != null)
               Text(
-                'Giải quyết lúc ${formatServerTimeVn(issue.resolvedAt!)}',
+                AppLocalizations.of(context)!.issueResolvedAt(
+                  (formatServerTimeVn(issue.resolvedAt!)).toString(),
+                ),
                 style: textTheme.bodySmall,
               ),
             // C chỉ liên quan tới một chặng, không được xem toàn bộ giao dịch.
@@ -132,10 +147,13 @@ class _HeaderCard extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
-                  onPressed: () => context
-                      .push(AppRoutes.transactionDetails(issue.transactionId)),
+                  onPressed: () => context.push(
+                    AppRoutes.transactionDetails(issue.transactionId),
+                  ),
                   icon: const Icon(Icons.receipt_long_outlined),
-                  label: const Text('Xem giao dịch'),
+                  label: Text(
+                    AppLocalizations.of(context)!.issueViewTransaction,
+                  ),
                 ),
               ),
             ],
@@ -156,13 +174,16 @@ class _ProposalCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     return _Section(
-      title: 'Phương án giải quyết (bản ${proposal.revision})',
+      title: AppLocalizations.of(context)!
+          .issueResolutionRevision((proposal.revision).toString()),
       children: [
         Text(proposal.summary, style: textTheme.bodyMedium),
         const SizedBox(height: 4),
         Text(
-          '${proposal.proposedByDisplayName} đề xuất lúc '
-          '${formatServerTimeVn(proposal.proposedAt)}',
+          AppLocalizations.of(context)!.issueProposedAt(
+            (proposal.proposedByDisplayName).toString(),
+            (formatServerTimeVn(proposal.proposedAt)).toString(),
+          ),
           style: textTheme.bodySmall,
         ),
         const SizedBox(height: 10),
@@ -184,9 +205,14 @@ class _ProposalCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     consent.isApproved
-                        ? '${consent.participantDisplayName} đã xác nhận lúc '
-                            '${formatServerTimeVn(consent.approvedAt!)}'
-                        : '${consent.participantDisplayName} chưa xác nhận',
+                        ? AppLocalizations.of(context)!.issueConsentAt(
+                            (consent.participantDisplayName).toString(),
+                            (formatServerTimeVn(consent.approvedAt!))
+                                .toString(),
+                          )
+                        : AppLocalizations.of(context)!.issueConsentPending(
+                            (consent.participantDisplayName).toString(),
+                          ),
                     style: textTheme.bodyMedium,
                   ),
                 ),
@@ -206,12 +232,12 @@ class _TimelineSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final timeline = ref.watch(issueTimelineProvider(issueId));
     return _Section(
-      title: 'Diễn biến',
+      title: AppLocalizations.of(context)!.issueHistory,
       children: [
         StudyAsyncView<List<IssueEventItem>>(
           value: timeline,
           isEmpty: (events) => events.isEmpty,
-          emptyMessage: 'Chưa có sự kiện nào.',
+          emptyMessage: AppLocalizations.of(context)!.commonNoEvents,
           onRetry: () => ref.invalidate(issueTimelineProvider(issueId)),
           builder: (events) => events.isEmpty
               ? const StudyEmpty()

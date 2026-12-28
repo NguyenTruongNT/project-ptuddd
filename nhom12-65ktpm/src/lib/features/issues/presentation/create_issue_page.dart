@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,18 +32,21 @@ class CreateIssuePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final id = transactionId;
     return Scaffold(
-      appBar: AppBar(title: const Text('Báo sự cố')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.issueReport)),
       body: id == null || id.isEmpty
-          ? const _Message(noAccessMessage)
+          ? _Message(AppLocalizations.of(context)!.issueReportNoAccess)
           : StudyAsyncView<TransactionDetails?>(
               value: ref.watch(issueTransactionContextProvider(id)),
-              onRetry: () => ref.invalidate(issueTransactionContextProvider(id)),
+              onRetry: () =>
+                  ref.invalidate(issueTransactionContextProvider(id)),
               // Không phân biệt "không tồn tại" và "không có quyền" để tránh lộ dữ liệu.
               isEmpty: (data) => data == null,
-              emptyMessage: noAccessMessage,
+              emptyMessage: AppLocalizations.of(context)!.issueReportNoAccess,
               builder: (details) => details!.can(TransactionAction.reportIssue)
                   ? _IssueForm(details: details, handoverId: handoverId)
-                  : const _Message('Giao dịch này hiện không nhận báo sự cố.'),
+                  : _Message(
+                      AppLocalizations.of(context)!.issueReportUnavailable,
+                    ),
             ),
     );
   }
@@ -53,11 +58,11 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(text, textAlign: TextAlign.center),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(text, textAlign: TextAlign.center),
+    ),
+  );
 }
 
 class _IssueForm extends ConsumerStatefulWidget {
@@ -75,7 +80,7 @@ class _IssueFormState extends ConsumerState<_IssueForm> {
 
   final _controller = TextEditingController();
   IssueType _type = IssueType.wrongCondition;
-  String? _error;
+  String Function(AppLocalizations)? _error;
   bool _busy = false;
 
   // Giữ key khi timeout/mất mạng để retry không tạo Issue thứ hai; đổi nội dung
@@ -93,7 +98,7 @@ class _IssueFormState extends ConsumerState<_IssueForm> {
     if (_busy) return;
     final reason = _controller.text.trim();
     if (reason.isEmpty) {
-      setState(() => _error = 'Vui lòng mô tả sự cố.');
+      setState(() => _error = (t) => t.issueDescriptionRequired);
       return;
     }
     setState(() {
@@ -119,8 +124,7 @@ class _IssueFormState extends ConsumerState<_IssueForm> {
       result = await repo.reportIssue(input, idempotencyKey: _pendingKey!);
     } catch (_) {
       // Không biết server đã ghi hay chưa: không báo thành công.
-      result = const CommandError(DomainErrorCode.timeoutUnknown,
-          'Chưa rõ kết quả. Hãy bấm gửi lại để kiểm tra với máy chủ.');
+      result = CommandError(DomainErrorCode.timeoutUnknown, '');
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -133,7 +137,8 @@ class _IssueFormState extends ConsumerState<_IssueForm> {
         // Sau ACK mới chuyển sang chi tiết sự cố (SCR-23), thay thế màn gửi.
         context.pushReplacement(AppRoutes.issueDetails(data.id));
       case CommandError(:final code, :final safeMessage):
-        final retryable = code == DomainErrorCode.timeoutUnknown ||
+        final retryable =
+            code == DomainErrorCode.timeoutUnknown ||
             code == DomainErrorCode.networkUnavailable;
         if (!retryable) {
           _pendingKey = null;
@@ -141,7 +146,17 @@ class _IssueFormState extends ConsumerState<_IssueForm> {
         }
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(safeMessage)));
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                domainErrorMessage(
+                  code,
+                  safeMessage,
+                  AppLocalizations.of(context)!,
+                ),
+              ),
+            ),
+          );
         refreshIssue(ref, transactionId: widget.details.id);
     }
   }
@@ -159,13 +174,16 @@ class _IssueFormState extends ConsumerState<_IssueForm> {
             title: Text(details.materialTitle),
             subtitle: Text(
               widget.handoverId == null
-                  ? 'Sự cố của giao dịch này'
-                  : 'Sự cố của một lượt bàn giao trong giao dịch này',
+                  ? AppLocalizations.of(context)!.issueTransactionScope
+                  : AppLocalizations.of(context)!.issueHandoverScope,
             ),
           ),
         ),
         const SizedBox(height: 12),
-        Text('Loại sự cố', style: textTheme.titleSmall),
+        Text(
+          AppLocalizations.of(context)!.issueTypeField,
+          style: textTheme.titleSmall,
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -173,7 +191,9 @@ class _IssueFormState extends ConsumerState<_IssueForm> {
           children: [
             for (final type in IssueType.values)
               ChoiceChip(
-                label: Text(issueTypeLabelVi(type)),
+                label: Text(
+                  issueTypeLabelVi(type, l10n: AppLocalizations.of(context)!),
+                ),
                 selected: _type == type,
                 onSelected: _busy ? null : (_) => setState(() => _type = type),
               ),
@@ -187,23 +207,21 @@ class _IssueFormState extends ConsumerState<_IssueForm> {
           maxLength: _maxLength,
           maxLines: 5,
           decoration: InputDecoration(
-            labelText: 'Mô tả sự cố',
+            labelText: AppLocalizations.of(context)!.issueDescriptionField,
             alignLabelWithHint: true,
-            errorText: _error,
+            errorText: _error?.call(AppLocalizations.of(context)!),
             border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 8),
-        const _Notice(
+        _Notice(
           icon: Icons.info_outline,
-          text: 'Báo sự cố không thay đổi người sở hữu, người đang giữ tài liệu, '
-              'hạn trả hay thanh toán. Các bên sẽ cùng thống nhất phương án giải quyết.',
+          text: AppLocalizations.of(context)!.issueReportDisclaimer,
         ),
         const SizedBox(height: 8),
-        const _Notice(
+        _Notice(
           icon: Icons.photo_camera_outlined,
-          text: 'Ảnh bằng chứng (tùy chọn) sẽ được bổ sung cùng phần bàn giao. '
-              'Ảnh luôn được lưu riêng tư, chỉ các bên liên quan mới xem được.',
+          text: AppLocalizations.of(context)!.issueEvidenceHint,
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
@@ -215,7 +233,7 @@ class _IssueFormState extends ConsumerState<_IssueForm> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.send_outlined),
-          label: const Text('Gửi báo cáo'),
+          label: Text(AppLocalizations.of(context)!.issueSubmitReport),
         ),
       ],
     );

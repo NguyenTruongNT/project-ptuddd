@@ -122,13 +122,13 @@ class ProfilePage extends ConsumerWidget {
               _link(
                 context,
                 Icons.route_outlined,
-                'Danh mục 26 màn hình (demo)',
+                AppLocalizations.of(context)!.demoScreenCatalog,
                 AppRoutes.screenCatalog,
               ),
               _link(
                 context,
                 Icons.storage_outlined,
-                'Xem dữ liệu mô phỏng (demo)',
+                AppLocalizations.of(context)!.demoViewData,
                 AppRoutes.mockPreview,
               ),
             ],

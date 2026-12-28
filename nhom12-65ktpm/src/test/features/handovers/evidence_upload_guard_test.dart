@@ -1,3 +1,5 @@
+import 'package:studyshare/l10n/app_localizations.dart';
+
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -80,7 +82,12 @@ void main() {
             MockHandoverRepository(actorId: MockFixtures.userA, store: store),
           ),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(
+          locale: const Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
       ),
     );
     await tester.pumpAndSettle();

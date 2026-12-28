@@ -45,10 +45,10 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
   bool _obscure = true;
   bool _obscureConfirmation = true;
   bool _validationAttempted = false;
-  String? _error;
-  String? _emailError;
-  String? _passwordError;
-  String? _message;
+  String Function(AppLocalizations)? _error;
+  String Function(AppLocalizations)? _emailError;
+  String Function(AppLocalizations)? _passwordError;
+  String Function(AppLocalizations)? _message;
   Timer? _cooldown;
 
   @override
@@ -74,6 +74,17 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
         ? null
         : {'from': safeAuthDestination(widget.returnTo)},
   ).toString();
+
+  void _backToSignIn() {
+    if (_busy) return;
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    if (widget.flow == AuthFlow.forgotPassword && router.canPop()) {
+      router.pop();
+    } else {
+      router.go(_location(AppRoutes.signIn));
+    }
+  }
 
   Future<void> _submit() async {
     if (_busy) return;
@@ -159,14 +170,14 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
         case AuthFlow.forgotPassword:
           await repository.requestPasswordReset(_email.text.trim());
           if (mounted) {
-            setState(() => _message = text.authResetSent);
+            setState(() => _message = (t) => t.authResetSent);
             feedback?.show(text.authResetSent);
             _startCooldown();
           }
         case AuthFlow.checkEmail:
           await repository.resendConfirmation(_email.text.trim());
           if (mounted) {
-            setState(() => _message = text.authConfirmationSent);
+            setState(() => _message = (t) => t.authConfirmationSent);
             feedback?.show(text.authConfirmationSent);
             _startCooldown();
           }
@@ -178,7 +189,7 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          final message = authErrorMessage(error, text);
+          String message(AppLocalizations t) => authErrorMessage(error, t);
           switch (authErrorTarget(error)) {
             case AuthErrorTarget.email:
               _emailError = message;
@@ -231,7 +242,7 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
       AuthFlow.checkEmail => text.authResend,
       AuthFlow.resetPassword => text.authUpdatePassword,
     };
-    return AuthPageLayout(
+    final page = AuthPageLayout(
       showMobileMessage: widget.flow == AuthFlow.signIn || signUp,
       title: title,
       subtitle: switch (widget.flow) {
@@ -242,9 +253,7 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
         AuthFlow.resetPassword => text.authNewPasswordSubtitle,
       },
       formKey: _form,
-      onBack: widget.flow == AuthFlow.signIn || _busy
-          ? null
-          : () => context.go(_location(AppRoutes.signIn)),
+      onBack: widget.flow == AuthFlow.signIn || _busy ? null : _backToSignIn,
       children: [
         if (!configured) ...[
           AuthMessage(
@@ -305,7 +314,7 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
               if (!hasPassword) _submit();
             },
             validator: (v) =>
-                _emailError ??
+                _emailError?.call(text) ??
                 (AuthValidation.validEmail(v ?? '')
                     ? null
                     : text.authInvalidEmail),
@@ -356,7 +365,7 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
                 ? AutovalidateMode.onUserInteraction
                 : AutovalidateMode.disabled,
             validator: (v) {
-              if (_passwordError != null) return _passwordError;
+              if (_passwordError != null) return _passwordError?.call(text);
               if ((v ?? '').isEmpty) return text.authRequiredPassword;
               if (!signUp && !reset) return null;
               final missing = AuthValidation.missingPasswordRequirements(v!);
@@ -378,7 +387,7 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
               child: TextButton(
                 onPressed: _busy
                     ? null
-                    : () => context.go(_location(AppRoutes.forgotPassword)),
+                    : () => context.push(_location(AppRoutes.forgotPassword)),
                 child: Text(text.authForgot),
               ),
             )
@@ -445,8 +454,8 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
           ),
           const SizedBox(height: 16),
         ],
-        if (_error != null) AuthMessage(_error!, error: true),
-        if (_message != null) AuthMessage(_message!),
+        if (_error != null) AuthMessage(_error!(text), error: true),
+        if (_message != null) AuthMessage(_message!(text)),
         if (_cooldown?.isActive ?? false)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -517,14 +526,25 @@ class _AuthFormPageState extends ConsumerState<AuthFormPage> {
                       StudyFeedbackHost.of(context)
                           ?.show(text.authSocialDeveloping),
           )
-        else
+        else if (widget.flow != AuthFlow.forgotPassword)
           TextButton(
-            onPressed: _busy
-                ? null
-                : () => context.go(_location(AppRoutes.signIn)),
+            onPressed: _busy ? null : _backToSignIn,
             child: Text(text.authBackToLogin),
           ),
       ],
+    );
+    // Deep link vào Quên mật khẩu có thể không có màn đăng nhập trong stack.
+    // Back khi đó phải về đăng nhập, không đóng ứng dụng hoặc làm mất đích đến.
+    return PopScope(
+      canPop:
+          widget.flow != AuthFlow.forgotPassword ||
+          (!_busy && (GoRouter.maybeOf(context)?.canPop() ?? false)),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.flow == AuthFlow.forgotPassword) {
+          _backToSignIn();
+        }
+      },
+      child: page,
     );
   }
 }
