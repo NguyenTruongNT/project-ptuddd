@@ -135,9 +135,12 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
           _hasMismatch = false;
         });
       case CommandError(:final safeMessage, :final code):
-        // BẤT BIẾN: QR Mismatch là hard block
+        // BẤT BIẾN: QR Mismatch là hard block; dùng đúng câu cảnh báo chuẩn
+        // theo tài liệu (Hình 3.14) kể cả khi chạy trên Supabase thật.
         setState(() {
-          _mismatchErrorMessage = safeMessage;
+          _mismatchErrorMessage = code == DomainErrorCode.qrMismatch
+              ? 'Mã QR không khớp với tài liệu hoặc chặng bàn giao này. Vui lòng kiểm tra lại tài liệu vật lý.'
+              : safeMessage;
           _verificationSuccessMessage = null;
           _hasMismatch = _hasMismatch || code == DomainErrorCode.qrMismatch;
         });
