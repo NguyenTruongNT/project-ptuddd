@@ -1,3 +1,5 @@
+import '../../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts/domain_enums.dart';
@@ -19,19 +21,27 @@ class IssueChips extends StatelessWidget {
       runSpacing: 6,
       children: [
         _IssueChip(
-          label: issueStatusLabelVi(issue.status),
+          label: issueStatusLabelVi(
+            issue.status,
+            l10n: AppLocalizations.of(context)!,
+          ),
           icon: open ? Icons.report_outlined : Icons.check_circle_outline,
           background: open ? scheme.errorContainer : scheme.primaryContainer,
-          foreground: open ? scheme.onErrorContainer : scheme.onPrimaryContainer,
+          foreground: open
+              ? scheme.onErrorContainer
+              : scheme.onPrimaryContainer,
         ),
         _IssueChip(
-          label: issueTypeLabelVi(issue.type),
+          label: issueTypeLabelVi(
+            issue.type,
+            l10n: AppLocalizations.of(context)!,
+          ),
           background: scheme.secondaryContainer,
           foreground: scheme.onSecondaryContainer,
         ),
         if (needsMyResponse(details))
           _IssueChip(
-            label: 'Cần phản hồi',
+            label: AppLocalizations.of(context)!.issueNeedsResponse,
             icon: Icons.notifications_active_outlined,
             background: scheme.tertiaryContainer,
             foreground: scheme.onTertiaryContainer,
@@ -74,9 +84,7 @@ class _IssueChip extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelMedium
+              style: Theme.of(context).textTheme.labelMedium
                   ?.copyWith(color: foreground),
             ),
           ),

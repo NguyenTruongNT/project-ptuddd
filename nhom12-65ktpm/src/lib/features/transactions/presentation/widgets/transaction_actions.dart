@@ -1,3 +1,5 @@
+import '../../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,7 +15,9 @@ import '../../domain/idempotency_key.dart';
 import '../../domain/transaction_labels.dart';
 import '../../providers/transaction_providers.dart';
 
-typedef _Command = Future<CommandResult<TransactionDetails>> Function(String key);
+typedef _Command = Future<CommandResult<TransactionDetails>> Function(
+  String key,
+);
 
 // Khu vực thao tác của SCR-14. Nút chỉ hiện theo allowedActions (gợi ý server);
 // kết quả chỉ được hiển thị sau ACK, rồi tải lại snapshot từ server.
@@ -26,7 +30,8 @@ class TransactionActionsCard extends ConsumerStatefulWidget {
       _TransactionActionsCardState();
 }
 
-class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard> {
+class _TransactionActionsCardState
+    extends ConsumerState<TransactionActionsCard> {
   // Key của từng thao tác đang chờ; giữ lại khi timeout/mất mạng để retry an toàn.
   final Map<String, String> _pendingKeys = {};
   bool _busy = false;
@@ -36,7 +41,7 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
   Future<void> _execute(
     String command,
     _Command call, {
-    required String successMessage,
+    required String Function() successMessage,
   }) async {
     if (_busy) return;
     final key = _pendingKeys.putIfAbsent(command, newIdempotencyKey);
@@ -46,8 +51,7 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
       result = await call(key);
     } catch (_) {
       // Không biết server đã ghi hay chưa: không báo thành công.
-      result = const CommandError(DomainErrorCode.timeoutUnknown,
-          'Chưa rõ kết quả. Đang tải lại trạng thái từ máy chủ.');
+      result = CommandError(DomainErrorCode.timeoutUnknown, '');
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -56,12 +60,17 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
     switch (result) {
       case CommandOk():
         _pendingKeys.remove(command);
-        message = successMessage;
+        message = successMessage();
       case CommandError(:final code, :final safeMessage):
-        final retryable = code == DomainErrorCode.timeoutUnknown ||
+        final retryable =
+            code == DomainErrorCode.timeoutUnknown ||
             code == DomainErrorCode.networkUnavailable;
         if (!retryable) _pendingKeys.remove(command);
-        message = safeMessage;
+        message = domainErrorMessage(
+          code,
+          safeMessage,
+          AppLocalizations.of(context)!,
+        );
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -82,7 +91,7 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Để sau'),
+            child: Text(AppLocalizations.of(context)!.commonLater),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -96,63 +105,77 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
 
   String get _price {
     final price = _details.transaction.agreedPriceVnd;
-    return price == null ? 'số tiền đã chốt' : formatVnd(price);
+    return price == null
+        ? AppLocalizations.of(context)!.transactionAgreedAmount
+        : formatVnd(price, l10n: AppLocalizations.of(context)!);
   }
 
   Future<void> _reportTransfer() async {
     final ok = await _confirm(
-      title: 'Báo đã chuyển khoản?',
-      message: 'Thao tác này chỉ thông báo cho người bán. Giao dịch tiếp tục khi '
-          'người bán tự kiểm tra tài khoản và xác nhận đã nhận $_price.',
-      confirmLabel: 'Tôi đã chuyển',
+      title: AppLocalizations.of(context)!.transactionReportTransferTitle,
+      message: AppLocalizations.of(context)!
+          .transactionReportTransferHint((_price).toString()),
+      confirmLabel: AppLocalizations.of(context)!.transactionTransferred,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     final repo = ref.read(sellerPaymentRepositoryProvider);
-    await _execute('report_buyer_transfer',
-        (key) => repo.reportBuyerTransfer(_details.id, idempotencyKey: key),
-        successMessage: 'Đã báo người bán. Chờ người bán xác nhận đã nhận tiền.');
+    await _execute(
+      'report_buyer_transfer',
+      (key) => repo.reportBuyerTransfer(_details.id, idempotencyKey: key),
+      successMessage: () =>
+          AppLocalizations.of(context)!.transactionTransferReported,
+    );
   }
 
   Future<void> _confirmPayment() async {
     final ok = await _confirm(
-      title: 'Xác nhận đã nhận tiền?',
-      message: 'Chỉ xác nhận khi bạn đã tự kiểm tra tài khoản ngân hàng và thấy '
-          'đủ $_price. StudyShare không kiểm tra giao dịch ngân hàng. '
-          'Sau khi xác nhận, giao dịch chuyển sang bước bàn giao.',
-      confirmLabel: 'Đã nhận đủ tiền',
+      title: AppLocalizations.of(context)!.transactionConfirmPaymentTitle,
+      message: AppLocalizations.of(context)!
+          .transactionConfirmPaymentHint((_price).toString()),
+      confirmLabel: AppLocalizations.of(context)!.transactionReceivedFullAmount,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     final repo = ref.read(sellerPaymentRepositoryProvider);
-    await _execute('confirm_seller_payment',
-        (key) => repo.confirmSellerPayment(_details.id, idempotencyKey: key),
-        successMessage: 'Đã ghi nhận bạn nhận đủ tiền. Có thể bắt đầu bàn giao.');
+    await _execute(
+      'confirm_seller_payment',
+      (key) => repo.confirmSellerPayment(_details.id, idempotencyKey: key),
+      successMessage: () =>
+          AppLocalizations.of(context)!.transactionPaymentRecorded,
+    );
   }
 
   Future<void> _reportRefund() async {
     final ok = await _confirm(
-      title: 'Báo đã hoàn tiền?',
-      message: 'Chỉ bấm khi bạn đã chuyển trả $_price cho người mua ngoài ứng dụng. '
-          'Người mua sẽ tự kiểm tra và xác nhận.',
-      confirmLabel: 'Tôi đã hoàn tiền',
+      title: AppLocalizations.of(context)!.transactionReportRefundTitle,
+      message: AppLocalizations.of(context)!
+          .transactionReportRefundHint((_price).toString()),
+      confirmLabel: AppLocalizations.of(context)!.transactionRefunded,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     final repo = ref.read(sellerPaymentRepositoryProvider);
-    await _execute('report_seller_refund',
-        (key) => repo.reportSellerRefund(_details.id, idempotencyKey: key),
-        successMessage: 'Đã báo hoàn tiền. Chờ người mua xác nhận.');
+    await _execute(
+      'report_seller_refund',
+      (key) => repo.reportSellerRefund(_details.id, idempotencyKey: key),
+      successMessage: () =>
+          AppLocalizations.of(context)!.transactionRefundReported,
+    );
   }
 
   Future<void> _confirmRefund() async {
     final ok = await _confirm(
-      title: 'Xác nhận đã nhận lại tiền?',
-      message: 'Chỉ bấm khi bạn đã kiểm tra tài khoản và nhận đủ $_price hoàn lại.',
-      confirmLabel: 'Đã nhận lại tiền',
+      title: AppLocalizations.of(context)!.transactionConfirmRefundTitle,
+      message: AppLocalizations.of(context)!
+          .transactionConfirmRefundHint((_price).toString()),
+      confirmLabel: AppLocalizations.of(context)!.transactionRefundReceived,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     final repo = ref.read(sellerPaymentRepositoryProvider);
-    await _execute('confirm_refund_received',
-        (key) => repo.confirmRefundReceived(_details.id, idempotencyKey: key),
-        successMessage: 'Đã ghi nhận bạn nhận lại tiền.');
+    await _execute(
+      'confirm_refund_received',
+      (key) => repo.confirmRefundReceived(_details.id, idempotencyKey: key),
+      successMessage: () =>
+          AppLocalizations.of(context)!.transactionRefundRecorded,
+    );
   }
 
   Future<void> _proposeCancellation() async {
@@ -163,37 +186,49 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
     if (reason == null) return;
     final repo = ref.read(transactionCancellationRepositoryProvider);
     // Mỗi lần gửi lý do là một ý định mới -> key mới nếu lần trước đã xong.
-    await _execute('propose_transaction_cancellation',
-        (key) => repo.proposeCancellation(_details.id, reason, idempotencyKey: key),
-        successMessage: 'Đã gửi đề nghị hủy. Chờ bên còn lại phản hồi.');
+    await _execute(
+      'propose_transaction_cancellation',
+      (key) =>
+          repo.proposeCancellation(_details.id, reason, idempotencyKey: key),
+      successMessage: () =>
+          AppLocalizations.of(context)!.transactionCancellationSent,
+    );
   }
 
   Future<void> _withdrawCancellation() async {
     final repo = ref.read(transactionCancellationRepositoryProvider);
-    await _execute('withdraw_transaction_cancellation',
-        (key) => repo.withdrawCancellation(_details.id, idempotencyKey: key),
-        successMessage: 'Đã rút lại đề nghị hủy.');
+    await _execute(
+      'withdraw_transaction_cancellation',
+      (key) => repo.withdrawCancellation(_details.id, idempotencyKey: key),
+      successMessage: () =>
+          AppLocalizations.of(context)!.transactionCancellationWithdrawn,
+    );
   }
 
   Future<void> _declineCancellation() async {
     final repo = ref.read(transactionCancellationRepositoryProvider);
-    await _execute('decline_transaction_cancellation',
-        (key) => repo.declineCancellation(_details.id, idempotencyKey: key),
-        successMessage: 'Bạn đã không đồng ý hủy. Giao dịch tiếp tục.');
+    await _execute(
+      'decline_transaction_cancellation',
+      (key) => repo.declineCancellation(_details.id, idempotencyKey: key),
+      successMessage: () =>
+          AppLocalizations.of(context)!.transactionCancellationDeclined,
+    );
   }
 
   Future<void> _acceptCancellation() async {
     final ok = await _confirm(
-      title: 'Đồng ý hủy giao dịch?',
-      message: 'Giao dịch chỉ được hủy khi tài liệu đã ở người đăng, không còn tiền '
-          'cần hoàn và không có sự cố đang mở. Lịch sử giao dịch vẫn được giữ.',
-      confirmLabel: 'Đồng ý hủy',
+      title: AppLocalizations.of(context)!.transactionAcceptCancellationTitle,
+      message: AppLocalizations.of(context)!.transactionAcceptCancellationHint,
+      confirmLabel: AppLocalizations.of(context)!.transactionAgreeCancellation,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     final repo = ref.read(transactionCancellationRepositoryProvider);
-    await _execute('accept_transaction_cancellation',
-        (key) => repo.acceptCancellation(_details.id, idempotencyKey: key),
-        successMessage: 'Giao dịch đã được hủy.');
+    await _execute(
+      'accept_transaction_cancellation',
+      (key) => repo.acceptCancellation(_details.id, idempotencyKey: key),
+      successMessage: () =>
+          AppLocalizations.of(context)!.transactionCancelledMessage,
+    );
   }
 
   @override
@@ -208,25 +243,29 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
         FilledButton.icon(
           onPressed: guard(_confirmPayment),
           icon: const Icon(Icons.price_check),
-          label: const Text('Xác nhận đã nhận tiền'),
+          label: Text(AppLocalizations.of(context)!.transactionConfirmPayment),
         ),
       if (details.can(TransactionAction.reportBuyerTransfer))
         FilledButton.icon(
           onPressed: guard(_reportTransfer),
           icon: const Icon(Icons.send_to_mobile_outlined),
-          label: const Text('Tôi đã chuyển khoản'),
+          label: Text(
+            AppLocalizations.of(context)!.transactionTransferredAction,
+          ),
         ),
       if (details.can(TransactionAction.reportSellerRefund))
         FilledButton.icon(
           onPressed: guard(_reportRefund),
           icon: const Icon(Icons.undo),
-          label: const Text('Tôi đã hoàn tiền'),
+          label: Text(AppLocalizations.of(context)!.transactionRefunded),
         ),
       if (details.can(TransactionAction.confirmRefundReceived))
         FilledButton.icon(
           onPressed: guard(_confirmRefund),
           icon: const Icon(Icons.price_check),
-          label: const Text('Tôi đã nhận lại tiền'),
+          label: Text(
+            AppLocalizations.of(context)!.transactionRefundReceivedAction,
+          ),
         ),
       // Nghiệp vụ mượn/trả của Khanh: B đang mượn gửi ý định trả.
       if (details.can(TransactionAction.requestReturn))
@@ -237,45 +276,56 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
               ? null
               : () async {
                   final actor = ref.read(sessionBoundaryProvider);
-                  await context.push('${AppRoutes.createDelivery}?transactionId=$id');
+                  await context.push(
+                    '${AppRoutes.createDelivery}?transactionId=$id',
+                  );
                   // Tải lại sau khi chọn điểm/giao nhận; không dùng snapshot của phiên cũ.
                   if (mounted && actor == ref.read(sessionBoundaryProvider)) {
                     refreshTransaction(ref, details.id);
                   }
                 },
           icon: const Icon(Icons.local_shipping_outlined),
-          label: const Text('Chọn cách giao và điểm hẹn'),
+          label: Text(AppLocalizations.of(context)!.deliveryChooseMethod),
         ),
     ];
     final secondary = <Widget>[
       if (details.can(TransactionAction.respondCancellation)) ...[
         FilledButton.tonal(
           onPressed: guard(_acceptCancellation),
-          child: const Text('Đồng ý hủy'),
+          child: Text(
+            AppLocalizations.of(context)!.transactionAgreeCancellation,
+          ),
         ),
         OutlinedButton(
           onPressed: guard(_declineCancellation),
-          child: const Text('Không đồng ý hủy'),
+          child: Text(
+            AppLocalizations.of(context)!.transactionDeclineCancellation,
+          ),
         ),
       ],
       if (details.can(TransactionAction.withdrawCancellation))
         OutlinedButton(
           onPressed: guard(_withdrawCancellation),
-          child: const Text('Rút đề nghị hủy'),
+          child: Text(
+            AppLocalizations.of(context)!.transactionWithdrawCancellation,
+          ),
         ),
       if (details.can(TransactionAction.reportIssue))
         OutlinedButton.icon(
           onPressed: _busy
               ? null
-              : () => context.push('${AppRoutes.createIssue}?transactionId=$id'),
+              : () =>
+                    context.push('${AppRoutes.createIssue}?transactionId=$id'),
           icon: const Icon(Icons.report_outlined),
-          label: const Text('Báo sự cố'),
+          label: Text(AppLocalizations.of(context)!.issueReport),
         ),
       if (details.can(TransactionAction.proposeCancellation))
         TextButton.icon(
           onPressed: guard(_proposeCancellation),
           icon: const Icon(Icons.block),
-          label: const Text('Đề nghị hủy'),
+          label: Text(
+            AppLocalizations.of(context)!.transactionProposeCancellationAction,
+          ),
         ),
     ];
     if (primary.isEmpty && secondary.isEmpty) return const SizedBox.shrink();
@@ -289,7 +339,10 @@ class _TransactionActionsCardState extends ConsumerState<TransactionActionsCard>
           children: [
             Row(
               children: [
-                Text('Thao tác', style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  AppLocalizations.of(context)!.commonActions,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
                 const Spacer(),
                 if (_busy)
                   const SizedBox(
@@ -325,7 +378,7 @@ class _CancellationReasonDialog extends StatefulWidget {
 class _CancellationReasonDialogState extends State<_CancellationReasonDialog> {
   static const _maxLength = 500;
   final _controller = TextEditingController();
-  String? _error;
+  String Function(AppLocalizations)? _error;
 
   @override
   void dispose() {
@@ -336,14 +389,14 @@ class _CancellationReasonDialogState extends State<_CancellationReasonDialog> {
   String? get _moneyWarning {
     final details = widget.details;
     final payment = details.payment;
-    if (details.transaction.type != OfferType.sell || payment == null) return null;
+    if (details.transaction.type != OfferType.sell || payment == null) {
+      return null;
+    }
     if (payment.isSellerConfirmed) {
-      return 'Người bán đã nhận tiền: cần hoàn tiền ngoài ứng dụng và người mua '
-          'xác nhận đã nhận lại thì mới hủy được.';
+      return AppLocalizations.of(context)!.transactionRefundRequiredHint;
     }
     if (payment.buyerReportedAt != null) {
-      return 'Người mua đã báo chuyển khoản. Nếu tiền đã chuyển, hãy thống nhất '
-          'hoàn tiền trước khi đồng ý hủy.';
+      return AppLocalizations.of(context)!.transactionTransferBeforeCancelHint;
     }
     return null;
   }
@@ -351,7 +404,7 @@ class _CancellationReasonDialogState extends State<_CancellationReasonDialog> {
   void _submit() {
     final reason = _controller.text.trim();
     if (reason.isEmpty) {
-      setState(() => _error = 'Vui lòng nhập lý do hủy.');
+      setState(() => _error = (t) => t.transactionCancellationReasonRequired);
       return;
     }
     Navigator.of(context).pop(reason);
@@ -361,15 +414,20 @@ class _CancellationReasonDialogState extends State<_CancellationReasonDialog> {
   Widget build(BuildContext context) {
     final warning = _moneyWarning;
     return AlertDialog(
-      title: const Text('Đề nghị hủy giao dịch'),
+      title: Text(AppLocalizations.of(context)!.transactionProposeCancellation),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Bên còn lại cần đồng ý thì giao dịch mới được hủy.'),
+          Text(
+            AppLocalizations.of(context)!.transactionCancellationConsentHint,
+          ),
           if (warning != null) ...[
             const SizedBox(height: 8),
-            Text(warning, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              warning,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ],
           const SizedBox(height: 12),
           TextField(
@@ -379,8 +437,8 @@ class _CancellationReasonDialogState extends State<_CancellationReasonDialog> {
             maxLines: 3,
             autofocus: true,
             decoration: InputDecoration(
-              labelText: 'Lý do',
-              errorText: _error,
+              labelText: AppLocalizations.of(context)!.commonReason,
+              errorText: _error?.call(AppLocalizations.of(context)!),
               border: const OutlineInputBorder(),
             ),
           ),
@@ -389,9 +447,14 @@ class _CancellationReasonDialogState extends State<_CancellationReasonDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Để sau'),
+          child: Text(AppLocalizations.of(context)!.commonLater),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Gửi đề nghị')),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(
+            AppLocalizations.of(context)!.transactionSendCancellation,
+          ),
+        ),
       ],
     );
   }

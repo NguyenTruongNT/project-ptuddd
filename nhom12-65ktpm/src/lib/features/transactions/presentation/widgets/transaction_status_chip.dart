@@ -1,3 +1,5 @@
+import '../../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts/domain_enums.dart';
@@ -12,12 +14,18 @@ class TransactionStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (background, foreground) = switch (status) {
-      TransactionStatus.completed => (scheme.primaryContainer, scheme.onPrimaryContainer),
-      TransactionStatus.cancelled => (scheme.surfaceContainerHighest, scheme.onSurfaceVariant),
+      TransactionStatus.completed => (
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+      ),
+      TransactionStatus.cancelled => (
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
+      ),
       _ => (scheme.secondaryContainer, scheme.onSecondaryContainer),
     };
     return _LabelChip(
-      label: statusLabelVi(status),
+      label: statusLabelVi(status, l10n: AppLocalizations.of(context)!),
       background: background,
       foreground: foreground,
     );
@@ -32,7 +40,7 @@ class OfferTypeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return _LabelChip(
-      label: offerTypeLabelVi(type),
+      label: offerTypeLabelVi(type, l10n: AppLocalizations.of(context)!),
       background: scheme.tertiaryContainer,
       foreground: scheme.onTertiaryContainer,
     );
@@ -87,9 +95,7 @@ class _LabelChip extends StatelessWidget {
           ],
           Text(
             label,
-            style: Theme.of(context)
-                .textTheme
-                .labelMedium
+            style: Theme.of(context).textTheme.labelMedium
                 ?.copyWith(color: foreground),
           ),
         ],
@@ -125,13 +131,26 @@ class TransactionChips extends StatelessWidget {
       children: [
         OfferTypeChip(type: type),
         TransactionStatusChip(status: status),
-        if (overdue) const WarningChip(label: 'Quá hạn', icon: Icons.schedule),
+        if (overdue)
+          WarningChip(
+            label: AppLocalizations.of(context)!.transactionOverdue,
+            icon: Icons.schedule,
+          ),
         if (reHandoverOverdue)
-          const WarningChip(label: 'Quá hạn tái bàn giao', icon: Icons.schedule),
+          WarningChip(
+            label: AppLocalizations.of(context)!.transactionRehandoverOverdue,
+            icon: Icons.schedule,
+          ),
         if (hasOpenIssue)
-          const WarningChip(label: 'Có sự cố', icon: Icons.report_outlined),
+          WarningChip(
+            label: AppLocalizations.of(context)!.transactionHasIssue,
+            icon: Icons.report_outlined,
+          ),
         if (pendingCancellation)
-          const WarningChip(label: 'Đang đề nghị hủy', icon: Icons.block),
+          WarningChip(
+            label: AppLocalizations.of(context)!.transactionCancellationPending,
+            icon: Icons.block,
+          ),
       ],
     );
   }

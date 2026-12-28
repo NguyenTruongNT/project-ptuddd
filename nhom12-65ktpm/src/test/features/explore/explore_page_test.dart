@@ -1,3 +1,4 @@
+import 'package:studyshare/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,7 +59,12 @@ void main() {
             repository ?? const FakeListingQueryRepository(listings: fixtures),
           ),
         ],
-        child: const MaterialApp(home: Scaffold(body: ExplorePage())),
+        child: const MaterialApp(
+          locale: Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: ExplorePage()),
+        ),
       ),
     );
 

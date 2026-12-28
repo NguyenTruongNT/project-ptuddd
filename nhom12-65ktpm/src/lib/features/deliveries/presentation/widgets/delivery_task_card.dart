@@ -1,3 +1,5 @@
+import '../../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts/models/delivery.dart';
@@ -14,7 +16,10 @@ class DeliveryTaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final statusColor = deliveryStatusColor(task.status);
-    final statusLabel = deliveryStatusLabelVi(task.status);
+    final statusLabel = deliveryStatusLabelVi(
+      task.status,
+      l10n: AppLocalizations.of(context)!,
+    );
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -29,7 +34,8 @@ class DeliveryTaskCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                task.title ?? 'Giao hộ tài liệu',
+                task.title ??
+                    AppLocalizations.of(context)!.deliveryMaterialTask,
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
@@ -51,7 +57,7 @@ class DeliveryTaskCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Theo dõi nhận và giao tài liệu',
+                      AppLocalizations.of(context)!.deliveryTrackPickupDropoff,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -71,8 +77,13 @@ class DeliveryTaskCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       task.assignedCourierId == null
-                          ? 'Người giao hộ: Chưa có'
-                          : 'Người giao hộ: ${task.courierName ?? 'Đã phân công'}',
+                          ? AppLocalizations.of(context)!.deliveryNoCourier
+                          : AppLocalizations.of(context)!.deliveryCourierValue(
+                              (task.courierName ??
+                                      AppLocalizations.of(context)!
+                                          .deliveryAssignedFallback)
+                                  .toString(),
+                            ),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -84,7 +95,7 @@ class DeliveryTaskCard extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: Text(
-                  'Xem chi tiết & chặng giao →',
+                  AppLocalizations.of(context)!.deliveryViewDetails,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: theme.colorScheme.primary,
                     fontWeight: FontWeight.bold,

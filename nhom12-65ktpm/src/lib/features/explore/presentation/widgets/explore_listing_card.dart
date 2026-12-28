@@ -1,3 +1,5 @@
+import '../../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts/domain_enums.dart';
@@ -61,14 +63,15 @@ class ExploreListingCard extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         _ListingTag(
-                          label: _offerLabel(listing.offerType),
+                          label: _offerLabel(listing.offerType, context),
                           background: scheme.primaryContainer,
                           foreground: scheme.onPrimaryContainer,
                         ),
                         _ListingTag(
                           label: listing.isReserved
-                              ? 'Đã giữ chỗ'
-                              : 'Có thể yêu cầu',
+                              ? AppLocalizations.of(context)!.exploreReserved
+                              : AppLocalizations.of(context)!
+                                    .exploreRequestAvailable,
                           background: listing.isReserved
                               ? scheme.errorContainer
                               : scheme.secondaryContainer,
@@ -81,7 +84,7 @@ class ExploreListingCard extends StatelessWidget {
                     if (listing.offerType == OfferType.sell) ...[
                       const SizedBox(height: 10),
                       Text(
-                        _formatVnd(listing.askingPriceVnd),
+                        _formatVnd(listing.askingPriceVnd, context),
                         style: TextStyle(
                           color: scheme.primary,
                           fontWeight: FontWeight.w700,
@@ -129,17 +132,17 @@ class _ListingTag extends StatelessWidget {
   }
 }
 
-String _offerLabel(OfferType offerType) {
+String _offerLabel(OfferType offerType, BuildContext context) {
   return switch (offerType) {
-    OfferType.borrow => 'Cho mượn',
-    OfferType.donate => 'Tặng miễn phí',
-    OfferType.sell => 'Bán lại',
+    OfferType.borrow => AppLocalizations.of(context)!.exploreLending,
+    OfferType.donate => AppLocalizations.of(context)!.exploreFreeDonation,
+    OfferType.sell => AppLocalizations.of(context)!.exploreResale,
   };
 }
 
-String _formatVnd(int? value) {
+String _formatVnd(int? value, BuildContext context) {
   if (value == null) {
-    return 'Chưa có giá';
+    return AppLocalizations.of(context)!.explorePriceMissing;
   }
 
   final String digits = value.toString();
@@ -152,5 +155,6 @@ String _formatVnd(int? value) {
     output.write(digits[index]);
   }
 
-  return '${output.toString()} đ';
+  return AppLocalizations.of(context)!
+      .commonVndAmount((output.toString()).toString());
 }

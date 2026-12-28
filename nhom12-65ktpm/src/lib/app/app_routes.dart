@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 // Danh sách đường dẫn được dùng chung cho 26 màn hình MVP.
 // Các URL trong danh mục chỉ phục vụ kiểm tra điều hướng, không xử lý nghiệp vụ.
 class AppRoutes {
@@ -130,4 +132,34 @@ class AppScreenInfo {
   final String code;
   final String title;
   final String previewPath;
+
+  String localizedTitle(AppLocalizations t) => switch (code) {
+    'SCR-01' => 'StudyShare',
+    'SCR-02' => t.authSignIn,
+    'SCR-03' => t.authSignUp,
+    'SCR-04' => t.navHome,
+    'SCR-05' => t.navExplore,
+    'SCR-06' => t.listingDetailsTitle,
+    'SCR-07' => t.matTitle,
+    'SCR-08' => t.screenMaterialEditor,
+    'SCR-09' => t.screenMaterialQr,
+    'SCR-10' => t.screenListingEditor,
+    'SCR-11' => t.requestSend,
+    'SCR-12' => t.requestCenterTitle,
+    'SCR-13' => t.navTransactions,
+    'SCR-14' => t.transactionDetailsTitle,
+    'SCR-15' => t.deliveryTasksTitle,
+    'SCR-16' => t.deliveryCreateTask,
+    'SCR-17' => t.deliveryDetailsTitle,
+    'SCR-18' => t.handoverPrepareTitle,
+    'SCR-19' => t.handoverScanTitle,
+    'SCR-20' => t.screenReceiverAck,
+    'SCR-21' => t.issueTitle,
+    'SCR-22' => t.issueReport,
+    'SCR-23' => t.issueDetailsTitle,
+    'SCR-24' => t.notificationsTitle,
+    'SCR-25' => t.navProfile,
+    'SCR-26' => t.settingsTitle,
+    _ => title,
+  };
 }

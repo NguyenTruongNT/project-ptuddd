@@ -1,3 +1,5 @@
+import '../../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts/models/transaction.dart';
@@ -22,8 +24,9 @@ class TransactionCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final txn = details.transaction;
     final isOwner = details.viewerRole == TransactionViewerRole.owner;
-    final counterpart =
-        isOwner ? details.receiverDisplayName : details.ownerDisplayName;
+    final counterpart = isOwner
+        ? details.receiverDisplayName
+        : details.ownerDisplayName;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -37,8 +40,14 @@ class TransactionCard extends StatelessWidget {
               Text(details.materialTitle, style: textTheme.titleMedium),
               const SizedBox(height: 2),
               Text(
-                '${isOwner ? 'Bạn là người đăng' : 'Bạn là người nhận'}'
-                ' · Với $counterpart',
+                AppLocalizations.of(context)!.transactionCounterpart(
+                  (isOwner
+                          ? AppLocalizations.of(context)!.transactionYouAreOwner
+                          : AppLocalizations.of(context)!
+                                .transactionYouAreReceiver)
+                      .toString(),
+                  (counterpart).toString(),
+                ),
                 style: textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
@@ -51,7 +60,10 @@ class TransactionCard extends StatelessWidget {
                 pendingCancellation: hasPendingCancellation(details),
               ),
               const SizedBox(height: 8),
-              Text(waitingOnVi(details), style: textTheme.bodyMedium),
+              Text(
+                waitingOnVi(details, l10n: AppLocalizations.of(context)!),
+                style: textTheme.bodyMedium,
+              ),
             ],
           ),
         ),

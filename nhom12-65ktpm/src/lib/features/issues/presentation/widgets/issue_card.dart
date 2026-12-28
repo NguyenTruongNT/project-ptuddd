@@ -1,7 +1,10 @@
+import '../../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts/models/issue.dart';
-import '../../../transactions/domain/transaction_labels.dart' show formatServerTimeVn;
+import '../../../transactions/domain/transaction_labels.dart'
+    show formatServerTimeVn;
 import '../../domain/issue_labels.dart';
 import 'issue_chips.dart';
 
@@ -27,7 +30,7 @@ class IssueCard extends StatelessWidget {
               Text(details.materialTitle, style: textTheme.titleMedium),
               const SizedBox(height: 2),
               Text(
-                '${issueRelationLabelVi(details)} · '
+                '${issueRelationLabelVi(details, l10n: AppLocalizations.of(context)!)} · '
                 '${formatServerTimeVn(details.issue.openedAt)}',
                 style: textTheme.bodySmall,
               ),
@@ -41,7 +44,10 @@ class IssueCard extends StatelessWidget {
                 style: textTheme.bodyMedium,
               ),
               const SizedBox(height: 4),
-              Text(issueProgressVi(details), style: textTheme.bodySmall),
+              Text(
+                issueProgressVi(details, l10n: AppLocalizations.of(context)!),
+                style: textTheme.bodySmall,
+              ),
             ],
           ),
         ),

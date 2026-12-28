@@ -1,24 +1,30 @@
+import '../../../l10n/app_localizations_vi.dart';
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/contracts/domain_enums.dart';
 
 /// Chuyển đổi mã trạng thái giao hộ sang nhãn tiếng Việt thân thiện.
-String deliveryStatusLabelVi(DeliveryTaskStatus status) {
+String deliveryStatusLabelVi(
+  DeliveryTaskStatus status, {
+  AppLocalizations? l10n,
+}) {
   switch (status) {
     case DeliveryTaskStatus.open:
-      return 'Đang mở tìm người giao';
+      return (l10n ?? AppLocalizationsVi()).deliveryStatusOpen;
     case DeliveryTaskStatus.assigned:
-      return 'Đã chọn người giao';
+      return (l10n ?? AppLocalizationsVi()).deliveryStatusAssigned;
     case DeliveryTaskStatus.pickedUp:
-      return 'Đã lấy tài liệu';
+      return (l10n ?? AppLocalizationsVi()).deliveryStatusPickedUp;
     case DeliveryTaskStatus.deliveryPendingConfirmation:
-      return 'Chờ người nhận xác nhận';
+      return (l10n ?? AppLocalizationsVi()).deliveryStatusWaitingConfirmation;
     case DeliveryTaskStatus.completed:
-      return 'Giao thành công';
+      return (l10n ?? AppLocalizationsVi()).deliveryStatusCompleted;
     case DeliveryTaskStatus.failed:
-      return 'Giao thất bại';
+      return (l10n ?? AppLocalizationsVi()).deliveryStatusFailed;
     case DeliveryTaskStatus.cancelled:
-      return 'Đã hủy nhiệm vụ';
+      return (l10n ?? AppLocalizationsVi()).deliveryStatusCancelled;
   }
 }
 
@@ -49,23 +55,29 @@ enum DeliveryTab {
   history, // Lịch sử kết thúc
 }
 
-String applicationStatusLabelVi(DeliveryApplicationStatus status) =>
-    switch (status) {
-      DeliveryApplicationStatus.pending => 'Đang chờ người gửi duyệt',
-      DeliveryApplicationStatus.accepted => 'Đã được chọn giao hộ',
-      DeliveryApplicationStatus.rejected => 'Chưa được chọn',
-      DeliveryApplicationStatus.withdrawn => 'Đã rút đơn',
-    };
+String applicationStatusLabelVi(
+  DeliveryApplicationStatus status, {
+  AppLocalizations? l10n,
+}) => switch (status) {
+  DeliveryApplicationStatus.pending =>
+    (l10n ?? AppLocalizationsVi()).deliveryApplicationPending,
+  DeliveryApplicationStatus.accepted =>
+    (l10n ?? AppLocalizationsVi()).deliveryApplicationAccepted,
+  DeliveryApplicationStatus.rejected =>
+    (l10n ?? AppLocalizationsVi()).deliveryApplicationRejected,
+  DeliveryApplicationStatus.withdrawn =>
+    (l10n ?? AppLocalizationsVi()).deliveryApplicationWithdrawnStatus,
+};
 
-String deliveryTabLabelVi(DeliveryTab tab) {
+String deliveryTabLabelVi(DeliveryTab tab, {AppLocalizations? l10n}) {
   switch (tab) {
     case DeliveryTab.available:
-      return 'Có thể nhận';
+      return (l10n ?? AppLocalizationsVi()).deliveryTabAvailable;
     case DeliveryTab.applied:
-      return 'Đã ứng tuyển';
+      return (l10n ?? AppLocalizationsVi()).deliveryTabApplied;
     case DeliveryTab.active:
-      return 'Đang giao';
+      return (l10n ?? AppLocalizationsVi()).deliveryTabActive;
     case DeliveryTab.history:
-      return 'Lịch sử';
+      return (l10n ?? AppLocalizationsVi()).deliveryTabHistory;
   }
 }

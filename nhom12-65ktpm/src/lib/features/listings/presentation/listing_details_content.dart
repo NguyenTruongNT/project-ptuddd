@@ -73,7 +73,10 @@ class _ListingDetailsContentState extends State<ListingDetailsContent> {
                                         builder: (c) => Dialog.fullscreen(
                                           child: Scaffold(
                                             appBar: AppBar(
-                                              title: const Text('Ảnh tài liệu'),
+                                              title: Text(
+                                                AppLocalizations.of(c)!
+                                                    .listingPhotosSection,
+                                              ),
                                               leading: CloseButton(
                                                 onPressed: () =>
                                                     Navigator.pop(c),
@@ -141,12 +144,12 @@ class _ListingDetailsContentState extends State<ListingDetailsContent> {
                     Padding(
                       padding: const EdgeInsets.only(top: 16),
                       child: MaterialNotice(
-                        'Tài liệu đã được giữ chỗ. Hiện chưa thể gửi yêu cầu mới.',
+                        AppLocalizations.of(context)!.listingReservedHint,
                       ),
                     ),
                   const SizedBox(height: 20),
                   DetailSection(
-                    title: 'Người đăng',
+                    title: AppLocalizations.of(context)!.listingOwnerSection,
                     child: Row(
                       children: [
                         const CircleAvatar(child: Icon(Icons.person_outline)),
@@ -154,7 +157,7 @@ class _ListingDetailsContentState extends State<ListingDetailsContent> {
                         Expanded(
                           child: Text(
                             d.ownerName.trim().isEmpty
-                                ? 'Thành viên StudyShare'
+                                ? AppLocalizations.of(context)!.commonMember
                                 : d.ownerName,
                           ),
                         ),
@@ -164,37 +167,44 @@ class _ListingDetailsContentState extends State<ListingDetailsContent> {
                   if (d.materialDescription?.trim().isNotEmpty ?? false) ...[
                     const SizedBox(height: 16),
                     DetailSection(
-                      title: 'Giới thiệu tài liệu',
+                      title: AppLocalizations.of(context)!
+                          .listingMaterialIntroduction,
                       child: Text(d.materialDescription!),
                     ),
                   ],
                   if (d.description?.trim().isNotEmpty ?? false) ...[
                     const SizedBox(height: 16),
                     DetailSection(
-                      title: 'Thông tin từ người đăng',
+                      title: AppLocalizations.of(context)!
+                          .listingOwnerInformation,
                       child: Text(d.description!),
                     ),
                   ],
                   if (policy != null) ...[
                     const SizedBox(height: 16),
                     DetailSection(
-                      title: 'Điều kiện cho mượn',
+                      title: AppLocalizations.of(context)!.listingBorrowTerms,
                       child: Text(
-                        'Thời hạn mượn: ${policy.minDays}–${policy.maxDays} ngày.\nBạn đề xuất số ngày khi gửi yêu cầu; người đăng sẽ xem xét và chấp thuận.',
+                        AppLocalizations.of(context)!.listingBorrowTermsHint(
+                          (policy.minDays).toString(),
+                          (policy.maxDays).toString(),
+                        ),
                       ),
                     ),
                   ],
                   if (d.meetingArea?.trim().isNotEmpty ?? false) ...[
                     const SizedBox(height: 16),
                     DetailSection(
-                      title: 'Khu vực gặp dự kiến',
+                      title: AppLocalizations.of(context)!
+                          .listingMeetingAreaSection,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(d.meetingArea!),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Điểm hẹn cụ thể được thống nhất riêng khi tạo lượt bàn giao.',
+                          Text(
+                            AppLocalizations.of(context)!
+                                .listingMeetingPointHint,
                           ),
                         ],
                       ),

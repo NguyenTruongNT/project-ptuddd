@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studyshare/core/contracts/domain_enums.dart';
 import 'package:studyshare/core/contracts/models/transaction.dart';
 import 'package:studyshare/features/transactions/domain/transaction_labels.dart';
+import 'package:studyshare/core/errors/app_error.dart';
+import 'package:studyshare/l10n/app_localizations_en.dart';
 
 TransactionDetails _details({
   OfferType type = OfferType.borrow,
@@ -10,24 +12,29 @@ TransactionDetails _details({
   BorrowingRecord? borrowing,
   PaymentConfirmation? payment,
   int openIssueCount = 0,
-}) =>
-    TransactionDetails(
-      transaction: StudyTransaction(
-        id: 'txn-t', listingId: 'l', requestId: 'r', materialId: 'm',
-        type: type, ownerAtAcceptance: 'a', receiverId: 'b', status: status,
-        agreedBorrowDays: type == OfferType.borrow ? 7 : null,
-        agreedPriceVnd: type == OfferType.sell ? 90000 : null,
-      ),
-      materialTitle: 'Sách',
-      materialSubject: 'Môn',
-      ownerDisplayName: 'A',
-      receiverDisplayName: 'B',
-      viewerRole: role,
-      createdAt: DateTime.utc(2026, 11, 20),
-      borrowing: borrowing,
-      payment: payment,
-      openIssueCount: openIssueCount,
-    );
+}) => TransactionDetails(
+  transaction: StudyTransaction(
+    id: 'txn-t',
+    listingId: 'l',
+    requestId: 'r',
+    materialId: 'm',
+    type: type,
+    ownerAtAcceptance: 'a',
+    receiverId: 'b',
+    status: status,
+    agreedBorrowDays: type == OfferType.borrow ? 7 : null,
+    agreedPriceVnd: type == OfferType.sell ? 90000 : null,
+  ),
+  materialTitle: 'Sách',
+  materialSubject: 'Môn',
+  ownerDisplayName: 'A',
+  receiverDisplayName: 'B',
+  viewerRole: role,
+  createdAt: DateTime.utc(2026, 11, 20),
+  borrowing: borrowing,
+  payment: payment,
+  openIssueCount: openIssueCount,
+);
 
 final _borrow7 = BorrowingRecord(
   transactionId: 'txn-t',
@@ -36,18 +43,75 @@ final _borrow7 = BorrowingRecord(
 );
 
 void main() {
+  test(
+    'English error and timeline summaries do not expose Vietnamese system text',
+    () {
+      final en = AppLocalizationsEn();
+      for (final code in DomainErrorCode.values) {
+        final message = domainErrorMessage(code, 'Thông báo từ máy chủ', en);
+        expect(message, isNot(contains('máy chủ')), reason: code.wire);
+        expect(
+          message,
+          isNot(matches(RegExp(r'[\u00c0-\u1ef9]'))),
+          reason: code.wire,
+        );
+        expect(message, isNotEmpty);
+      }
+      expect(
+        workflowEventDescription(
+          'PAYMENT_REPORTED',
+          'B báo đã chuyển khoản.',
+          en,
+        ),
+        contains('reported a transfer'),
+      );
+      expect(
+        workflowEventDescription(
+          'SELLER_PAYMENT_CONFIRMED',
+          'A đã nhận tiền.',
+          en,
+        ),
+        contains('confirmed'),
+      );
+      expect(
+        workflowEventDescription('FUTURE_EVENT', 'Sự kiện mới.', en),
+        en.workflowEventRecorded,
+      );
+      final waiting = waitingOnVi(
+        _details(
+          type: OfferType.sell,
+          status: TransactionStatus.awaitingPayment,
+          payment: PaymentConfirmation(
+            transactionId: 'txn-t',
+            buyerReportedAt: DateTime.utc(2026, 11, 21),
+          ),
+        ),
+        l10n: en,
+      );
+      expect(waiting, contains('seller to confirm'));
+      expect(waiting, isNot(contains('successful')));
+    },
+  );
+
   group('Ngày lịch Việt Nam', () {
     test('17:00 UTC là 00:00 ngày hôm sau ở Việt Nam', () {
-      expect(vnCalendarDate(DateTime.utc(2026, 11, 28, 16, 59)),
-          DateTime.utc(2026, 11, 28));
-      expect(vnCalendarDate(DateTime.utc(2026, 11, 28, 17)),
-          DateTime.utc(2026, 11, 29));
+      expect(
+        vnCalendarDate(DateTime.utc(2026, 11, 28, 16, 59)),
+        DateTime.utc(2026, 11, 28),
+      );
+      expect(
+        vnCalendarDate(DateTime.utc(2026, 11, 28, 17)),
+        DateTime.utc(2026, 11, 29),
+      );
     });
 
     test('Định dạng ngày, giờ và tiền', () {
       expect(formatVnDate('2026-11-28'), '28/11/2026');
       expect(formatVnDate(null), '—');
-      expect(formatServerTimeVn(DateTime.utc(2026, 11, 21, 9)), '16:00 21/11/2026');
+      expect(
+        formatServerTimeVn(DateTime.utc(2026, 11, 21, 9)),
+        '16:00 21/11/2026',
+      );
       expect(formatVnd(90000), '90.000 đ');
       expect(formatVnd(1250000), '1.250.000 đ');
       expect(formatVnd(500), '500 đ');
@@ -68,7 +132,10 @@ void main() {
     });
 
     test('BORROW đã COMPLETED không bị gắn nhãn quá hạn', () {
-      final d = _details(status: TransactionStatus.completed, borrowing: _borrow7);
+      final d = _details(
+        status: TransactionStatus.completed,
+        borrowing: _borrow7,
+      );
       expect(isOverdue(d, DateTime.utc(2026, 12, 5)), isFalse);
     });
 
@@ -110,27 +177,33 @@ void main() {
 
   group('Câu "đang chờ" cho SELL (SON-T06)', () {
     final reported = PaymentConfirmation(
-      transactionId: 'txn-t', buyerReportedAt: DateTime.utc(2026, 11, 21));
+      transactionId: 'txn-t',
+      buyerReportedAt: DateTime.utc(2026, 11, 21),
+    );
 
     test('B báo chuyển khoản không bao giờ hiện là thanh toán thành công', () {
       for (final role in TransactionViewerRole.values) {
-        final text = waitingOnVi(_details(
-          type: OfferType.sell,
-          status: TransactionStatus.awaitingPayment,
-          role: role,
-          payment: reported,
-        ));
+        final text = waitingOnVi(
+          _details(
+            type: OfferType.sell,
+            status: TransactionStatus.awaitingPayment,
+            role: role,
+            payment: reported,
+          ),
+        );
         expect(text.toLowerCase().contains('thành công'), isFalse);
       }
     });
 
     test('A được nhắc tự kiểm tra tài khoản rồi xác nhận', () {
-      final text = waitingOnVi(_details(
-        type: OfferType.sell,
-        status: TransactionStatus.awaitingPayment,
-        role: TransactionViewerRole.owner,
-        payment: reported,
-      ));
+      final text = waitingOnVi(
+        _details(
+          type: OfferType.sell,
+          status: TransactionStatus.awaitingPayment,
+          role: TransactionViewerRole.owner,
+          payment: reported,
+        ),
+      );
       expect(text, contains('xác nhận đã nhận tiền'));
     });
   });
@@ -142,7 +215,8 @@ void main() {
         reason: 'Lý do',
         proposedAt: DateTime.utc(2026, 11, 22),
       );
-      TransactionDetails withProposal(TransactionViewerRole role) => TransactionDetails(
+      TransactionDetails withProposal(TransactionViewerRole role) =>
+          TransactionDetails(
             transaction: _details().transaction,
             materialTitle: 'Sách',
             materialSubject: 'Môn',
@@ -154,31 +228,50 @@ void main() {
           );
       expect(hasPendingCancellation(_details()), isFalse);
       expect(cancellationStatusVi(_details()), isEmpty);
-      expect(cancellationStatusVi(withProposal(TransactionViewerRole.owner)),
-          startsWith('Bạn đã đề nghị hủy'));
-      expect(cancellationStatusVi(withProposal(TransactionViewerRole.receiver)),
-          startsWith('Bên còn lại đề nghị hủy'));
+      expect(
+        cancellationStatusVi(withProposal(TransactionViewerRole.owner)),
+        startsWith('Bạn đã đề nghị hủy'),
+      );
+      expect(
+        cancellationStatusVi(withProposal(TransactionViewerRole.receiver)),
+        startsWith('Bên còn lại đề nghị hủy'),
+      );
     });
 
     test('Tiến độ hoàn tiền chỉ có khi người bán đã nhận tiền', () {
-      PaymentConfirmation pay({DateTime? confirmed, DateTime? reported, DateTime? back}) =>
-          PaymentConfirmation(
-            transactionId: 'txn-t',
-            sellerConfirmedAt: confirmed,
-            refundReportedAt: reported,
-            buyerRefundConfirmedAt: back,
-          );
+      PaymentConfirmation pay({
+        DateTime? confirmed,
+        DateTime? reported,
+        DateTime? back,
+      }) => PaymentConfirmation(
+        transactionId: 'txn-t',
+        sellerConfirmedAt: confirmed,
+        refundReportedAt: reported,
+        buyerRefundConfirmedAt: back,
+      );
       final t = DateTime.utc(2026, 11, 22);
-      TransactionDetails sell(PaymentConfirmation p) =>
-          _details(type: OfferType.sell, status: TransactionStatus.awaitingHandover, payment: p);
+      TransactionDetails sell(PaymentConfirmation p) => _details(
+        type: OfferType.sell,
+        status: TransactionStatus.awaitingHandover,
+        payment: p,
+      );
 
       expect(refundStatusVi(sell(pay())), isNull);
       expect(pay().hasOutstandingRefund, isFalse);
-      expect(refundStatusVi(sell(pay(confirmed: t))), contains('cần hoàn tiền'));
+      expect(
+        refundStatusVi(sell(pay(confirmed: t))),
+        contains('cần hoàn tiền'),
+      );
       expect(pay(confirmed: t).hasOutstandingRefund, isTrue);
-      expect(refundStatusVi(sell(pay(confirmed: t, reported: t))), contains('chờ người mua'));
+      expect(
+        refundStatusVi(sell(pay(confirmed: t, reported: t))),
+        contains('chờ người mua'),
+      );
       expect(pay(confirmed: t, reported: t).hasOutstandingRefund, isTrue);
-      expect(pay(confirmed: t, reported: t, back: t).hasOutstandingRefund, isFalse);
+      expect(
+        pay(confirmed: t, reported: t, back: t).hasOutstandingRefund,
+        isFalse,
+      );
     });
   });
 
@@ -190,11 +283,26 @@ void main() {
   });
 
   test('Phân tab: kết thúc gồm COMPLETED và CANCELLED', () {
-    expect(belongsToTab(_details(status: TransactionStatus.completed),
-        TransactionTab.completed), isTrue);
-    expect(belongsToTab(_details(status: TransactionStatus.cancelled),
-        TransactionTab.completed), isTrue);
-    expect(belongsToTab(_details(status: TransactionStatus.borrowing),
-        TransactionTab.completed), isFalse);
+    expect(
+      belongsToTab(
+        _details(status: TransactionStatus.completed),
+        TransactionTab.completed,
+      ),
+      isTrue,
+    );
+    expect(
+      belongsToTab(
+        _details(status: TransactionStatus.cancelled),
+        TransactionTab.completed,
+      ),
+      isTrue,
+    );
+    expect(
+      belongsToTab(
+        _details(status: TransactionStatus.borrowing),
+        TransactionTab.completed,
+      ),
+      isFalse,
+    );
   });
 }

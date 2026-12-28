@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,10 +27,16 @@ class IssuesListPage extends ConsumerWidget {
       length: IssueTab.values.length,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Sự cố'),
+          title: Text(AppLocalizations.of(context)!.issueTitle),
           bottom: TabBar(
             tabs: [
-              for (final tab in IssueTab.values) Tab(text: issueTabLabelVi(tab)),
+              for (final tab in IssueTab.values)
+                Tab(
+                  text: issueTabLabelVi(
+                    tab,
+                    l10n: AppLocalizations.of(context)!,
+                  ),
+                ),
             ],
           ),
         ),
@@ -41,7 +49,9 @@ class IssuesListPage extends ConsumerWidget {
               for (final tab in IssueTab.values)
                 _IssueTabList(
                   tab: tab,
-                  items: items.where((item) => belongsToIssueTab(item, tab)).toList(),
+                  items: items
+                      .where((item) => belongsToIssueTab(item, tab))
+                      .toList(),
                 ),
             ],
           ),
@@ -57,10 +67,9 @@ class _IssueTabList extends ConsumerWidget {
   final IssueTab tab;
   final List<IssueDetails> items;
 
-  String get _emptyMessage => switch (tab) {
-    IssueTab.open =>
-      'Không có sự cố nào đang mở.\nBạn có thể báo sự cố từ màn hình chi tiết giao dịch.',
-    IssueTab.resolved => 'Chưa có sự cố nào được giải quyết.',
+  String _emptyMessage(BuildContext context) => switch (tab) {
+    IssueTab.open => AppLocalizations.of(context)!.issueEmptyOpen,
+    IssueTab.resolved => AppLocalizations.of(context)!.issueEmptyResolved,
   };
 
   @override
@@ -74,14 +83,15 @@ class _IssueTabList extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         physics: const AlwaysScrollableScrollPhysics(),
         children: items.isEmpty
-            ? [StudyEmpty(message: _emptyMessage)]
+            ? [StudyEmpty(message: _emptyMessage(context))]
             : [
                 for (final item in items)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: IssueCard(
                       details: item,
-                      onTap: () => context.push(AppRoutes.issueDetails(item.id)),
+                      onTap: () =>
+                          context.push(AppRoutes.issueDetails(item.id)),
                     ),
                   ),
               ],

@@ -1,3 +1,4 @@
+import 'package:studyshare/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -163,6 +164,10 @@ void main() {
           }),
         ],
         child: MaterialApp(
+          locale: const Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+
           home: Scaffold(
             body: Form(
               key: form,
@@ -195,6 +200,10 @@ void main() {
           meetingLocationProvider.overrideWithValue(() async => (21.0, 105.0)),
         ],
         child: MaterialApp(
+          locale: const Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+
           home: Scaffold(
             body: MeetingPointInput(
               controller: controller,
@@ -229,6 +238,10 @@ void main() {
             }),
           ],
           child: const MaterialApp(
+            locale: Locale('vi'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+
             home: Scaffold(
               body: MeetingDetailsCard(
                 meeting: MeetingDetails(
@@ -279,7 +292,12 @@ void main() {
               ),
               handoverRepositoryProvider.overrideWithValue(write),
             ],
-            child: MaterialApp.router(routerConfig: router),
+            child: MaterialApp.router(
+              locale: const Locale('vi'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              routerConfig: router,
+            ),
           ),
         );
         await tester.pumpAndSettle();

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts/models/notification_item.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../transactions/domain/transaction_labels.dart';
 import '../../domain/notification_labels.dart';
 
-// Một dòng thông báo (NotificationCard, UI-17). Chỉ hiện preview an toàn do
-// server soạn; chưa đọc thì đậm, có nền nhấn và chấm tròn.
+// Chỉ hiện nội dung an toàn: preview server hoặc bản dịch theo mã sự kiện.
 class NotificationCard extends StatelessWidget {
   const NotificationCard({
     super.key,
@@ -24,7 +24,8 @@ class NotificationCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final unread = !notice.isRead;
-    final title = notificationTitleVi(notice.type);
+    final t = AppLocalizations.of(context)!;
+    final title = notificationTitle(notice.type, t);
 
     return Card(
       margin: EdgeInsets.zero,
@@ -33,7 +34,7 @@ class NotificationCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: busy ? null : onTap,
         child: Semantics(
-          label: unread ? 'Chưa đọc' : 'Đã đọc',
+          label: unread ? t.notificationsUnread : t.notificationsRead,
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -42,8 +43,11 @@ class NotificationCard extends StatelessWidget {
                 CircleAvatar(
                   radius: 20,
                   backgroundColor: scheme.secondaryContainer,
-                  child: Icon(notificationIcon(notice),
-                      color: scheme.onSecondaryContainer, size: 20),
+                  child: Icon(
+                    notificationIcon(notice),
+                    color: scheme.onSecondaryContainer,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -53,12 +57,14 @@ class NotificationCard extends StatelessWidget {
                       Text(
                         title,
                         style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: unread
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        notice.safePreview,
+                        notificationPreview(notice, t),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium,
@@ -66,8 +72,9 @@ class NotificationCard extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         formatServerTimeVn(notice.createdAt),
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: scheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),

@@ -13,14 +13,14 @@ class StudyAsyncView<T> extends StatelessWidget {
     required this.builder,
     this.isEmpty,
     this.onRetry,
-    this.emptyMessage = 'Chưa có dữ liệu.',
+    this.emptyMessage,
   });
 
   final AsyncValue<T> value;
   final Widget Function(T data) builder;
   final bool Function(T data)? isEmpty;
   final VoidCallback? onRetry;
-  final String emptyMessage;
+  final String? emptyMessage;
 
   @override
   Widget build(BuildContext context) {

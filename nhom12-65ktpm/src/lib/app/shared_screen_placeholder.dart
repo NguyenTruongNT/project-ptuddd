@@ -1,3 +1,5 @@
+import '../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 // Trang tạm dành cho những màn hình CHƯA được thành viên triển khai.
@@ -30,14 +32,16 @@ class SharedScreenPlaceholder extends StatelessWidget {
               const SizedBox(height: 8),
               Text(title, textAlign: TextAlign.center),
               const SizedBox(height: 12),
-              const Text(
-                'Đây là màn hình mẫu để kiểm tra điều hướng. '
-                'Chức năng nghiệp vụ chưa được triển khai.',
+              Text(
+                AppLocalizations.of(context)!.demoPlaceholder,
                 textAlign: TextAlign.center,
               ),
               if (recordId != null) ...[
                 const SizedBox(height: 12),
-                Text('ID thử nghiệm: $recordId'),
+                Text(
+                  AppLocalizations.of(context)!
+                      .demoRecordId((recordId).toString()),
+                ),
               ],
             ],
           ),

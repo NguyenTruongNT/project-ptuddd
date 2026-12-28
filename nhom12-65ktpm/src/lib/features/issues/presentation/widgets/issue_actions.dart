@@ -1,3 +1,5 @@
+import '../../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,7 +33,7 @@ class _IssueActionsCardState extends ConsumerState<IssueActionsCard> {
   Future<void> _execute(
     String operation,
     _Command call, {
-    required String successMessage,
+    required String Function() successMessage,
   }) async {
     if (_busy) return;
     final key = _pendingKeys.putIfAbsent(operation, newIdempotencyKey);
@@ -41,8 +43,7 @@ class _IssueActionsCardState extends ConsumerState<IssueActionsCard> {
       result = await call(key);
     } catch (_) {
       // Không biết server đã ghi hay chưa: không báo thành công.
-      result = const CommandError(DomainErrorCode.timeoutUnknown,
-          'Chưa rõ kết quả. Đang tải lại trạng thái từ máy chủ.');
+      result = CommandError(DomainErrorCode.timeoutUnknown, '');
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -51,18 +52,26 @@ class _IssueActionsCardState extends ConsumerState<IssueActionsCard> {
     switch (result) {
       case CommandOk():
         _pendingKeys.remove(operation);
-        message = successMessage;
+        message = successMessage();
       case CommandError(:final code, :final safeMessage):
-        final retryable = code == DomainErrorCode.timeoutUnknown ||
+        final retryable =
+            code == DomainErrorCode.timeoutUnknown ||
             code == DomainErrorCode.networkUnavailable;
         if (!retryable) _pendingKeys.remove(operation);
-        message = safeMessage;
+        message = domainErrorMessage(
+          code,
+          safeMessage,
+          AppLocalizations.of(context)!,
+        );
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
-    refreshIssue(ref,
-        issueId: _details.id, transactionId: _details.issue.transactionId);
+    refreshIssue(
+      ref,
+      issueId: _details.id,
+      transactionId: _details.issue.transactionId,
+    );
   }
 
   Future<void> _propose() async {
@@ -72,9 +81,12 @@ class _IssueActionsCardState extends ConsumerState<IssueActionsCard> {
     );
     if (summary == null) return;
     final repo = ref.read(issueRepositoryProvider);
-    await _execute('propose|$summary',
-        (key) => repo.proposeResolution(_details.id, summary, idempotencyKey: key),
-        successMessage: 'Đã gửi phương án. Các bên cần xác nhận để giải quyết sự cố.');
+    await _execute(
+      'propose|$summary',
+      (key) =>
+          repo.proposeResolution(_details.id, summary, idempotencyKey: key),
+      successMessage: () => AppLocalizations.of(context)!.issueProposalSent,
+    );
   }
 
   Future<void> _confirm(IssueResolutionProposal proposal) async {
@@ -82,31 +94,30 @@ class _IssueActionsCardState extends ConsumerState<IssueActionsCard> {
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true, // Phương án có thể dài; tránh tràn trên màn nhỏ.
-        title: const Text('Xác nhận phương án?'),
+        title: Text(AppLocalizations.of(context)!.issueConfirmResolutionTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Phương án (bản ${proposal.revision}):',
-                style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              AppLocalizations.of(context)!
+                  .issueResolutionVersion((proposal.revision).toString()),
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             const SizedBox(height: 4),
             Text(proposal.summary),
             const SizedBox(height: 12),
-            const Text(
-              'Sự cố chỉ được đóng khi tất cả các bên cùng xác nhận. Việc xác nhận '
-              'không thay đổi người sở hữu, người đang giữ tài liệu, hạn trả hay '
-              'thanh toán.',
-            ),
+            Text(AppLocalizations.of(context)!.issueConfirmationDisclaimer),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Để sau'),
+            child: Text(AppLocalizations.of(context)!.commonLater),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Tôi đồng ý'),
+            child: Text(AppLocalizations.of(context)!.commonIAgree),
           ),
         ],
       ),
@@ -114,10 +125,15 @@ class _IssueActionsCardState extends ConsumerState<IssueActionsCard> {
     if (ok != true) return;
     final repo = ref.read(issueRepositoryProvider);
     // Gắn đúng revision đang hiển thị; phương án đổi giữa chừng sẽ bị server từ chối.
-    await _execute('confirm|${proposal.revision}',
-        (key) => repo.confirmResolution(_details.id, proposal.revision,
-            idempotencyKey: key),
-        successMessage: 'Đã ghi nhận xác nhận của bạn.');
+    await _execute(
+      'confirm|${proposal.revision}',
+      (key) => repo.confirmResolution(
+        _details.id,
+        proposal.revision,
+        idempotencyKey: key,
+      ),
+      successMessage: () => AppLocalizations.of(context)!.issueConsentRecorded,
+    );
   }
 
   @override
@@ -125,7 +141,8 @@ class _IssueActionsCardState extends ConsumerState<IssueActionsCard> {
     final details = _details;
     final proposal = details.proposal;
     final canPropose = details.can(IssueAction.proposeResolution);
-    final canConfirm = proposal != null && details.can(IssueAction.confirmResolution);
+    final canConfirm =
+        proposal != null && details.can(IssueAction.confirmResolution);
     if (!canPropose && !canConfirm) return const SizedBox.shrink();
 
     return Card(
@@ -137,7 +154,10 @@ class _IssueActionsCardState extends ConsumerState<IssueActionsCard> {
           children: [
             Row(
               children: [
-                Text('Thao tác', style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  AppLocalizations.of(context)!.commonActions,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
                 const Spacer(),
                 if (_busy)
                   const SizedBox(
@@ -156,15 +176,20 @@ class _IssueActionsCardState extends ConsumerState<IssueActionsCard> {
                   FilledButton.icon(
                     onPressed: _busy ? null : () => _confirm(proposal),
                     icon: const Icon(Icons.check),
-                    label: const Text('Xác nhận phương án'),
+                    label: Text(
+                      AppLocalizations.of(context)!.issueConfirmResolution,
+                    ),
                   ),
                 if (canPropose)
                   OutlinedButton.icon(
                     onPressed: _busy ? null : _propose,
                     icon: const Icon(Icons.edit_note),
-                    label: Text(proposal == null
-                        ? 'Đề xuất phương án'
-                        : 'Đề xuất phương án khác'),
+                    label: Text(
+                      proposal == null
+                          ? AppLocalizations.of(context)!.issueProposeResolution
+                          : AppLocalizations.of(context)!
+                                .issueProposeAlternative,
+                    ),
                   ),
               ],
             ),
@@ -185,7 +210,7 @@ class _ProposalDialog extends StatefulWidget {
 class _ProposalDialogState extends State<_ProposalDialog> {
   static const _maxLength = 1000;
   final _controller = TextEditingController();
-  String? _error;
+  String Function(AppLocalizations)? _error;
 
   @override
   void dispose() {
@@ -196,7 +221,7 @@ class _ProposalDialogState extends State<_ProposalDialog> {
   void _submit() {
     final summary = _controller.text.trim();
     if (summary.isEmpty) {
-      setState(() => _error = 'Vui lòng nhập phương án.');
+      setState(() => _error = (t) => t.issueResolutionRequired);
       return;
     }
     Navigator.of(context).pop(summary);
@@ -208,15 +233,12 @@ class _ProposalDialogState extends State<_ProposalDialog> {
     // tràn trên màn nhỏ như 360×640 khi bàn phím mở.
     return AlertDialog(
       scrollable: true,
-      title: const Text('Đề xuất phương án giải quyết'),
+      title: Text(AppLocalizations.of(context)!.issueProposeResolutionTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Phương án mới sẽ thay thế phương án cũ và các xác nhận trước đó '
-            'phải làm lại. Bạn cũng cần tự xác nhận sau khi đề xuất.',
-          ),
+          Text(AppLocalizations.of(context)!.issueReplaceResolutionHint),
           const SizedBox(height: 12),
           TextField(
             key: const Key('resolution-summary'),
@@ -225,8 +247,8 @@ class _ProposalDialogState extends State<_ProposalDialog> {
             maxLines: 4,
             autofocus: true,
             decoration: InputDecoration(
-              labelText: 'Phương án',
-              errorText: _error,
+              labelText: AppLocalizations.of(context)!.issueResolutionField,
+              errorText: _error?.call(AppLocalizations.of(context)!),
               border: const OutlineInputBorder(),
             ),
           ),
@@ -235,9 +257,12 @@ class _ProposalDialogState extends State<_ProposalDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Để sau'),
+          child: Text(AppLocalizations.of(context)!.commonLater),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Gửi đề xuất')),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(AppLocalizations.of(context)!.issueSendProposal),
+        ),
       ],
     );
   }

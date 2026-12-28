@@ -1,3 +1,4 @@
+import 'package:studyshare/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,23 +65,32 @@ void main() {
         );
       },
     );
-    test('INV-05: Quét sai mã QR trả về lỗi QR_MISMATCH và hard block', () async {
-      final repo = MockHandoverRepository(actorId: MockFixtures.userA, store: store);
+    test(
+      'INV-05: Quét sai mã QR trả về lỗi QR_MISMATCH và hard block',
+      () async {
+        final repo = MockHandoverRepository(
+          actorId: MockFixtures.userA,
+          store: store,
+        );
 
-      final result = await repo.verifyMaterialCode(
-        'handover-borrow-01',
-        'wrong-isbn-code-123',
-        idempotencyKey: 'test-qr-wrong',
-      );
+        final result = await repo.verifyMaterialCode(
+          'handover-borrow-01',
+          'wrong-isbn-code-123',
+          idempotencyKey: 'test-qr-wrong',
+        );
 
-      expect(result, isA<CommandError>());
-      final error = result as CommandError;
-      expect(error.code, equals(DomainErrorCode.qrMismatch));
-      expect(error.safeMessage, contains('QR không khớp'));
-    });
+        expect(result, isA<CommandError>());
+        final error = result as CommandError;
+        expect(error.code, equals(DomainErrorCode.qrMismatch));
+        expect(error.safeMessage, contains('QR không khớp'));
+      },
+    );
 
     test('Quét đúng mã QR trả về thành công', () async {
-      final repo = MockHandoverRepository(actorId: MockFixtures.userA, store: store);
+      final repo = MockHandoverRepository(
+        actorId: MockFixtures.userA,
+        store: store,
+      );
 
       final result = await repo.verifyMaterialCode(
         'handover-borrow-01',
@@ -93,7 +103,10 @@ void main() {
     });
 
     test('INV-04: Nộp minh chứng bắt buộc có ít nhất 1 ảnh', () async {
-      final repo = MockHandoverRepository(actorId: MockFixtures.userA, store: store);
+      final repo = MockHandoverRepository(
+        actorId: MockFixtures.userA,
+        store: store,
+      );
 
       // Thử nộp danh sách ảnh rỗng
       final failResult = await repo.submitEvidence(
@@ -105,7 +118,10 @@ void main() {
       );
 
       expect(failResult, isA<CommandError>());
-      expect((failResult as CommandError).code, equals(DomainErrorCode.evidenceRequired));
+      expect(
+        (failResult as CommandError).code,
+        equals(DomainErrorCode.evidenceRequired),
+      );
 
       // Nộp có ảnh
       final okResult = await repo.submitEvidence(
@@ -118,12 +134,18 @@ void main() {
 
       expect(okResult, isA<CommandOk>());
       final updated = (okResult as CommandOk).data;
-      expect(updated.status, equals(HandoverStatus.awaitingReceiverConfirmation));
+      expect(
+        updated.status,
+        equals(HandoverStatus.awaitingReceiverConfirmation),
+      );
       expect(updated.evidencePhotoCount, equals(1));
     });
 
     test('Xác nhận nhận: Chỉ đúng người nhận mới được xác nhận', () async {
-      final repoGiver = MockHandoverRepository(actorId: MockFixtures.userA, store: store);
+      final repoGiver = MockHandoverRepository(
+        actorId: MockFixtures.userA,
+        store: store,
+      );
 
       // Trước tiên người giao nộp ảnh
       await repoGiver.submitEvidence(
@@ -140,10 +162,16 @@ void main() {
         idempotencyKey: 'test-giver-confirm',
       );
       expect(failResult, isA<CommandError>());
-      expect((failResult as CommandError).code, equals(DomainErrorCode.invalidHandoverParticipant));
+      expect(
+        (failResult as CommandError).code,
+        equals(DomainErrorCode.invalidHandoverParticipant),
+      );
 
       // Đúng người nhận C xác nhận -> Thành công
-      final repoReceiver = MockHandoverRepository(actorId: MockFixtures.userC, store: store);
+      final repoReceiver = MockHandoverRepository(
+        actorId: MockFixtures.userC,
+        store: store,
+      );
       final okResult = await repoReceiver.confirmReceipt(
         'handover-delivery-h1',
         idempotencyKey: 'test-receiver-confirm',
@@ -151,59 +179,77 @@ void main() {
       expect(okResult, isA<CommandOk>());
     });
 
-    test('Người nhận từ chối nhận sách: Chuyển Handover sang DISPUTED và mở Issue', () async {
-      final repoReceiver = MockHandoverRepository(actorId: MockFixtures.userC, store: store);
+    test(
+      'Người nhận từ chối nhận sách: Chuyển Handover sang DISPUTED và mở Issue',
+      () async {
+        final repoReceiver = MockHandoverRepository(
+          actorId: MockFixtures.userC,
+          store: store,
+        );
 
-      final result = await repoReceiver.refuseReceipt(
-        const RefuseHandoverInput(
-          handoverId: 'handover-delivery-h1',
-          reason: 'Sách bị rách gáy nghiêm trọng không như mô tả',
-        ),
-        idempotencyKey: 'test-refuse',
-      );
+        final result = await repoReceiver.refuseReceipt(
+          const RefuseHandoverInput(
+            handoverId: 'handover-delivery-h1',
+            reason: 'Sách bị rách gáy nghiêm trọng không như mô tả',
+          ),
+          idempotencyKey: 'test-refuse',
+        );
 
-      expect(result, isA<CommandOk>());
-      final issue = (result as CommandOk).data;
-      expect(issue.status, equals(IssueStatus.open));
-      expect(issue.handoverId, equals('handover-delivery-h1'));
+        expect(result, isA<CommandOk>());
+        final issue = (result as CommandOk).data;
+        expect(issue.status, equals(IssueStatus.open));
+        expect(issue.handoverId, equals('handover-delivery-h1'));
 
-      final handover = await repoReceiver.getHandover('handover-delivery-h1');
-      expect(handover!.status, equals(HandoverStatus.disputed));
-    });
+        final handover = await repoReceiver.getHandover('handover-delivery-h1');
+        expect(handover!.status, equals(HandoverStatus.disputed));
+      },
+    );
 
-    test('Đối chiếu thủ công (Fallback) bắt buộc có lý do giải trình', () async {
-      final repo = MockHandoverRepository(actorId: MockFixtures.userA, store: store);
-      final emptyRes = await repo.verifyWithFallback(
-        'handover-delivery-h1',
-        '   ',
-        idempotencyKey: 'test-fallback-empty',
-      );
-      expect(emptyRes, isA<CommandError>());
+    test(
+      'Đối chiếu thủ công (Fallback) bắt buộc có lý do giải trình',
+      () async {
+        final repo = MockHandoverRepository(
+          actorId: MockFixtures.userA,
+          store: store,
+        );
+        final emptyRes = await repo.verifyWithFallback(
+          'handover-delivery-h1',
+          '   ',
+          idempotencyKey: 'test-fallback-empty',
+        );
+        expect(emptyRes, isA<CommandError>());
 
-      final okRes = await repo.verifyWithFallback(
-        'handover-delivery-h1',
-        'QR trên bìa sách bị rách mờ',
-        idempotencyKey: 'test-fallback-ok',
-      );
-      expect(okRes, isA<CommandOk>());
-    });
+        final okRes = await repo.verifyWithFallback(
+          'handover-delivery-h1',
+          'QR trên bìa sách bị rách mờ',
+          idempotencyKey: 'test-fallback-ok',
+        );
+        expect(okRes, isA<CommandOk>());
+      },
+    );
   });
 
   group('Handover UI Widget Tests', () {
     Widget wrapWithRouter(Widget child) => ProviderScope(
-          overrides: [sessionBoundaryProvider.overrideWithValue('demo')],
-          child: MaterialApp.router(
-            routerConfig: GoRouter(
-              routes: [
-                GoRoute(path: '/', builder: (_, _) => child),
-              ],
-            ),
-          ),
-        );
+      overrides: [sessionBoundaryProvider.overrideWithValue('demo')],
+      child: MaterialApp.router(
+        locale: const Locale('vi'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
 
-    testWidgets('SCR-18 Chuẩn bị bàn giao có nút chụp ảnh và đối chiếu QR', (tester) async {
+        routerConfig: GoRouter(
+          routes: [GoRoute(path: '/', builder: (_, _) => child)],
+        ),
+      ),
+    );
+
+    testWidgets('SCR-18 Chuẩn bị bàn giao có nút chụp ảnh và đối chiếu QR', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        wrapWithRouter(const PrepareHandoverPage(handoverId: 'handover-borrow-01')),
+        wrapWithRouter(
+          const PrepareHandoverPage(handoverId: 'handover-borrow-01'),
+        ),
       );
 
       await tester.pumpAndSettle();
@@ -214,7 +260,9 @@ void main() {
       expect(find.text('Chụp thêm ảnh minh chứng'), findsOneWidget);
     });
 
-    testWidgets('SCR-19 Quét QR hiển thị cảnh báo khi sai mã QR_MISMATCH', (tester) async {
+    testWidgets('SCR-19 Quét QR hiển thị cảnh báo khi sai mã QR_MISMATCH', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         wrapWithRouter(const QrScannerPage(handoverId: 'handover-borrow-01')),
       );
@@ -231,7 +279,9 @@ void main() {
       expect(find.text('CẢNH BÁO: QR_MISMATCH'), findsOneWidget);
     });
 
-    testWidgets('SCR-20 Xác nhận nhận tài liệu có nút Xác nhận và Từ chối', (tester) async {
+    testWidgets('SCR-20 Xác nhận nhận tài liệu có nút Xác nhận và Từ chối', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         wrapWithRouter(const ReceiverAckPage(handoverId: 'handover-borrow-01')),
       );
@@ -263,95 +313,111 @@ void main() {
       addTearDown(container.dispose);
 
       await expectLater(
-        container.read(handoverEvidenceSignedUrlsProvider('handover-borrow-01').future),
+        container.read(
+          handoverEvidenceSignedUrlsProvider('handover-borrow-01').future,
+        ),
         throwsException,
       );
     });
 
-    test('Lỗi một phần ảnh vẫn trả về ảnh hợp lệ và ghi nhận failedCount', () async {
-      final repo = _FakePathsHandoverRepo(
-        actorId: MockFixtures.userA,
-        store: store,
-        paths: ['u/h1/ok.jpg', 'u/h1/missing.jpg'],
-      );
-      final partialStorage = _FakeEvidenceStorage(
-        onSign: (path) async {
-          if (path.contains('missing')) throw Exception('Object not found');
-          return 'https://example.com/$path?token=1';
-        },
-      );
+    test(
+      'Lỗi một phần ảnh vẫn trả về ảnh hợp lệ và ghi nhận failedCount',
+      () async {
+        final repo = _FakePathsHandoverRepo(
+          actorId: MockFixtures.userA,
+          store: store,
+          paths: ['u/h1/ok.jpg', 'u/h1/missing.jpg'],
+        );
+        final partialStorage = _FakeEvidenceStorage(
+          onSign: (path) async {
+            if (path.contains('missing')) throw Exception('Object not found');
+            return 'https://example.com/$path?token=1';
+          },
+        );
 
-      final container = ProviderContainer(
-        overrides: [
-          handoverRepositoryProvider.overrideWithValue(repo),
-          handoverEvidenceStorageProvider.overrideWithValue(partialStorage),
-        ],
-      );
-      addTearDown(container.dispose);
+        final container = ProviderContainer(
+          overrides: [
+            handoverRepositoryProvider.overrideWithValue(repo),
+            handoverEvidenceStorageProvider.overrideWithValue(partialStorage),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      final result = await container
-          .read(handoverEvidenceSignedUrlsProvider('handover-borrow-01').future);
+        final result = await container.read(
+          handoverEvidenceSignedUrlsProvider('handover-borrow-01').future,
+        );
 
-      expect(result.isDemoMode, isFalse);
-      expect(result.urls, equals(['https://example.com/u/h1/ok.jpg?token=1']));
-      expect(result.failedCount, equals(1));
-      expect(result.hasPartialFailure, isTrue);
-    });
+        expect(result.isDemoMode, isFalse);
+        expect(
+          result.urls,
+          equals(['https://example.com/u/h1/ok.jpg?token=1']),
+        );
+        expect(result.failedCount, equals(1));
+        expect(result.hasPartialFailure, isTrue);
+      },
+    );
 
-    test('Mở lại sau khi đóng màn hoặc sau 5+ phút sẽ cấp lại Signed URL mới', () async {
-      var callCount = 0;
-      var currentTime = DateTime(2026, 11, 28, 10, 0, 0);
-      final repo = _FakePathsHandoverRepo(
-        actorId: MockFixtures.userA,
-        store: store,
-        paths: ['u/h1/1.jpg'],
-      );
-      final storage = _FakeEvidenceStorage(
-        onSign: (path) async {
-          callCount++;
-          return 'https://example.com/$path?seq=$callCount';
-        },
-      );
+    test(
+      'Mở lại sau khi đóng màn hoặc sau 5+ phút sẽ cấp lại Signed URL mới',
+      () async {
+        var callCount = 0;
+        var currentTime = DateTime(2026, 11, 28, 10, 0, 0);
+        final repo = _FakePathsHandoverRepo(
+          actorId: MockFixtures.userA,
+          store: store,
+          paths: ['u/h1/1.jpg'],
+        );
+        final storage = _FakeEvidenceStorage(
+          onSign: (path) async {
+            callCount++;
+            return 'https://example.com/$path?seq=$callCount';
+          },
+        );
 
-      final container = ProviderContainer(
-        overrides: [
-          handoverRepositoryProvider.overrideWithValue(repo),
-          handoverEvidenceStorageProvider.overrideWithValue(storage),
-          evidenceClockProvider.overrideWithValue(() => currentTime),
-        ],
-      );
-      addTearDown(container.dispose);
+        final container = ProviderContainer(
+          overrides: [
+            handoverRepositoryProvider.overrideWithValue(repo),
+            handoverEvidenceStorageProvider.overrideWithValue(storage),
+            evidenceClockProvider.overrideWithValue(() => currentTime),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      // Lần mở 1 (lấy URL với TTL 300s)
-      final sub1 = container.listen(
-        handoverEvidenceSignedUrlsProvider('handover-borrow-01'),
-        (_, _) {},
-      );
-      final first = await container
-          .read(handoverEvidenceSignedUrlsProvider('handover-borrow-01').future);
-      expect(first.urls.single, endsWith('seq=1'));
-      expect(first.isExpiredAt(currentTime), isFalse);
-      expect(
-        first.isExpiredAt(currentTime.add(const Duration(minutes: 5, seconds: 1))),
-        isTrue,
-      );
+        // Lần mở 1 (lấy URL với TTL 300s)
+        final sub1 = container.listen(
+          handoverEvidenceSignedUrlsProvider('handover-borrow-01'),
+          (_, _) {},
+        );
+        final first = await container.read(
+          handoverEvidenceSignedUrlsProvider('handover-borrow-01').future,
+        );
+        expect(first.urls.single, endsWith('seq=1'));
+        expect(first.isExpiredAt(currentTime), isFalse);
+        expect(
+          first.isExpiredAt(
+            currentTime.add(const Duration(minutes: 5, seconds: 1)),
+          ),
+          isTrue,
+        );
 
-      // Đóng màn hình (hủy subscription -> autoDispose chạy)
-      sub1.close();
-      await Future<void>.delayed(Duration.zero);
+        // Đóng màn hình (hủy subscription -> autoDispose chạy)
+        sub1.close();
+        await Future<void>.delayed(Duration.zero);
 
-      // Mở lại trong cùng phiên -> phải gọi Storage lần 2
-      currentTime = currentTime.add(const Duration(minutes: 6));
-      final sub2 = container.listen(
-        handoverEvidenceSignedUrlsProvider('handover-borrow-01'),
-        (_, _) {},
-      );
-      final second = await container
-          .read(handoverEvidenceSignedUrlsProvider('handover-borrow-01').future);
-      expect(callCount, equals(2));
-      expect(second.urls.single, endsWith('seq=2'));
-      sub2.close();
-    });
+        // Mở lại trong cùng phiên -> phải gọi Storage lần 2
+        currentTime = currentTime.add(const Duration(minutes: 6));
+        final sub2 = container.listen(
+          handoverEvidenceSignedUrlsProvider('handover-borrow-01'),
+          (_, _) {},
+        );
+        final second = await container.read(
+          handoverEvidenceSignedUrlsProvider('handover-borrow-01').future,
+        );
+        expect(callCount, equals(2));
+        expect(second.urls.single, endsWith('seq=2'));
+        sub2.close();
+      },
+    );
 
     testWidgets(
       'SCR-20 không hiện ô Minh chứng dấu xanh khi Storage lỗi và có nút Thử lại',
@@ -379,11 +445,16 @@ void main() {
               handoverEvidenceStorageProvider.overrideWithValue(storage),
             ],
             child: MaterialApp.router(
+              locale: const Locale('vi'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+
               routerConfig: GoRouter(
                 routes: [
                   GoRoute(
                     path: '/',
-                    builder: (_, _) => const ReceiverAckPage(handoverId: 'handover-borrow-01'),
+                    builder: (_, _) =>
+                        const ReceiverAckPage(handoverId: 'handover-borrow-01'),
                   ),
                 ],
               ),
@@ -396,7 +467,9 @@ void main() {
         expect(find.text('Minh chứng 1'), findsNothing);
         expect(find.byIcon(Icons.verified), findsNothing);
         expect(
-          find.text('Không tải được ảnh minh chứng từ Storage. Vui lòng thử lại.'),
+          find.text(
+            'Không tải được ảnh minh chứng từ Storage. Vui lòng thử lại.',
+          ),
           findsOneWidget,
         );
         expect(find.text('Thử lại'), findsOneWidget);
@@ -437,11 +510,16 @@ void main() {
               evidenceClockProvider.overrideWithValue(() => currentTime),
             ],
             child: MaterialApp.router(
+              locale: const Locale('vi'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+
               routerConfig: GoRouter(
                 routes: [
                   GoRoute(
                     path: '/',
-                    builder: (_, _) => const ReceiverAckPage(handoverId: 'handover-borrow-01'),
+                    builder: (_, _) =>
+                        const ReceiverAckPage(handoverId: 'handover-borrow-01'),
                   ),
                 ],
               ),
@@ -459,7 +537,9 @@ void main() {
 
         // Giả lập qua 5+ phút rồi app resume -> tự làm mới Signed URL
         currentTime = currentTime.add(const Duration(minutes: 6));
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
         await tester.pumpAndSettle();
 
         expect(signCalls, greaterThan(callsBeforeResume));

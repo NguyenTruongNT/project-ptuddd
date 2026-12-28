@@ -2,42 +2,107 @@ import 'package:flutter/material.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/contracts/models/notification_item.dart';
+import '../../../core/errors/app_error.dart';
+import '../../../l10n/app_localizations.dart';
 
-// Nhãn tiếng Việt theo mã sự kiện gốc. Mã lạ dùng nhãn chung, không ném lỗi.
+// Nhãn theo mã sự kiện gốc và ngôn ngữ hiện tại. Mã lạ dùng nhãn chung.
 // Câu chữ không được khẳng định quá Event: "B báo đã chuyển khoản" không phải
 // "đã thanh toán"; tiền chỉ được tính khi người bán xác nhận (BR-29).
-String notificationTitleVi(String type) => switch (type) {
-  'REQUEST_CREATED' => 'Có yêu cầu mới',
-  'REQUEST_ACCEPTED' => 'Yêu cầu đã được duyệt',
-  'REQUEST_REJECTED' => 'Yêu cầu không được duyệt',
-  'REQUEST_CANCELLED' => 'Yêu cầu đã được rút',
-  'DELIVERY_APPLICATION_CREATED' => 'Có người ứng tuyển giao hộ',
-  'DELIVERY_APPLICATION_REJECTED' => 'Đơn giao hộ không được chọn',
-  'DELIVERY_APPLICATION_WITHDRAWN' => 'Đơn giao hộ đã được rút',
-  'DELIVERY_ASSIGNED' => 'Đã có người nhận giao hộ',
-  'DELIVERY_FAILED' => 'Giao hộ được báo thất bại',
-  'DELIVERY_TASK_CANCELLED' => 'Nhiệm vụ giao hộ đã hủy',
-  'DELIVERY_COMPLETED' => 'Nhiệm vụ giao hộ đã hoàn tất',
-  'HANDOVER_CONFIRMED' => 'Bàn giao đã được xác nhận',
-  'HANDOVER_DISPUTED' => 'Bàn giao bị từ chối xác nhận',
-  'HANDOVER_EVIDENCE_SUBMITTED' => 'Có bằng chứng bàn giao mới',
-  'BORROW_STARTED' => 'Kỳ mượn đã bắt đầu',
-  'RETURN_REQUESTED' => 'Có yêu cầu trả tài liệu',
-  'PAYMENT_REPORTED' => 'Người mua báo đã chuyển khoản',
-  'SELLER_PAYMENT_CONFIRMED' => 'Người bán xác nhận đã nhận tiền',
-  'REFUND_REPORTED' => 'Có báo đã hoàn tiền',
-  'REFUND_CONFIRMED' => 'Hoàn tiền đã được xác nhận',
-  'CANCELLATION_PROPOSED' => 'Có đề nghị hủy giao dịch',
-  'CANCELLATION_WITHDRAWN' => 'Đề nghị hủy đã được rút lại',
-  'CANCELLATION_DECLINED' => 'Đề nghị hủy bị từ chối',
-  'TRANSACTION_CANCELLED' => 'Giao dịch đã hủy',
-  'TRANSACTION_COMPLETED' => 'Giao dịch đã hoàn tất',
-  'ISSUE_OPENED' || 'ISSUE_REPORTED' => 'Có sự cố mới',
-  'RESOLUTION_PROPOSED' => 'Có phương án giải quyết sự cố',
-  'RESOLUTION_CONFIRMED' => 'Phương án giải quyết được xác nhận',
-  'ISSUE_RESOLVED' => 'Sự cố đã được giải quyết',
-  _ => 'Thông báo',
+String notificationTitle(String type, AppLocalizations t) => switch (type) {
+  'REQUEST_CREATED' => t.notificationRequestCreatedTitle,
+  'REQUEST_ACCEPTED' => t.notificationRequestAcceptedTitle,
+  'REQUEST_REJECTED' => t.notificationRequestRejectedTitle,
+  'REQUEST_CANCELLED' => t.notificationRequestCancelledTitle,
+  'DELIVERY_APPLICATION_CREATED' =>
+    t.notificationDeliveryApplicationCreatedTitle,
+  'DELIVERY_APPLICATION_REJECTED' =>
+    t.notificationDeliveryApplicationRejectedTitle,
+  'DELIVERY_APPLICATION_WITHDRAWN' =>
+    t.notificationDeliveryApplicationWithdrawnTitle,
+  'DELIVERY_ASSIGNED' => t.notificationDeliveryAssignedTitle,
+  'DELIVERY_FAILED' => t.notificationDeliveryFailedTitle,
+  'DELIVERY_TASK_CANCELLED' => t.notificationDeliveryCancelledTitle,
+  'DELIVERY_COMPLETED' => t.notificationDeliveryCompletedTitle,
+  'HANDOVER_CONFIRMED' => t.notificationHandoverConfirmedTitle,
+  'HANDOVER_DISPUTED' => t.notificationHandoverDisputedTitle,
+  'HANDOVER_EVIDENCE_SUBMITTED' => t.notificationHandoverEvidenceTitle,
+  'BORROW_STARTED' => t.notificationBorrowStartedTitle,
+  'RETURN_REQUESTED' => t.notificationReturnRequestedTitle,
+  'PAYMENT_REPORTED' => t.notificationPaymentReportedTitle,
+  'SELLER_PAYMENT_CONFIRMED' => t.notificationPaymentConfirmedTitle,
+  'REFUND_REPORTED' => t.notificationRefundReportedTitle,
+  'REFUND_CONFIRMED' => t.notificationRefundConfirmedTitle,
+  'CANCELLATION_PROPOSED' => t.notificationCancellationProposedTitle,
+  'CANCELLATION_WITHDRAWN' => t.notificationCancellationWithdrawnTitle,
+  'CANCELLATION_DECLINED' => t.notificationCancellationDeclinedTitle,
+  'TRANSACTION_CANCELLED' => t.notificationTransactionCancelledTitle,
+  'TRANSACTION_COMPLETED' => t.notificationTransactionCompletedTitle,
+  'ISSUE_OPENED' || 'ISSUE_REPORTED' => t.notificationIssueOpenedTitle,
+  'RESOLUTION_PROPOSED' => t.notificationResolutionProposedTitle,
+  'RESOLUTION_CONFIRMED' => t.notificationResolutionConfirmedTitle,
+  'ISSUE_RESOLVED' => t.notificationIssueResolvedTitle,
+  _ => t.notificationsTitle,
 };
+
+String notificationPreview(AppNotification notice, AppLocalizations t) {
+  // Preview tiếng Việt cũ có thể kèm tên tài liệu. Giữ nguyên dữ liệu đó;
+  // tiếng Anh dùng mẫu an toàn theo Event, không ghi đè nội dung trên server.
+  if (t.localeName == 'vi' && notice.safePreview.isNotEmpty) {
+    return notice.safePreview;
+  }
+  return notificationEventBody(notice.type, t) ?? notice.safePreview;
+}
+
+/// Reusable system event text for inbox and transaction/issue timelines.
+String? notificationEventBody(String type, AppLocalizations t) =>
+    switch (type) {
+      'REQUEST_CREATED' => t.notificationRequestCreatedBody,
+      'REQUEST_ACCEPTED' => t.notificationRequestAcceptedBody,
+      'REQUEST_REJECTED' => t.notificationRequestRejectedBody,
+      'REQUEST_CANCELLED' => t.notificationRequestCancelledBody,
+      'DELIVERY_APPLICATION_CREATED' =>
+        t.notificationDeliveryApplicationCreatedBody,
+      'DELIVERY_APPLICATION_REJECTED' =>
+        t.notificationDeliveryApplicationRejectedBody,
+      'DELIVERY_APPLICATION_WITHDRAWN' =>
+        t.notificationDeliveryApplicationWithdrawnBody,
+      'DELIVERY_ASSIGNED' => t.notificationDeliveryAssignedBody,
+      'DELIVERY_FAILED' => t.notificationDeliveryFailedBody,
+      'DELIVERY_TASK_CANCELLED' => t.notificationDeliveryCancelledBody,
+      'DELIVERY_COMPLETED' => t.notificationDeliveryCompletedBody,
+      'HANDOVER_CONFIRMED' => t.notificationHandoverConfirmedBody,
+      'HANDOVER_DISPUTED' => t.notificationHandoverDisputedBody,
+      'HANDOVER_EVIDENCE_SUBMITTED' => t.notificationHandoverEvidenceBody,
+      'BORROW_STARTED' => t.notificationBorrowStartedBody,
+      'RETURN_REQUESTED' => t.notificationReturnRequestedBody,
+      'PAYMENT_REPORTED' => t.notificationPaymentReportedBody,
+      'SELLER_PAYMENT_CONFIRMED' => t.notificationPaymentConfirmedBody,
+      'REFUND_REPORTED' => t.notificationRefundReportedBody,
+      'REFUND_CONFIRMED' => t.notificationRefundConfirmedBody,
+      'CANCELLATION_PROPOSED' => t.notificationCancellationProposedBody,
+      'CANCELLATION_WITHDRAWN' => t.notificationCancellationWithdrawnBody,
+      'CANCELLATION_DECLINED' => t.notificationCancellationDeclinedBody,
+      'TRANSACTION_CANCELLED' => t.notificationTransactionCancelledBody,
+      'TRANSACTION_COMPLETED' => t.notificationTransactionCompletedBody,
+      'ISSUE_OPENED' || 'ISSUE_REPORTED' => t.notificationIssueOpenedBody,
+      'RESOLUTION_PROPOSED' => t.notificationResolutionProposedBody,
+      'RESOLUTION_CONFIRMED' => t.notificationResolutionConfirmedBody,
+      'ISSUE_RESOLVED' => t.notificationIssueResolvedBody,
+      // Mã mới chưa có bản dịch: vẫn giữ preview an toàn để không mất nội dung.
+      _ => null,
+    };
+
+String notificationErrorMessage(DomainErrorCode code, AppLocalizations t) =>
+    switch (code) {
+      DomainErrorCode.authRequired ||
+      DomainErrorCode.forbidden => t.notificationAccessError,
+      DomainErrorCode.invalidInput => t.notificationInvalidAction,
+      DomainErrorCode.conflict => t.notificationChangedError,
+      DomainErrorCode.timeoutUnknown => t.notificationUnknownResult,
+      DomainErrorCode.networkUnavailable => t.notificationNetworkError,
+      DomainErrorCode.backendUnavailable => t.notificationBackendUnavailable,
+      _ => t.notificationLoadError,
+    };
 
 IconData notificationIcon(AppNotification notice) {
   final type = notice.type;

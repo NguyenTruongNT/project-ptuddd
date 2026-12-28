@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,7 +33,7 @@ class CreateRequestPage extends ConsumerStatefulWidget {
 
 class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
   final _daysController = TextEditingController();
-  String? _daysError;
+  String Function(AppLocalizations)? _daysError;
   bool _busy = false;
 
   // Key giữ lại khi timeout/mất mạng để retry đúng thao tác cũ.
@@ -59,8 +61,10 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
       days = int.tryParse(_daysController.text.trim());
       if (!policy.acceptsDays(days)) {
         setState(() {
-          _daysError =
-              'Số ngày mượn phải từ ${policy.minDays} đến ${policy.maxDays}.';
+          _daysError = (t) => t.requestBorrowDaysRange(
+            (policy.minDays).toString(),
+            (policy.maxDays).toString(),
+          );
         });
         return;
       }
@@ -88,10 +92,7 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
       );
     } catch (_) {
       // Không biết server đã ghi hay chưa: giữ key và không báo thành công.
-      result = const CommandError(
-        DomainErrorCode.timeoutUnknown,
-        'Chưa rõ máy chủ đã ghi nhận hay chưa. Hãy bấm gửi lại để đối soát.',
-      );
+      result = CommandError(DomainErrorCode.timeoutUnknown, '');
     }
     if (!mounted) return;
     setState(() => _busy = false);
@@ -101,7 +102,7 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
         _pendingKey = null;
         refreshRequests(ref);
         ref.invalidate(listingDetailsProvider(widget.listingId));
-        _showMessage('Đã gửi yêu cầu. Chờ chủ tài liệu duyệt.');
+        _showMessage(AppLocalizations.of(context)!.requestSentMessage);
         context.pushReplacement(AppRoutes.requestCenter);
       case CommandError(:final code, :final safeMessage):
         final retryable =
@@ -112,7 +113,13 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
           // Trạng thái tin có thể đã đổi (giữ chỗ, đã có yêu cầu...).
           ref.invalidate(listingDetailsProvider(widget.listingId));
         }
-        _showMessage(requestErrorMessage(code, safeMessage));
+        _showMessage(
+          requestErrorMessage(
+            code,
+            safeMessage,
+            l10n: AppLocalizations.of(context)!,
+          ),
+        );
     }
   }
 
@@ -123,8 +130,12 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
       // Riverpod có thể bọc lỗi provider; luôn hiển thị thông báo an toàn.
       _showMessage(
         error is AppError
-            ? error.safeMessage
-            : 'Chức năng yêu cầu cần đăng nhập và kết nối Supabase.',
+            ? domainErrorMessage(
+                error.code,
+                error.safeMessage,
+                AppLocalizations.of(context)!,
+              )
+            : AppLocalizations.of(context)!.requestBackendRequired,
       );
       return null;
     }
@@ -134,20 +145,20 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
   Widget build(BuildContext context) {
     final data = ref.watch(listingDetailsProvider(widget.listingId));
     return FeatureScaffold(
-      title: 'Gửi yêu cầu',
+      title: AppLocalizations.of(context)!.requestSend,
       fallbackLocation: AppRoutes.listingDetails(widget.listingId),
       body: data.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => _CenteredMessage(
-          message: 'Không tải được tin đăng. Vui lòng thử lại.',
-          actionLabel: 'Thử lại',
+          message: AppLocalizations.of(context)!.requestListingLoadError,
+          actionLabel: AppLocalizations.of(context)!.commonRetryAction,
           onAction: () =>
               ref.invalidate(listingDetailsProvider(widget.listingId)),
         ),
         data: (details) {
           if (details == null) {
-            return const _CenteredMessage(
-              message: 'Tin đăng không còn được chia sẻ công khai.',
+            return _CenteredMessage(
+              message: AppLocalizations.of(context)!.requestListingUnavailable,
             );
           }
           return _buildForm(context, details);
@@ -160,10 +171,12 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
     final card = details.card;
     final policy = details.borrowPolicy;
     final blockedMessage = switch (details.requestBlockedReason) {
-      'OWNER' => 'Đây là tài liệu của bạn, không thể gửi yêu cầu.',
-      'RESERVED' => 'Tài liệu đang được giữ chỗ cho một giao dịch khác.',
-      'REQUEST_PENDING' => 'Bạn đã có một yêu cầu đang chờ cho tin đăng này.',
-      'MATERIAL_UNAVAILABLE' => 'Tài liệu hiện không thể nhận yêu cầu.',
+      'OWNER' => AppLocalizations.of(context)!.requestOwnMaterial,
+      'RESERVED' => AppLocalizations.of(context)!.requestReservedMaterial,
+      'REQUEST_PENDING' => AppLocalizations.of(context)!.requestAlreadyPending,
+      'MATERIAL_UNAVAILABLE' => AppLocalizations.of(
+        context,
+      )!.requestMaterialUnavailable,
       _ => null,
     };
     final scheme = Theme.of(context).colorScheme;
@@ -187,19 +200,36 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
                     const SizedBox(height: 4),
                     Text('${card.subject} · ${card.condition}'),
                     const SizedBox(height: 8),
-                    Text('Chủ tài liệu: ${details.ownerName}'),
+                    Text(
+                      AppLocalizations.of(context)!
+                          .requestOwnerValue((details.ownerName).toString()),
+                    ),
                     if (details.meetingArea != null)
-                      Text('Khu vực gặp: ${details.meetingArea}'),
+                      Text(
+                        AppLocalizations.of(context)!.requestMeetingAreaValue(
+                          (details.meetingArea).toString(),
+                        ),
+                      ),
                     const SizedBox(height: 8),
                     Chip(
                       label: Text(
-                        'Hình thức: ${requestOfferLabel(card.offerType)}',
+                        AppLocalizations.of(context)!.requestOfferValue(
+                          (requestOfferLabel(
+                            card.offerType,
+                            l10n: AppLocalizations.of(context)!,
+                          )).toString(),
+                        ),
                       ),
                     ),
                     if (card.offerType == OfferType.sell &&
                         card.askingPriceVnd != null)
                       Text(
-                        'Giá: ${formatVnd(card.askingPriceVnd!)}',
+                        AppLocalizations.of(context)!.requestPriceValue(
+                          (formatVnd(
+                            card.askingPriceVnd!,
+                            l10n: AppLocalizations.of(context)!,
+                          )).toString(),
+                        ),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                   ],
@@ -212,7 +242,7 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () => context.push(AppRoutes.requestCenter),
-                child: const Text('Xem yêu cầu của tôi'),
+                child: Text(AppLocalizations.of(context)!.requestViewMine),
               ),
             ] else ...[
               if (policy != null) ...[
@@ -224,11 +254,14 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   maxLength: 2,
                   decoration: InputDecoration(
-                    labelText: 'Số ngày muốn mượn',
-                    helperText:
-                        'Từ ${policy.minDays} đến ${policy.maxDays} ngày. '
-                        'Chủ tài liệu duyệt đúng số ngày bạn đề xuất.',
-                    errorText: _daysError,
+                    labelText: AppLocalizations.of(context)!
+                        .requestBorrowDaysLabel,
+                    helperText: AppLocalizations.of(context)!
+                        .requestBorrowDaysHint(
+                          (policy.minDays).toString(),
+                          (policy.maxDays).toString(),
+                        ),
+                    errorText: _daysError?.call(AppLocalizations.of(context)!),
                     border: const OutlineInputBorder(),
                   ),
                 ),
@@ -247,7 +280,12 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
                       )
                     : const Icon(Icons.send),
                 label: Text(
-                  'Gửi yêu cầu ${requestOfferLabel(card.offerType).toLowerCase()}',
+                  AppLocalizations.of(context)!.requestSendOffer(
+                    (requestOfferLabel(
+                      card.offerType,
+                      l10n: AppLocalizations.of(context)!,
+                    ).toLowerCase()).toString(),
+                  ),
                 ),
               ),
             ],
@@ -258,13 +296,9 @@ class _CreateRequestPageState extends ConsumerState<CreateRequestPage> {
   }
 
   String _offerNote(OfferType type) => switch (type) {
-    OfferType.borrow =>
-      'Khi được duyệt, giao dịch mượn được tạo và hai bên hẹn bàn giao.',
-    OfferType.sell =>
-      'Gửi yêu cầu chưa phải thanh toán. Chỉ chuyển khoản sau khi người bán '
-          'duyệt và giao dịch hiển thị bước thanh toán.',
-    OfferType.donate =>
-      'Khi được duyệt, chủ tài liệu sẽ bàn giao miễn phí cho bạn.',
+    OfferType.borrow => AppLocalizations.of(context)!.requestBorrowApprovalHint,
+    OfferType.sell => AppLocalizations.of(context)!.requestSellApprovalHint,
+    OfferType.donate => AppLocalizations.of(context)!.requestDonateApprovalHint,
   };
 }
 
