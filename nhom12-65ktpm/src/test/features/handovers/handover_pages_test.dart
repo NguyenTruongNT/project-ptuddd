@@ -231,6 +231,110 @@ void main() {
       expect(find.text('CẢNH BÁO: QR_MISMATCH'), findsOneWidget);
     });
 
+    testWidgets(
+      'SCR-19 Camera quét QR đúng đối chiếu thành công và chống gọi trùng liên tiếp',
+      (tester) async {
+        var verifyCalls = 0;
+        final repo = _CountingVerifyHandoverRepo(
+          actorId: MockFixtures.userA,
+          store: store,
+          onVerify: () => verifyCalls++,
+        );
+        late ValueChanged<String> emitCode;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sessionBoundaryProvider.overrideWithValue('demo'),
+              handoverRepositoryProvider.overrideWithValue(repo),
+              qrCameraScannerBuilderProvider.overrideWithValue(
+                (context, {required onCodeDetected, required isScanningActive}) {
+                  emitCode = onCodeDetected;
+                  return ColoredBox(
+                    color: Colors.black,
+                    child: Center(
+                      child: Text(isScanningActive ? 'CAMERA_ACTIVE' : 'CAMERA_PAUSED'),
+                    ),
+                  );
+                },
+              ),
+            ],
+            child: MaterialApp.router(
+              routerConfig: GoRouter(
+                routes: [
+                  GoRoute(
+                    path: '/',
+                    builder: (_, _) =>
+                        const QrScannerPage(handoverId: 'handover-borrow-01'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+        expect(find.text('CAMERA_ACTIVE'), findsOneWidget);
+
+        // Camera nhận đúng mã QR nhiều frame liên tiếp -> chỉ gọi RPC 1 lần
+        emitCode('mat-borrow-01');
+        emitCode('mat-borrow-01');
+        await tester.pumpAndSettle();
+
+        expect(verifyCalls, equals(1));
+        expect(find.text('Đã đối chiếu đúng QR tài liệu.'), findsOneWidget);
+        expect(find.text('Xác nhận mã và Tiếp tục'), findsOneWidget);
+        expect(find.text('CAMERA_PAUSED'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'SCR-19 Camera quét sai mã kích hoạt HARD BLOCK và không tràn layout trên màn nhỏ mở bàn phím',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+          tester.view.resetViewInsets();
+        });
+
+        late ValueChanged<String> emitCode;
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sessionBoundaryProvider.overrideWithValue('demo'),
+              qrCameraScannerBuilderProvider.overrideWithValue(
+                (context, {required onCodeDetected, required isScanningActive}) {
+                  emitCode = onCodeDetected;
+                  return const ColoredBox(color: Colors.black);
+                },
+              ),
+            ],
+            child: MaterialApp.router(
+              routerConfig: GoRouter(
+                routes: [
+                  GoRoute(
+                    path: '/',
+                    builder: (_, _) =>
+                        const QrScannerPage(handoverId: 'handover-borrow-01'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+        emitCode('mat-wrong-camera-code');
+        await tester.pumpAndSettle();
+
+        expect(find.text('CẢNH BÁO: QR_MISMATCH'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('SCR-20 Xác nhận nhận tài liệu có nút Xác nhận và Từ chối', (tester) async {
       await tester.pumpWidget(
         wrapWithRouter(const ReceiverAckPage(handoverId: 'handover-borrow-01')),
@@ -491,4 +595,28 @@ class _FakeEvidenceStorage extends HandoverEvidenceStorage {
 
   @override
   Future<String> createSignedUrl(String privatePath) => onSign(privatePath);
+}
+
+class _CountingVerifyHandoverRepo extends MockHandoverRepository {
+  _CountingVerifyHandoverRepo({
+    required super.actorId,
+    required super.store,
+    required this.onVerify,
+  });
+
+  final VoidCallback onVerify;
+
+  @override
+  Future<CommandResult<bool>> verifyMaterialCode(
+    String handoverId,
+    String scannedCode, {
+    required String idempotencyKey,
+  }) async {
+    onVerify();
+    return super.verifyMaterialCode(
+      handoverId,
+      scannedCode,
+      idempotencyKey: idempotencyKey,
+    );
+  }
 }

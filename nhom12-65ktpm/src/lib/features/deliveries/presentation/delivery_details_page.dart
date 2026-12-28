@@ -681,14 +681,16 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                               children: [
                                 Icon(Icons.check_circle, color: Colors.green),
                                 SizedBox(width: 8),
-                                Text(
-                                  'Bạn đã gửi đánh giá cho người giao hộ này!',
+                                Expanded(
+                                  child: Text(
+                                    'Bạn đã gửi đánh giá cho người giao hộ này!',
+                                  ),
                                 ),
                               ],
                             ),
                           ] else ...[
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            Wrap(
+                              alignment: WrapAlignment.center,
                               children: [
                                 for (var i = 1; i <= 5; i++)
                                   IconButton(

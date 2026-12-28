@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -14,6 +15,19 @@ import '../../issues/providers/issue_providers.dart';
 // Tách adapter thiết bị để kiểm thử lỗi camera/quyền một cách xác định, không
 // cần giả ảnh thành công khi native plugin không khả dụng.
 final handoverImagePickerProvider = Provider<ImagePicker>((ref) => ImagePicker());
+
+/// Builder tùy chỉnh cho vùng camera quét QR trong SCR-19.
+/// Mặc định `null` sẽ dùng `MobileScanner` thật; widget test có thể override
+/// để mô phỏng sự kiện đọc mã QR xác định mà không cần camera phần cứng.
+typedef QrCameraScannerBuilder = Widget Function(
+  BuildContext context, {
+  required ValueChanged<String> onCodeDetected,
+  required bool isScanningActive,
+});
+
+final qrCameraScannerBuilderProvider = Provider<QrCameraScannerBuilder?>(
+  (ref) => null,
+);
 
 /// Provider cung cấp Repository Handover: dùng Supabase RPC thật khi đã đăng nhập,
 /// chỉ dùng Mock khi ở chế độ Demo không có Supabase client.

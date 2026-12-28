@@ -530,9 +530,11 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                       children: [
                         Icon(Icons.check_circle, color: Colors.green),
                         SizedBox(width: 8),
-                        Text(
-                          'Lượt bàn giao này đã hoàn tất thành công.',
-                          style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+                        Flexible(
+                          child: Text(
+                            'Lượt bàn giao này đã hoàn tất thành công.',
+                            style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ],
                     ),
