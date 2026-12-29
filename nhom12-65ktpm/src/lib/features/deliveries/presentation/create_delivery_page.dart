@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,7 +32,8 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
       _note = TextEditingController();
   MeetingPoint? _pickupPoint, _dropoffPoint;
   bool _direct = false, _busy = false;
-  String? _error, _pendingKey;
+  String? _pendingKey;
+  String Function(AppLocalizations)? _error;
   MeetingDetails? _pendingMeeting;
   @override
   void dispose() {
@@ -47,7 +50,7 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
         .asData
         ?.value;
     if (details == null) {
-      setState(() => _error = 'Chưa tải được giao dịch. Hãy tải lại.');
+      setState(() => _error = (t) => t.deliveryTransactionLoadError);
       return;
     }
     final receiver = details.viewerRole == TransactionViewerRole.owner
@@ -64,7 +67,7 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
           note: _note.text,
         );
     if (!meeting.isValid) {
-      setState(() => _error = 'Điểm hẹn không hợp lệ.');
+      setState(() => _error = (t) => t.meetingInvalid);
       return;
     }
     _pendingKey ??= newIdempotencyKey();
@@ -90,7 +93,7 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
           case CommandOk(:final data):
             entity = data.id;
           case CommandError(:final safeMessage, code: final errorCode):
-            _error = safeMessage;
+            _error = (t) => domainErrorMessage(errorCode, safeMessage, t);
             code = errorCode;
         }
       } else {
@@ -108,13 +111,13 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
           case CommandOk(:final data):
             entity = data.id;
           case CommandError(:final safeMessage, code: final errorCode):
-            _error = safeMessage;
+            _error = (t) => domainErrorMessage(errorCode, safeMessage, t);
             code = errorCode;
         }
       }
     } catch (_) {
       code = DomainErrorCode.timeoutUnknown;
-      _error = 'Chưa rõ kết quả. Bấm thử lại với cùng điểm hẹn.';
+      _error = (t) => t.deliveryUnknownRetry;
     }
     if (!mounted || actor != ref.read(sessionBoundaryProvider)) return;
     setState(() => _busy = false);
@@ -148,7 +151,7 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
       transactionDetailsProvider(widget.transactionId),
     );
     return FeatureScaffold(
-      title: 'Chọn cách giao và điểm hẹn',
+      title: AppLocalizations.of(context)!.deliveryChooseMethod,
       fallbackLocation: AppRoutes.transactionDetails(widget.transactionId),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -157,20 +160,22 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Nhập điểm hẹn đã thống nhất với bên nhận. Địa chỉ chỉ được chia sẻ cho các bên có quyền.',
-              ),
+              Text(AppLocalizations.of(context)!.deliveryMeetingPrivacyHint),
               const SizedBox(height: 16),
               SegmentedButton<bool>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: false,
-                    label: Text('Giao hộ'),
+                    label: Text(
+                      AppLocalizations.of(context)!.deliveryCourierMethod,
+                    ),
                     icon: Icon(Icons.delivery_dining),
                   ),
                   ButtonSegment(
                     value: true,
-                    label: Text('Giao trực tiếp'),
+                    label: Text(
+                      AppLocalizations.of(context)!.deliveryDirectMethod,
+                    ),
                     icon: Icon(Icons.people_outline),
                   ),
                 ],
@@ -191,8 +196,8 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
                       controller: _pickup,
                       initialPoint: _pickupPoint,
                       label: _direct
-                          ? 'Điểm gặp chung *'
-                          : 'Điểm lấy tài liệu *',
+                          ? AppLocalizations.of(context)!.meetingSharedPoint
+                          : AppLocalizations.of(context)!.meetingPickupField,
                       onChanged: (point) => _pickupPoint = point,
                     ),
                     if (!_direct) ...[
@@ -200,7 +205,8 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
                       MeetingPointInput(
                         controller: _dropoff,
                         initialPoint: _dropoffPoint,
-                        label: 'Điểm giao tài liệu *',
+                        label: AppLocalizations.of(context)!
+                            .meetingDropoffField,
                         onChanged: (point) => _dropoffPoint = point,
                       ),
                     ],
@@ -211,10 +217,11 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
                       maxLines: 3,
                       validator: (value) =>
                           (value?.trim().runes.length ?? 0) > 500
-                          ? 'Tối đa 500 ký tự.'
+                          ? AppLocalizations.of(context)!.meetingMaxLength
                           : null,
-                      decoration: const InputDecoration(
-                        labelText: 'Ghi chú / thời gian đã hẹn (tùy chọn)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!
+                            .meetingNoteField,
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -222,32 +229,30 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
                 ),
               ),
               if (transaction.isLoading)
-                const Text('Đang tải thông tin giao dịch…'),
+                Text(AppLocalizations.of(context)!.deliveryTransactionLoading),
               if (!transaction.isLoading &&
                   !transaction.hasError &&
                   transaction.asData?.value == null)
-                const Text(
-                  'Giao dịch không tồn tại hoặc bạn không có quyền xem.',
-                ),
+                Text(AppLocalizations.of(context)!.deliveryTransactionNoAccess),
               if (transaction.hasError)
                 TextButton(
                   onPressed: () => ref.invalidate(
                     transactionDetailsProvider(widget.transactionId),
                   ),
-                  child: const Text('Tải lại giao dịch'),
+                  child: Text(
+                    AppLocalizations.of(context)!.deliveryRefreshTransaction,
+                  ),
                 ),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                    _error!,
+                    _error!(AppLocalizations.of(context)!),
                     style: const TextStyle(color: Colors.red),
                   ),
                 ),
               if (_pendingKey != null && !_busy)
-                const Text(
-                  'Khi chưa rõ kết quả, thử lại sẽ giữ nguyên điểm hẹn và mã lệnh.',
-                ),
+                Text(AppLocalizations.of(context)!.deliveryRetryPreservesInput),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _busy || transaction.asData?.value == null
@@ -256,10 +261,10 @@ class _CreateDeliveryPageState extends ConsumerState<CreateDeliveryPage> {
                 icon: Icon(_direct ? Icons.handshake_outlined : Icons.add_task),
                 label: Text(
                   _busy
-                      ? 'Đang lưu…'
+                      ? AppLocalizations.of(context)!.meetingSaving
                       : _direct
-                      ? 'Bắt đầu chuẩn bị bàn giao trực tiếp'
-                      : 'Tạo nhiệm vụ giao hộ',
+                      ? AppLocalizations.of(context)!.deliveryStartDirect
+                      : AppLocalizations.of(context)!.deliveryCreateTask,
                 ),
               ),
             ],

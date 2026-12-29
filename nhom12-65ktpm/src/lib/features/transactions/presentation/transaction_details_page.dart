@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -36,10 +38,10 @@ class TransactionDetailsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Chi tiết giao dịch'),
+        title: Text(AppLocalizations.of(context)!.transactionDetailsTitle),
         actions: [
           IconButton(
-            tooltip: 'Tải lại',
+            tooltip: AppLocalizations.of(context)!.commonRefresh,
             onPressed: () {
               ref.invalidate(transactionTimelineProvider(transactionId));
               ref.invalidate(transactionDetailsProvider(transactionId));
@@ -50,10 +52,11 @@ class TransactionDetailsPage extends ConsumerWidget {
       ),
       body: StudyAsyncView<TransactionDetails?>(
         value: details,
-        onRetry: () => ref.invalidate(transactionDetailsProvider(transactionId)),
+        onRetry: () =>
+            ref.invalidate(transactionDetailsProvider(transactionId)),
         isEmpty: (data) => data == null,
         // Không phân biệt "không tồn tại" và "không có quyền" để tránh lộ dữ liệu.
-        emptyMessage: noAccessMessage,
+        emptyMessage: AppLocalizations.of(context)!.transactionNoAccess,
         builder: (data) => RefreshIndicator(
           onRefresh: refresh,
           child: _DetailsBody(details: data!),
@@ -79,9 +82,11 @@ class _DetailsBody extends ConsumerWidget {
         _HeaderCard(details: details, nowUtc: nowUtc),
         DirectHandoverCard(details: details),
         if (needsResolution(details)) _IssueBanner(details: details),
-        if (hasPendingCancellation(details)) _CancellationCard(details: details),
+        if (hasPendingCancellation(details))
+          _CancellationCard(details: details),
         _PartiesCard(details: details),
-        if (txn.type == OfferType.borrow) _BorrowCard(details: details, nowUtc: nowUtc),
+        if (txn.type == OfferType.borrow)
+          _BorrowCard(details: details, nowUtc: nowUtc),
         if (txn.type == OfferType.sell) _SellPaymentCard(details: details),
         TransactionActionsCard(details: details),
         _TimelineSection(transactionId: details.id),
@@ -163,10 +168,15 @@ class _HeaderCard extends StatelessWidget {
               pendingCancellation: hasPendingCancellation(details),
             ),
             const SizedBox(height: 10),
-            Text(waitingOnVi(details), style: textTheme.bodyMedium),
+            Text(
+              waitingOnVi(details, l10n: AppLocalizations.of(context)!),
+              style: textTheme.bodyMedium,
+            ),
             const SizedBox(height: 4),
             Text(
-              'Tạo lúc ${formatServerTimeVn(details.createdAt)}',
+              AppLocalizations.of(context)!.commonCreatedAt(
+                (formatServerTimeVn(details.createdAt)).toString(),
+              ),
               style: textTheme.bodySmall,
             ),
           ],
@@ -189,11 +199,12 @@ class _IssueBanner extends StatelessWidget {
       child: ListTile(
         leading: Icon(Icons.report_outlined, color: scheme.onErrorContainer),
         title: Text(
-          'Có ${details.openIssueCount} sự cố đang mở',
+          AppLocalizations.of(context)!
+              .transactionOpenIssues((details.openIssueCount).toString()),
           style: TextStyle(color: scheme.onErrorContainer),
         ),
         subtitle: Text(
-          'Một số thao tác có thể bị chặn cho tới khi các bên thống nhất phương án.',
+          AppLocalizations.of(context)!.transactionIssueBlockingHint,
           style: TextStyle(color: scheme.onErrorContainer),
         ),
         trailing: Icon(Icons.chevron_right, color: scheme.onErrorContainer),
@@ -222,18 +233,37 @@ class _CancellationCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Đề nghị hủy giao dịch',
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(color: scheme.onTertiaryContainer)),
+              Text(
+                AppLocalizations.of(context)!.transactionProposeCancellation,
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(color: scheme.onTertiaryContainer),
+              ),
               const SizedBox(height: 6),
-              Text(cancellationStatusVi(details)),
+              Text(
+                cancellationStatusVi(
+                  details,
+                  l10n: AppLocalizations.of(context)!,
+                ),
+              ),
               const SizedBox(height: 6),
-              Text('${mine ? 'Bạn' : 'Bên còn lại'} đề nghị lúc '
-                  '${formatServerTimeVn(proposal.proposedAt)}'),
-              Text('Lý do: ${proposal.reason}'),
+              Text(
+                AppLocalizations.of(context)!.transactionCancellationTime(
+                  (mine
+                          ? AppLocalizations.of(context)!.commonYou
+                          : AppLocalizations.of(context)!.commonOtherParty)
+                      .toString(),
+                  (formatServerTimeVn(proposal.proposedAt)).toString(),
+                ),
+              ),
+              Text(
+                AppLocalizations.of(context)!
+                    .commonReasonValue((proposal.reason).toString()),
+              ),
               const SizedBox(height: 6),
-              const Text('Chỉ hủy được khi tài liệu đã ở người đăng, không còn tiền '
-                  'cần hoàn và không có sự cố đang mở.'),
+              Text(
+                AppLocalizations.of(context)!
+                    .transactionCancellationRequirements,
+              ),
             ],
           ),
         ),
@@ -250,22 +280,26 @@ class _PartiesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isOwner = details.viewerRole == TransactionViewerRole.owner;
     final ownerRole = switch (details.transaction.type) {
-      OfferType.borrow => 'Người cho mượn',
-      OfferType.sell => 'Người bán',
-      OfferType.donate => 'Người tặng',
+      OfferType.borrow => AppLocalizations.of(context)!.transactionLender,
+      OfferType.sell => AppLocalizations.of(context)!.transactionSeller,
+      OfferType.donate => AppLocalizations.of(context)!.transactionDonor,
     };
     final receiverRole = switch (details.transaction.type) {
-      OfferType.borrow => 'Người mượn',
-      OfferType.sell => 'Người mua',
-      OfferType.donate => 'Người nhận',
+      OfferType.borrow => AppLocalizations.of(context)!.transactionBorrower,
+      OfferType.sell => AppLocalizations.of(context)!.transactionBuyer,
+      OfferType.donate => AppLocalizations.of(context)!.transactionReceiver,
     };
     return _Section(
-      title: 'Các bên',
+      title: AppLocalizations.of(context)!.transactionParties,
       children: [
-        _InfoRow(ownerRole,
-            '${details.ownerDisplayName}${isOwner ? ' (bạn)' : ''}'),
-        _InfoRow(receiverRole,
-            '${details.receiverDisplayName}${isOwner ? '' : ' (bạn)'}'),
+        _InfoRow(
+          ownerRole,
+          '${details.ownerDisplayName}${isOwner ? AppLocalizations.of(context)!.commonYouSuffix : ''}',
+        ),
+        _InfoRow(
+          receiverRole,
+          '${details.receiverDisplayName}${isOwner ? '' : AppLocalizations.of(context)!.commonYouSuffix}',
+        ),
       ],
     );
   }
@@ -281,26 +315,43 @@ class _BorrowCard extends StatelessWidget {
     final record = details.borrowing;
     final days = details.transaction.agreedBorrowDays;
     return _Section(
-      title: 'Thông tin mượn',
+      title: AppLocalizations.of(context)!.transactionBorrowInfo,
       children: [
-        _InfoRow('Số ngày mượn', days == null ? '—' : '$days ngày'),
+        _InfoRow(
+          AppLocalizations.of(context)!.transactionBorrowDays,
+          days == null
+              ? '—'
+              : AppLocalizations.of(context)!
+                    .commonDaysValue((days).toString()),
+        ),
         if (record?.startedAt == null)
-          const Text(
-            'Kỳ mượn chỉ bắt đầu khi người mượn xác nhận đã nhận tài liệu.',
-          )
+          Text(AppLocalizations.of(context)!.transactionBorrowStartHint)
         else ...[
-          _InfoRow('Bắt đầu', formatServerTimeVn(record!.startedAt!)),
           _InfoRow(
-            'Hạn trả',
-            '${formatVnDate(record.dueDateVn)} (hết ngày, giờ Việt Nam)'
-                '${isOverdue(details, nowUtc) ? ' – đã quá hạn' : ''}',
+            AppLocalizations.of(context)!.transactionStarted,
+            formatServerTimeVn(record!.startedAt!),
+          ),
+          _InfoRow(
+            AppLocalizations.of(context)!.transactionDueDate,
+            AppLocalizations.of(context)!.transactionDueEndOfDay(
+              (formatVnDate(record.dueDateVn)).toString(),
+              (isOverdue(details, nowUtc)
+                      ? AppLocalizations.of(context)!.transactionOverdueSuffix
+                      : '')
+                  .toString(),
+            ),
           ),
         ],
         if (record?.returnToCourierAt != null)
-          _InfoRow('Đã giao cho người giao hộ',
-              formatServerTimeVn(record!.returnToCourierAt!)),
+          _InfoRow(
+            AppLocalizations.of(context)!.transactionReturnedToCourier,
+            formatServerTimeVn(record!.returnToCourierAt!),
+          ),
         if (record?.reHandoverDueDateVn != null)
-          _InfoRow('Hạn tái bàn giao', formatVnDate(record!.reHandoverDueDateVn)),
+          _InfoRow(
+            AppLocalizations.of(context)!.transactionRehandoverDue,
+            formatVnDate(record!.reHandoverDueDateVn),
+          ),
       ],
     );
   }
@@ -316,25 +367,41 @@ class _SellPaymentCard extends StatelessWidget {
     final payment = details.payment;
     final String paymentState;
     if (payment?.sellerConfirmedAt != null) {
-      paymentState =
-          'Người bán đã xác nhận nhận tiền lúc ${formatServerTimeVn(payment!.sellerConfirmedAt!)}.';
+      paymentState = AppLocalizations.of(context)!
+          .transactionPaymentConfirmedAt(
+            (formatServerTimeVn(payment!.sellerConfirmedAt!)).toString(),
+          );
     } else if (payment?.buyerReportedAt != null) {
       // B báo chuyển khoản KHÔNG tương đương A xác nhận đã nhận tiền.
-      paymentState =
-          'Người mua đã báo chuyển khoản lúc ${formatServerTimeVn(payment!.buyerReportedAt!)}. '
-          'Chưa có xác nhận của người bán.';
+      paymentState = AppLocalizations.of(context)!.transactionPaymentReportedAt(
+        (formatServerTimeVn(payment!.buyerReportedAt!)).toString(),
+      );
     } else {
-      paymentState = 'Chưa có thông báo chuyển khoản.';
+      paymentState = AppLocalizations.of(context)!
+          .transactionPaymentNotReported;
     }
     final locked = !(payment?.isSellerConfirmed ?? false);
 
     return _Section(
-      title: 'Thanh toán (ngoài ứng dụng)',
+      title: AppLocalizations.of(context)!.transactionPaymentOutsideApp,
       children: [
-        _InfoRow('Giá đã chốt', price == null ? '—' : formatVnd(price)),
-        _InfoRow('Trạng thái tiền', paymentState),
-        if (hasPendingCancellation(details) && refundStatusVi(details) != null)
-          _InfoRow('Hoàn tiền', refundStatusVi(details)!),
+        _InfoRow(
+          AppLocalizations.of(context)!.transactionAgreedPrice,
+          price == null
+              ? '—'
+              : formatVnd(price, l10n: AppLocalizations.of(context)!),
+        ),
+        _InfoRow(
+          AppLocalizations.of(context)!.transactionPaymentStatus,
+          paymentState,
+        ),
+        if (hasPendingCancellation(details) &&
+            refundStatusVi(details, l10n: AppLocalizations.of(context)!) !=
+                null)
+          _InfoRow(
+            AppLocalizations.of(context)!.transactionRefund,
+            refundStatusVi(details, l10n: AppLocalizations.of(context)!)!,
+          ),
         if (locked)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -344,7 +411,7 @@ class _SellPaymentCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Mọi bàn giao bị khóa cho tới khi người bán xác nhận đã nhận tiền.',
+                    AppLocalizations.of(context)!.transactionPaymentLocked,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -353,7 +420,7 @@ class _SellPaymentCard extends StatelessWidget {
           ),
         const SizedBox(height: 6),
         Text(
-          'StudyShare không chuyển tiền và không kiểm tra giao dịch ngân hàng.',
+          AppLocalizations.of(context)!.transactionPaymentDisclaimer,
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
@@ -369,12 +436,12 @@ class _TimelineSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final timeline = ref.watch(transactionTimelineProvider(transactionId));
     return _Section(
-      title: 'Lịch sử giao dịch',
+      title: AppLocalizations.of(context)!.transactionHistory,
       children: [
         StudyAsyncView<List<TransactionEventItem>>(
           value: timeline,
           isEmpty: (events) => events.isEmpty,
-          emptyMessage: 'Chưa có sự kiện nào.',
+          emptyMessage: AppLocalizations.of(context)!.commonNoEvents,
           onRetry: () =>
               ref.invalidate(transactionTimelineProvider(transactionId)),
           builder: (events) => events.isEmpty

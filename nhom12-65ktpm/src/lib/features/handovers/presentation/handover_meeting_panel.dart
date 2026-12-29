@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -48,7 +50,8 @@ class _MeetingDialogState extends ConsumerState<_MeetingDialog> {
   );
   late final _note = TextEditingController(text: widget.handover.meeting?.note);
   MeetingPoint? _point;
-  String? _key, _error;
+  String? _key;
+  String Function(AppLocalizations)? _error;
   MeetingDetails? _pending;
   bool _busy = false;
   @override
@@ -82,10 +85,7 @@ class _MeetingDialogState extends ConsumerState<_MeetingDialog> {
           .read(handoverRepositoryProvider)
           .setMeeting(widget.handover.id, _pending!, idempotencyKey: _key!);
     } catch (_) {
-      result = const CommandError(
-        DomainErrorCode.timeoutUnknown,
-        'Chưa rõ kết quả. Hãy thử lại với cùng điểm hẹn.',
-      );
+      result = CommandError(DomainErrorCode.timeoutUnknown, '');
     }
     if (!mounted || actor != ref.read(sessionBoundaryProvider)) return;
     setState(() => _busy = false);
@@ -96,7 +96,7 @@ class _MeetingDialogState extends ConsumerState<_MeetingDialog> {
         Navigator.pop(context);
       case CommandError(:final code, :final safeMessage):
         setState(() {
-          _error = safeMessage;
+          _error = (t) => domainErrorMessage(code, safeMessage, t);
           if (code != DomainErrorCode.timeoutUnknown &&
               code != DomainErrorCode.networkUnavailable) {
             _key = null;
@@ -108,7 +108,7 @@ class _MeetingDialogState extends ConsumerState<_MeetingDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Điểm hẹn đã thống nhất'),
+    title: Text(AppLocalizations.of(context)!.meetingAgreedTitle),
     content: SizedBox(
       width: 440,
       child: SingleChildScrollView(
@@ -123,7 +123,7 @@ class _MeetingDialogState extends ConsumerState<_MeetingDialog> {
                   children: [
                     MeetingPointInput(
                       controller: _address,
-                      label: 'Điểm gặp chung *',
+                      label: AppLocalizations.of(context)!.meetingSharedPoint,
                       initialPoint: widget.handover.meeting?.pickup,
                       onChanged: (p) => _point = p,
                     ),
@@ -132,16 +132,17 @@ class _MeetingDialogState extends ConsumerState<_MeetingDialog> {
                       maxLength: 500,
                       maxLines: 3,
                       validator: (v) => (v?.trim().runes.length ?? 0) > 500
-                          ? 'Tối đa 500 ký tự.'
+                          ? AppLocalizations.of(context)!.meetingMaxLength
                           : null,
-                      decoration: const InputDecoration(
-                        labelText: 'Ghi chú / thời gian đã hẹn (tùy chọn)',
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)!
+                            .meetingNoteField,
                       ),
                     ),
                   ],
                 ),
               ),
-              if (_error != null) Text(_error!),
+              if (_error != null) Text(_error!(AppLocalizations.of(context)!)),
             ],
           ),
         ),
@@ -150,16 +151,16 @@ class _MeetingDialogState extends ConsumerState<_MeetingDialog> {
     actions: [
       TextButton(
         onPressed: _busy ? null : () => Navigator.pop(context),
-        child: const Text('Đóng'),
+        child: Text(AppLocalizations.of(context)!.commonCloseAction),
       ),
       FilledButton(
         onPressed: _busy ? null : _save,
         child: Text(
           _busy
-              ? 'Đang lưu…'
+              ? AppLocalizations.of(context)!.meetingSaving
               : _key == null
-              ? 'Lưu điểm hẹn'
-              : 'Thử lại',
+              ? AppLocalizations.of(context)!.meetingSave
+              : AppLocalizations.of(context)!.commonRetryAction,
         ),
       ),
     ],

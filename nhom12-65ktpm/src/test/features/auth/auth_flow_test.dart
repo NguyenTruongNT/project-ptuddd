@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:studyshare/app/app_router.dart';
+import 'package:studyshare/app/app_routes.dart';
 import 'package:studyshare/app/studyshare_app.dart';
 import 'package:studyshare/core/auth/auth_repository.dart';
 import 'package:studyshare/core/auth/auth_session_providers.dart';
 import 'package:studyshare/core/providers/mock_query_providers.dart';
+import 'package:studyshare/core/preferences/app_preferences.dart';
 
 import '../../support/fake_auth_repository.dart';
 
@@ -45,6 +47,109 @@ Future<void> submit(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'An existing sign-in API error changes language without discarding the email',
+    (tester) async {
+      final auth = FakeAuthRepository()
+        ..loginError = const AuthException(
+          'Invalid login credentials',
+          code: 'invalid_credentials',
+        );
+      addTearDown(auth.close);
+      await start(tester, auth, FakeProfileRepository());
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-email')),
+        'truong@example.test',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-password')),
+        'Test-pass-123!',
+      );
+      await submit(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(StudyShareApp)),
+      );
+      await container.read(appPreferencesProvider.notifier).setLocale('en');
+      await frames(tester);
+      expect(find.text('Invalid email or password.'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const ValueKey('auth-email')))
+            .controller!
+            .text,
+        'truong@example.test',
+      );
+      expect(auth.loginCalls, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Back từ Quên mật khẩu giữ màn đăng nhập và email đã nhập', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository();
+    addTearDown(auth.close);
+    await start(tester, auth, FakeProfileRepository());
+    await tester.enterText(
+      find.byKey(const ValueKey('auth-email')),
+      'truong@example.test',
+    );
+    final forgot = find.text('Quên mật khẩu?');
+    await tester.ensureVisible(forgot);
+    await tester.pumpAndSettle();
+    await tester.tap(forgot);
+    await frames(tester);
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(StudyShareApp)),
+    ).read(appRouterProvider);
+    expect(find.byKey(const ValueKey('auth-password')), findsNothing);
+    expect(router.canPop(), isTrue);
+
+    await tester.binding.handlePopRoute();
+    await frames(tester);
+
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.signIn);
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('auth-email')))
+          .controller!
+          .text,
+      'truong@example.test',
+    );
+    expect(auth.resetCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Back từ deep link Quên mật khẩu về đăng nhập và giữ đích đến', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository();
+    addTearDown(auth.close);
+    await start(tester, auth, FakeProfileRepository());
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(StudyShareApp)),
+    ).read(appRouterProvider);
+    const destination = '/materials/material-1/edit';
+    router.go(
+      Uri(
+        path: AppRoutes.forgotPassword,
+        queryParameters: {'from': destination},
+      ).toString(),
+    );
+    await frames(tester);
+    expect(router.canPop(), isFalse);
+
+    await tester.binding.handlePopRoute();
+    await frames(tester);
+
+    final location = router.routeInformationProvider.value.uri;
+    expect(location.path, AppRoutes.signIn);
+    expect(location.queryParameters['from'], destination);
+    expect(find.byKey(const ValueKey('auth-submit')), findsOneWidget);
+    expect(auth.resetCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'OAuth có logo/nhãn, nằm dưới dòng tạo tài khoản và cùng rộng CTA',
     (tester) async {

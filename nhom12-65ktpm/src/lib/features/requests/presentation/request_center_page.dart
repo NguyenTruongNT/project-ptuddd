@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -55,10 +57,7 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
     try {
       result = await call(repository, key);
     } catch (_) {
-      result = const CommandError(
-        DomainErrorCode.timeoutUnknown,
-        'Chưa rõ máy chủ đã ghi nhận hay chưa. Hãy thử lại cùng thao tác.',
-      );
+      result = CommandError(DomainErrorCode.timeoutUnknown, '');
     }
     if (!mounted) return null;
     setState(() => _busyIds.remove(requestId));
@@ -68,7 +67,13 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
           code == DomainErrorCode.timeoutUnknown ||
           code == DomainErrorCode.networkUnavailable;
       if (!retryable) _pendingKeys.remove(intent);
-      _showMessage(requestErrorMessage(code, safeMessage));
+      _showMessage(
+        requestErrorMessage(
+          code,
+          safeMessage,
+          l10n: AppLocalizations.of(context)!,
+        ),
+      );
     } else {
       _pendingKeys.remove(intent);
     }
@@ -83,8 +88,12 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
       // Riverpod có thể bọc lỗi provider; luôn hiển thị thông báo an toàn.
       _showMessage(
         error is AppError
-            ? error.safeMessage
-            : 'Chức năng yêu cầu cần đăng nhập và kết nối Supabase.',
+            ? domainErrorMessage(
+                error.code,
+                error.safeMessage,
+                AppLocalizations.of(context)!,
+              )
+            : AppLocalizations.of(context)!.requestBackendRequired,
       );
       return null;
     }
@@ -103,7 +112,7 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Để sau'),
+            child: Text(AppLocalizations.of(context)!.commonLater),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -118,13 +127,20 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
   Future<void> _approve(RequestView view) async {
     final days = view.requestedBorrowDays;
     final ok = await _confirm(
-      title: 'Duyệt yêu cầu?',
-      message:
-          'Duyệt yêu cầu ${requestOfferLabel(view.offerType).toLowerCase()} '
-          'của ${view.requesterDisplayName}'
-          '${days == null ? '' : ' trong $days ngày'}. '
-          'Các yêu cầu khác đang chờ cho tài liệu này sẽ tự động bị từ chối.',
-      confirmLabel: 'Duyệt',
+      title: AppLocalizations.of(context)!.requestAcceptTitle,
+      message: AppLocalizations.of(context)!.requestAcceptHint(
+        (requestOfferLabel(
+          view.offerType,
+          l10n: AppLocalizations.of(context)!,
+        ).toLowerCase()).toString(),
+        (view.requesterDisplayName).toString(),
+        (days == null
+                ? ''
+                : AppLocalizations.of(context)!
+                      .requestForDays((days).toString()))
+            .toString(),
+      ),
+      confirmLabel: AppLocalizations.of(context)!.requestApprove,
     );
     if (!ok || !mounted) return;
     final result = await _run<StudyTransaction>(
@@ -134,7 +150,7 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
     );
     if (!mounted || result is! CommandOk<StudyTransaction>) return;
     ref.invalidate(listingDetailsProvider(view.listingId));
-    _showMessage('Đã duyệt. Giao dịch đã được tạo.');
+    _showMessage(AppLocalizations.of(context)!.requestAcceptedMessage);
     context.push(AppRoutes.transactionDetails(result.data.id));
   }
 
@@ -152,14 +168,14 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
     );
     if (!mounted || result is! CommandOk) return;
     ref.invalidate(listingDetailsProvider(view.listingId));
-    _showMessage('Đã từ chối yêu cầu.');
+    _showMessage(AppLocalizations.of(context)!.requestRejectedMessage);
   }
 
   Future<void> _cancel(RequestView view) async {
     final ok = await _confirm(
-      title: 'Rút yêu cầu?',
-      message: 'Chủ tài liệu sẽ không thể duyệt yêu cầu này nữa.',
-      confirmLabel: 'Rút yêu cầu',
+      title: AppLocalizations.of(context)!.requestWithdrawTitle,
+      message: AppLocalizations.of(context)!.requestWithdrawHint,
+      confirmLabel: AppLocalizations.of(context)!.requestWithdraw,
     );
     if (!ok || !mounted) return;
     final result = await _run<ExchangeRequest>(
@@ -170,18 +186,18 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
     );
     if (!mounted || result is! CommandOk) return;
     ref.invalidate(listingDetailsProvider(view.listingId));
-    _showMessage('Đã rút yêu cầu.');
+    _showMessage(AppLocalizations.of(context)!.requestWithdrawnMessage);
   }
 
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(myRequestViewsProvider);
     return FeatureScaffold(
-      title: 'Trung tâm yêu cầu',
+      title: AppLocalizations.of(context)!.requestCenterTitle,
       fallbackLocation: AppRoutes.explore,
       actions: [
         IconButton(
-          tooltip: 'Tải lại',
+          tooltip: AppLocalizations.of(context)!.commonRefresh,
           onPressed: () => refreshRequests(ref),
           icon: const Icon(Icons.refresh),
         ),
@@ -190,9 +206,12 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _ErrorView(
           message: error is AppError
-              ? error.safeMessage
-              : 'Không tải được danh sách yêu cầu. Hãy kiểm tra đăng nhập, '
-                    'kết nối và thử lại.',
+              ? domainErrorMessage(
+                  error.code,
+                  error.safeMessage,
+                  AppLocalizations.of(context)!,
+                )
+              : AppLocalizations.of(context)!.requestListLoadError,
           onRetry: () => refreshRequests(ref),
         ),
         data: (views) {
@@ -210,12 +229,14 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
                     Tab(
                       key: const ValueKey('request-tab-incoming'),
                       text: pendingIncoming == 0
-                          ? 'Nhận được'
-                          : 'Nhận được ($pendingIncoming)',
+                          ? AppLocalizations.of(context)!.requestIncoming
+                          : AppLocalizations.of(context)!.requestIncomingCount(
+                              (pendingIncoming).toString(),
+                            ),
                     ),
-                    const Tab(
+                    Tab(
                       key: ValueKey('request-tab-sent'),
-                      text: 'Đã gửi',
+                      text: AppLocalizations.of(context)!.requestOutgoing,
                     ),
                   ],
                 ),
@@ -224,12 +245,13 @@ class _RequestCenterPageState extends ConsumerState<RequestCenterPage> {
                     children: [
                       _buildList(
                         incoming,
-                        emptyMessage:
-                            'Chưa có ai gửi yêu cầu cho tài liệu của bạn.',
+                        emptyMessage: AppLocalizations.of(context)!
+                            .requestEmptyIncoming,
                       ),
                       _buildList(
                         sent,
-                        emptyMessage: 'Bạn chưa gửi yêu cầu nào. Hãy vào Khám phá để tìm tài liệu.',
+                        emptyMessage: AppLocalizations.of(context)!
+                            .requestEmptyOutgoing,
                       ),
                     ],
                   ),
@@ -342,7 +364,10 @@ class _RequestCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    requestStatusLabel(view.status),
+                    requestStatusLabel(
+                      view.status,
+                      l10n: AppLocalizations.of(context)!,
+                    ),
                     style: textTheme.labelMedium?.copyWith(color: chipFg),
                   ),
                 ),
@@ -350,18 +375,22 @@ class _RequestCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${requestOfferLabel(view.offerType)}'
-              '${days == null ? '' : ' · $days ngày'}'
+              '${requestOfferLabel(view.offerType, l10n: AppLocalizations.of(context)!)}'
+              '${days == null ? '' : AppLocalizations.of(context)!.requestDaysSuffix((days).toString())}'
               ' · ${view.materialSubject}',
             ),
             const SizedBox(height: 4),
             Text(
               view.isIncoming
-                  ? 'Người gửi: ${view.requesterDisplayName}'
-                  : 'Chủ tài liệu: ${view.ownerDisplayName}',
+                  ? AppLocalizations.of(context)!.requestSenderValue(
+                      (view.requesterDisplayName).toString(),
+                    )
+                  : AppLocalizations.of(context)!
+                        .requestOwnerValue((view.ownerDisplayName).toString()),
             ),
             Text(
-              'Gửi lúc ${formatVnDateTime(view.createdAt)}',
+              AppLocalizations.of(context)!
+                  .requestSentAt((formatVnDateTime(view.createdAt)).toString()),
               style: textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
@@ -370,7 +399,8 @@ class _RequestCard extends StatelessWidget {
                 view.rejectReason != null) ...[
               const SizedBox(height: 6),
               Text(
-                'Lý do: ${view.rejectReason}',
+                AppLocalizations.of(context)!
+                    .commonReasonValue((view.rejectReason).toString()),
                 style: TextStyle(color: scheme.error),
               ),
             ],
@@ -379,7 +409,9 @@ class _RequestCard extends StatelessWidget {
               TextButton.icon(
                 onPressed: () => context.go(AppRoutes.transactions),
                 icon: const Icon(Icons.receipt_long_outlined),
-                label: const Text('Xem trong Giao dịch'),
+                label: Text(
+                  AppLocalizations.of(context)!.requestViewTransaction,
+                ),
               ),
             ],
             if (view.allowedActions.isNotEmpty) ...[
@@ -393,19 +425,23 @@ class _RequestCard extends StatelessWidget {
                     FilledButton(
                       key: ValueKey('request-approve-${view.id}'),
                       onPressed: busy ? null : onApprove,
-                      child: const Text('Duyệt'),
+                      child: Text(AppLocalizations.of(context)!.requestApprove),
                     ),
                   if (view.can(RequestAction.reject))
                     OutlinedButton(
                       key: ValueKey('request-reject-${view.id}'),
                       onPressed: busy ? null : onReject,
-                      child: const Text('Từ chối'),
+                      child: Text(
+                        AppLocalizations.of(context)!.commonRejectAction,
+                      ),
                     ),
                   if (view.can(RequestAction.cancel))
                     OutlinedButton(
                       key: ValueKey('request-cancel-${view.id}'),
                       onPressed: busy ? null : onCancel,
-                      child: const Text('Rút yêu cầu'),
+                      child: Text(
+                        AppLocalizations.of(context)!.requestWithdraw,
+                      ),
                     ),
                   if (busy)
                     const SizedBox(
@@ -432,7 +468,7 @@ class _RejectReasonDialog extends StatefulWidget {
 
 class _RejectReasonDialogState extends State<_RejectReasonDialog> {
   final _controller = TextEditingController();
-  String? _error;
+  String Function(AppLocalizations)? _error;
 
   @override
   void dispose() {
@@ -443,7 +479,7 @@ class _RejectReasonDialogState extends State<_RejectReasonDialog> {
   void _submit() {
     final reason = _controller.text.trim();
     if (reason.isEmpty) {
-      setState(() => _error = 'Vui lòng nhập lý do từ chối.');
+      setState(() => _error = (t) => t.requestRejectionReasonRequired);
       return;
     }
     Navigator.of(context).pop(reason);
@@ -452,7 +488,7 @@ class _RejectReasonDialogState extends State<_RejectReasonDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Từ chối yêu cầu'),
+      title: Text(AppLocalizations.of(context)!.requestRejectTitle),
       content: TextField(
         key: const ValueKey('request-reject-reason'),
         controller: _controller,
@@ -460,17 +496,20 @@ class _RejectReasonDialogState extends State<_RejectReasonDialog> {
         maxLines: 3,
         autofocus: true,
         decoration: InputDecoration(
-          labelText: 'Lý do (người gửi sẽ thấy)',
-          errorText: _error,
+          labelText: AppLocalizations.of(context)!.requestRejectionReasonLabel,
+          errorText: _error?.call(AppLocalizations.of(context)!),
           border: const OutlineInputBorder(),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Để sau'),
+          child: Text(AppLocalizations.of(context)!.commonLater),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Từ chối')),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(AppLocalizations.of(context)!.commonRejectAction),
+        ),
       ],
     );
   }
@@ -491,7 +530,10 @@ class _ErrorView extends StatelessWidget {
           children: [
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            OutlinedButton(onPressed: onRetry, child: const Text('Thử lại')),
+            OutlinedButton(
+              onPressed: onRetry,
+              child: Text(AppLocalizations.of(context)!.commonRetryAction),
+            ),
           ],
         ),
       ),

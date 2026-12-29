@@ -36,19 +36,31 @@ void main() {
   test(
     'Nháp SELL được thiếu giá, công bố thì không; BORROW không nhận tiền',
     () {
-      String? validate(OfferType? offer, String price, bool publish) =>
-          ListingValidation.validate(
-            offer: offer,
-            priceText: price,
-            description: '',
-            meetingArea: '',
-            publish: publish,
-          );
+      ListingValidationError? validate(
+        OfferType? offer,
+        String price,
+        bool publish,
+      ) => ListingValidation.validate(
+        offer: offer,
+        priceText: price,
+        description: '',
+        meetingArea: '',
+        publish: publish,
+      );
       expect(validate(OfferType.sell, '', false), isNull);
-      expect(validate(OfferType.sell, '', true), isNotNull);
-      expect(validate(OfferType.sell, '0', false), isNotNull);
-      expect(validate(OfferType.borrow, '1', false), isNotNull);
-      expect(validate(null, '', false), isNotNull);
+      expect(
+        validate(OfferType.sell, '', true),
+        ListingValidationError.invalidPrice,
+      );
+      expect(
+        validate(OfferType.sell, '0', false),
+        ListingValidationError.invalidPrice,
+      );
+      expect(
+        validate(OfferType.borrow, '1', false),
+        ListingValidationError.unexpectedPrice,
+      );
+      expect(validate(null, '', false), ListingValidationError.offerRequired);
     },
   );
   test(
@@ -61,7 +73,7 @@ void main() {
     },
   );
   test('Lưu HIDDEN SELL bắt buộc giá; DRAFT vẫn được thiếu giá', () {
-    String? validate(ListingStatus? status, String price) =>
+    ListingValidationError? validate(ListingStatus? status, String price) =>
         ListingValidation.validate(
           offer: OfferType.sell,
           priceText: price,

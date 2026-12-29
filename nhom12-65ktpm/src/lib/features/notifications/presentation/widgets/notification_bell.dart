@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../providers/notification_providers.dart';
 
 // Chuông trên AppBar (Home → Bell → SCR-24) kèm badge số chưa đọc.
@@ -36,10 +37,13 @@ class _NotificationBellState extends ConsumerState<NotificationBell> {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
     final unread = ref.watch(unreadNotificationCountProvider) ?? 0;
     final label = unread > 99 ? '99+' : '$unread';
     return IconButton(
-      tooltip: unread > 0 ? 'Thông báo ($unread chưa đọc)' : 'Thông báo',
+      tooltip: unread > 0
+          ? t.notificationsUnreadTooltip(unread)
+          : t.notificationsTitle,
       onPressed: () async {
         await context.push(AppRoutes.notifications);
         if (mounted) refreshNotifications(ref);

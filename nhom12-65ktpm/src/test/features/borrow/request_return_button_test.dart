@@ -60,6 +60,10 @@ Widget _buttonApp({BorrowRepository? repository}) {
         ),
     ],
     child: const MaterialApp(
+      locale: Locale('vi'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+
       home: Scaffold(
         body: Center(
           child: RequestReturnButton(transactionId: 'txn-borrow-01'),

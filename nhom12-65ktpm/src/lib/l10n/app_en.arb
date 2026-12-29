@@ -94,6 +94,35 @@
   "listingMaterialChanged": "Data changed. Reload and review before submitting.",
   "listingDemo": "Read-only demo; connect Supabase to publish.",
   "listingInvalid": "Check offer, price, text length and saved images.",
+  "listingOfferRequired": "Choose an offer type.",
+  "listingInvalidPrice": "The price must be a positive whole amount in VND within the supported range.",
+  "listingUnexpectedPrice": "Borrow and donation listings cannot have a price.",
+  "listingInvalidDescription": "The description must not exceed 2,000 characters or contain control characters.",
+  "listingInvalidMeetingArea": "The meeting area must not exceed 200 characters or contain control characters.",
+  "listingLockedByTransaction": "This listing has an ongoing transaction. Follow its progress in Transactions.",
+  "listingLockedByRequests": "This listing has pending requests. Resolve them before editing its content.",
+  "listingLockedByPublication": "This listing is published. Hide it before editing.",
+  "listingEditingUnavailable": "This listing cannot be edited right now. Reload to check the material's status.",
+  "listingDraftOptions": "Draft options",
+  "listingMaterialSection": "Listing material",
+  "listingUnsavedChanges": "Unsaved changes",
+  "listingDeviceOnly": "Saved on this device · Not synced",
+  "listingContentSynced": "Content saved on the server",
+  "listingNotPublishedYet": "New listing · Not published",
+  "listingPriceHint": "Enter a whole amount, for example: 50000",
+  "listingDescriptionHint": "Information for people who want to borrow, buy or receive this material.",
+  "listingAreaHint": "Enter only a general area. Agree on the exact meeting point during handover.",
+  "listingInformationSection": "Listing information",
+  "listingOfferNotSelected": "No offer type selected",
+  "listingAreaPreview": "General meeting area: {area}",
+  "@listingAreaPreview": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "listingEditMaterial": "Edit material details",
   "listingMore": "Load more",
   "listingSearch": "Search material title",
   "listingRetry": "Reload",
@@ -240,6 +269,120 @@
   "profileTransactionsHint": "Track purchases, gifts and loans",
   "profileDeliveriesHint": "Your material deliveries",
   "profileIssuesHint": "Keep track of reported problems",
+  "notificationsTitle": "Notifications",
+  "notificationsUnread": "Unread",
+  "notificationsRead": "Read",
+  "notificationsUnreadCount": "Unread ({count})",
+  "@notificationsUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsUnreadTooltip": "Notifications ({count} unread)",
+  "@notificationsUnreadTooltip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsMarkAllRead": "Mark all as read",
+  "notificationsLoadMore": "Load more notifications",
+  "notificationsOlderUnread": "Older unread notifications outside this page: {count}.",
+  "@notificationsOlderUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsEmpty": "No notifications yet.\nUpdates about transactions, payments and issues will appear here.",
+  "notificationsNoTarget": "This notification has no content to open.",
+  "notificationsMarkedRead": "Notifications marked as read: {count}.",
+  "@notificationsMarkedRead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsNothingToMark": "No additional notifications need to be marked as read.",
+  "notificationsNewUnreadRemaining": "New unread notifications remaining: {count}.",
+  "@notificationsNewUnreadRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsLoadMoreError": "Could not load more notifications. Check your connection and try again.",
+  "notificationLoadError": "Could not load notifications. Check your connection and try again.",
+  "notificationNetworkError": "Could not load data. Check your connection and try again.",
+  "notificationAccessError": "Your session has changed or you do not have access to this notification.",
+  "notificationInvalidAction": "This notification action is invalid. Reload and try again.",
+  "notificationChangedError": "The notification has changed. Reload before trying again.",
+  "notificationUnknownResult": "The result is unknown. Retry the same action to check whether it was recorded.",
+  "notificationBackendUnavailable": "Notifications are temporarily unavailable. Please try again later.",
+  "notificationRequestCreatedTitle": "New request",
+  "notificationRequestCreatedBody": "There is a new request for your material.",
+  "notificationRequestAcceptedTitle": "Request accepted",
+  "notificationRequestAcceptedBody": "Your request has been accepted.",
+  "notificationRequestRejectedTitle": "Request declined",
+  "notificationRequestRejectedBody": "Your request has been declined.",
+  "notificationRequestCancelledTitle": "Request withdrawn",
+  "notificationRequestCancelledBody": "The requester has withdrawn the request.",
+  "notificationDeliveryApplicationCreatedTitle": "New courier application",
+  "notificationDeliveryApplicationCreatedBody": "Someone has applied to deliver the material.",
+  "notificationDeliveryApplicationRejectedTitle": "Courier application declined",
+  "notificationDeliveryApplicationRejectedBody": "Your courier application was not selected.",
+  "notificationDeliveryApplicationWithdrawnTitle": "Courier application withdrawn",
+  "notificationDeliveryApplicationWithdrawnBody": "An applicant has withdrawn their courier application.",
+  "notificationDeliveryAssignedTitle": "Courier assigned",
+  "notificationDeliveryAssignedBody": "The delivery task has been assigned to a courier.",
+  "notificationDeliveryFailedTitle": "Delivery reported as failed",
+  "notificationDeliveryFailedBody": "The delivery was reported as failed. Check the next steps.",
+  "notificationDeliveryCancelledTitle": "Delivery task cancelled",
+  "notificationDeliveryCancelledBody": "The delivery task has been cancelled.",
+  "notificationDeliveryCompletedTitle": "Delivery task completed",
+  "notificationDeliveryCompletedBody": "The delivery task has been completed.",
+  "notificationHandoverConfirmedTitle": "Handover confirmed",
+  "notificationHandoverConfirmedBody": "The recipient has confirmed receiving the material.",
+  "notificationHandoverDisputedTitle": "Handover confirmation declined",
+  "notificationHandoverDisputedBody": "The recipient declined to confirm the handover. Review the issue.",
+  "notificationHandoverEvidenceTitle": "New handover evidence",
+  "notificationHandoverEvidenceBody": "The sender has submitted photos. Review them and confirm receipt of the material.",
+  "notificationBorrowStartedTitle": "Borrowing period started",
+  "notificationBorrowStartedBody": "The borrowing period has started.",
+  "notificationReturnRequestedTitle": "Material return requested",
+  "notificationReturnRequestedBody": "The borrower has requested to return the material.",
+  "notificationPaymentReportedTitle": "Buyer reported a transfer",
+  "notificationPaymentReportedBody": "The buyer reported a transfer. The seller needs to verify it outside the app.",
+  "notificationPaymentConfirmedTitle": "Seller confirmed payment received",
+  "notificationPaymentConfirmedBody": "The seller has confirmed receiving the payment.",
+  "notificationRefundReportedTitle": "Seller reported a refund",
+  "notificationRefundReportedBody": "The seller reported a refund. The buyer needs to verify it outside the app.",
+  "notificationRefundConfirmedTitle": "Refund receipt confirmed",
+  "notificationRefundConfirmedBody": "The buyer has confirmed receiving the refund.",
+  "notificationCancellationProposedTitle": "Transaction cancellation requested",
+  "notificationCancellationProposedBody": "A transaction cancellation request needs your response.",
+  "notificationCancellationWithdrawnTitle": "Cancellation request withdrawn",
+  "notificationCancellationWithdrawnBody": "The transaction cancellation request has been withdrawn.",
+  "notificationCancellationDeclinedTitle": "Cancellation request declined",
+  "notificationCancellationDeclinedBody": "The transaction cancellation request has been declined.",
+  "notificationTransactionCancelledTitle": "Transaction cancelled",
+  "notificationTransactionCancelledBody": "The transaction has been cancelled.",
+  "notificationTransactionCompletedTitle": "Transaction completed",
+  "notificationTransactionCompletedBody": "The transaction has been completed.",
+  "notificationIssueOpenedTitle": "New issue reported",
+  "notificationIssueOpenedBody": "A new issue needs your attention.",
+  "notificationResolutionProposedTitle": "Issue resolution proposed",
+  "notificationResolutionProposedBody": "An issue resolution proposal needs your review.",
+  "notificationResolutionConfirmedTitle": "Resolution proposal confirmed",
+  "notificationResolutionConfirmedBody": "A participant has confirmed the issue resolution proposal.",
+  "notificationIssueResolvedTitle": "Issue resolved",
+  "notificationIssueResolvedBody": "The issue has been resolved with the participants' confirmation.",
   "profileNotifications": "Notifications",
   "profileNotificationsHint": "Updates on transactions, payments and issues",
   "@authCreateConfirmBody": {
@@ -385,5 +528,981 @@
         "type": "String"
       }
     }
-  }
+  },
+  "demoScreenCatalog": "26-screen catalog (demo)",
+  "demoPlaceholder": "This is a sample screen for checking navigation. Business features have not been implemented.",
+  "demoRecordId": "Test ID: {value1}",
+  "@demoRecordId": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "demoData": "Mock data (demo)",
+  "demoDataDisclaimer": "MOCK DATA ONLY: simulated account A. This is not Supabase data; no real transactions are performed.",
+  "demoPublicListings": "Public listings",
+  "demoReserved": "Reserved – requests unavailable",
+  "demoViewDetails": "View details",
+  "demoAccountMaterials": "Account A's materials (demo)",
+  "demoAccountTransactions": "Transactions involving account A (demo)",
+  "demoTransaction": "Transaction {value1}",
+  "@demoTransaction": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "commonStatusValue": "Status: {value1}",
+  "@commonStatusValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "demoViewData": "View mock data (demo)",
+  "transactionsEmptyActive": "No active transactions.\nApproved requests will appear here as transactions.",
+  "transactionsEmptyCompleted": "No completed or cancelled transactions.",
+  "transactionsEmptyIssues": "No transactions with open issues.",
+  "transactionNoAccess": "Transaction not found or you do not have access.",
+  "transactionDetailsTitle": "Transaction details",
+  "commonRefresh": "Refresh",
+  "commonCreatedAt": "Created at {value1}",
+  "@commonCreatedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionOpenIssues": "{value1} open issues",
+  "@transactionOpenIssues": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionIssueBlockingHint": "Some actions may be blocked until the parties agree on a resolution.",
+  "transactionProposeCancellation": "Propose transaction cancellation",
+  "transactionCancellationTime": "{value1} proposed at {value2}",
+  "@transactionCancellationTime": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "commonYou": "You",
+  "commonOtherParty": "The other party",
+  "commonReasonValue": "Reason: {value1}",
+  "@commonReasonValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionCancellationRequirements": "Cancellation requires the material to be with its owner, no outstanding refund and no open issues.",
+  "transactionLender": "Lender",
+  "transactionSeller": "Seller",
+  "transactionDonor": "Donor",
+  "transactionBorrower": "Borrower",
+  "transactionBuyer": "Buyer",
+  "transactionReceiver": "Receiver",
+  "transactionParties": "Participants",
+  "commonYouSuffix": " (you)",
+  "transactionBorrowInfo": "Borrowing details",
+  "transactionBorrowDays": "Borrowing period",
+  "commonDaysValue": "{value1} days",
+  "@commonDaysValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionBorrowStartHint": "The borrowing period starts only when the borrower confirms receipt.",
+  "transactionStarted": "Started",
+  "transactionDueDate": "Due date",
+  "transactionDueEndOfDay": "{value1} (end of day, Vietnam time){value2}",
+  "@transactionDueEndOfDay": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionOverdueSuffix": " – overdue",
+  "transactionReturnedToCourier": "Handed to courier",
+  "transactionRehandoverDue": "Re-handover due date",
+  "transactionPaymentConfirmedAt": "The seller confirmed receipt of payment at {value1}.",
+  "@transactionPaymentConfirmedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionPaymentReportedAt": "The buyer reported a transfer at {value1}. The seller has not confirmed receipt.",
+  "@transactionPaymentReportedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionPaymentNotReported": "No transfer has been reported.",
+  "transactionPaymentOutsideApp": "Payment (outside the app)",
+  "transactionAgreedPrice": "Agreed price",
+  "transactionPaymentStatus": "Payment status",
+  "transactionRefund": "Refund",
+  "transactionPaymentLocked": "Handovers are blocked until the seller confirms receipt of payment.",
+  "transactionPaymentDisclaimer": "StudyShare does not transfer money or verify bank transactions.",
+  "transactionHistory": "Transaction history",
+  "commonNoEvents": "No events yet.",
+  "handoverDirect": "Direct handover",
+  "handoverReviewEvidenceHint": "The sender submitted evidence. Review the photos before confirming receipt.",
+  "handoverWaitingForReceiver": "Waiting for the receiver's confirmation.",
+  "handoverPreparingEvidence": "The sender is preparing evidence photos and verifying the QR code.",
+  "handoverReviewAndConfirm": "Review evidence and confirm receipt",
+  "handoverContinuePreparation": "Continue preparing handover",
+  "transactionUnknownRefreshing": "The result is unknown. Refreshing the server state.",
+  "commonLater": "Later",
+  "transactionAgreedAmount": "the agreed amount",
+  "transactionReportTransferTitle": "Report a bank transfer?",
+  "transactionReportTransferHint": "This only notifies the seller. The transaction continues after the seller checks their account and confirms receipt of {value1}.",
+  "@transactionReportTransferHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionTransferred": "I have transferred",
+  "transactionTransferReported": "Seller notified. Waiting for confirmation of payment receipt.",
+  "transactionConfirmPaymentTitle": "Confirm payment receipt?",
+  "transactionConfirmPaymentHint": "Confirm only after checking your bank account and receiving the full {value1}. StudyShare does not verify bank transactions. Confirmation enables the handover step.",
+  "@transactionConfirmPaymentHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionReceivedFullAmount": "Full payment received",
+  "transactionPaymentRecorded": "Payment receipt recorded. Handover can begin.",
+  "transactionReportRefundTitle": "Report a refund?",
+  "transactionReportRefundHint": "Continue only after returning {value1} to the buyer outside the app. The buyer will verify and confirm receipt.",
+  "@transactionReportRefundHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionRefunded": "I have refunded",
+  "transactionRefundReported": "Refund reported. Waiting for the buyer's confirmation.",
+  "transactionConfirmRefundTitle": "Confirm refund receipt?",
+  "transactionConfirmRefundHint": "Continue only after checking your account and receiving the full refund of {value1}.",
+  "@transactionConfirmRefundHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionRefundReceived": "Refund received",
+  "transactionRefundRecorded": "Refund receipt recorded.",
+  "transactionCancellationSent": "Cancellation proposed. Waiting for the other party's response.",
+  "transactionCancellationWithdrawn": "Cancellation proposal withdrawn.",
+  "transactionCancellationDeclined": "Cancellation declined. The transaction continues.",
+  "transactionAcceptCancellationTitle": "Agree to cancel the transaction?",
+  "transactionAcceptCancellationHint": "Cancellation requires the material to be with its owner, no outstanding refund and no open issues. Transaction history is retained.",
+  "transactionAgreeCancellation": "Agree to cancel",
+  "transactionCancelledMessage": "The transaction has been cancelled.",
+  "transactionConfirmPayment": "Confirm payment receipt",
+  "transactionTransferredAction": "I have transferred the payment",
+  "transactionRefundReceivedAction": "I have received the refund",
+  "deliveryChooseMethod": "Choose delivery method and meeting point",
+  "transactionDeclineCancellation": "Decline cancellation",
+  "transactionWithdrawCancellation": "Withdraw cancellation proposal",
+  "issueReport": "Report an issue",
+  "transactionProposeCancellationAction": "Propose cancellation",
+  "commonActions": "Actions",
+  "transactionRefundRequiredHint": "The seller has received payment. A refund outside the app and the buyer's confirmation of receipt are required before cancellation.",
+  "transactionTransferBeforeCancelHint": "The buyer has reported a transfer. If money was transferred, agree on a refund before accepting cancellation.",
+  "transactionCancellationReasonRequired": "Please enter a cancellation reason.",
+  "transactionCancellationConsentHint": "The other party must agree before the transaction can be cancelled.",
+  "commonReason": "Reason",
+  "transactionSendCancellation": "Send proposal",
+  "transactionCounterpart": "{value1} · With {value2}",
+  "@transactionCounterpart": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionYouAreOwner": "You are the owner",
+  "transactionYouAreReceiver": "You are the receiver",
+  "transactionOverdue": "Overdue",
+  "transactionRehandoverOverdue": "Re-handover overdue",
+  "transactionHasIssue": "Has issues",
+  "transactionCancellationPending": "Cancellation proposed",
+  "requestBorrowDaysRange": "The borrowing period must be between {value1} and {value2} days.",
+  "@requestBorrowDaysRange": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "requestUnknownResult": "It is unknown whether the server recorded the request. Send it again to check.",
+  "requestSentMessage": "Request sent. Waiting for the material owner's approval.",
+  "requestBackendRequired": "Requests require signing in and a Supabase connection.",
+  "requestSend": "Send request",
+  "requestListingLoadError": "Could not load the listing. Please try again.",
+  "commonRetryAction": "Retry",
+  "requestListingUnavailable": "This listing is no longer publicly shared.",
+  "requestOwnMaterial": "You cannot request your own material.",
+  "requestReservedMaterial": "The material is reserved for another transaction.",
+  "requestAlreadyPending": "You already have a pending request for this listing.",
+  "requestMaterialUnavailable": "The material cannot accept requests right now.",
+  "requestOwnerValue": "Material owner: {value1}",
+  "@requestOwnerValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestMeetingAreaValue": "Meeting area: {value1}",
+  "@requestMeetingAreaValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestOfferValue": "Offer: {value1}",
+  "@requestOfferValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestPriceValue": "Price: {value1}",
+  "@requestPriceValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestViewMine": "View my requests",
+  "requestBorrowDaysLabel": "Requested borrowing period",
+  "requestBorrowDaysHint": "Between {value1} and {value2} days. The owner approves the exact period you propose.",
+  "@requestBorrowDaysHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "requestSendOffer": "Send request ({value1})",
+  "@requestSendOffer": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestBorrowApprovalHint": "Approval creates a borrowing transaction. Both parties then arrange a handover.",
+  "requestSellApprovalHint": "Sending a request is not payment. Transfer money only after the seller approves and the transaction displays the payment step.",
+  "requestDonateApprovalHint": "Once approved, the owner will hand over the material to you for free.",
+  "workflowUnknownRetry": "It is unknown whether the server recorded the action. Retry the same action.",
+  "requestAcceptTitle": "Approve this request?",
+  "requestAcceptHint": "Approve the request from {value2} ({value1}){value3}. Other pending requests for this material will be rejected automatically.",
+  "@requestAcceptHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "requestForDays": " for {value1} days",
+  "@requestForDays": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestApprove": "Approve",
+  "requestAcceptedMessage": "Request approved. The transaction has been created.",
+  "requestRejectedMessage": "Request rejected.",
+  "requestWithdrawTitle": "Withdraw this request?",
+  "requestWithdrawHint": "The owner will no longer be able to approve this request.",
+  "requestWithdraw": "Withdraw request",
+  "requestWithdrawnMessage": "Request withdrawn.",
+  "requestCenterTitle": "Request center",
+  "requestListLoadError": "Could not load requests. Check your sign-in and connection, then retry.",
+  "requestIncoming": "Received",
+  "requestIncomingCount": "Received ({value1})",
+  "@requestIncomingCount": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestOutgoing": "Sent",
+  "requestEmptyIncoming": "No one has requested your materials yet.",
+  "requestEmptyOutgoing": "You have not sent any requests. Find materials in Explore.",
+  "requestDaysSuffix": " · {value1} days",
+  "@requestDaysSuffix": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestSenderValue": "Requester: {value1}",
+  "@requestSenderValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestSentAt": "Sent at {value1}",
+  "@requestSentAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestViewTransaction": "View in Transactions",
+  "commonRejectAction": "Reject",
+  "requestRejectionReasonRequired": "Please enter a rejection reason.",
+  "requestRejectTitle": "Reject request",
+  "requestRejectionReasonLabel": "Reason (visible to requester)",
+  "listingPhotosSection": "Material photos",
+  "listingReservedHint": "This material is reserved. New requests are currently unavailable.",
+  "listingOwnerSection": "Owner",
+  "commonMember": "StudyShare member",
+  "listingMaterialIntroduction": "About the material",
+  "listingOwnerInformation": "Information from the owner",
+  "listingBorrowTerms": "Borrowing terms",
+  "listingBorrowTermsHint": "Borrowing period: {value1}–{value2} days.\nPropose a period when requesting; the owner will review and approve it.",
+  "@listingBorrowTermsHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "listingMeetingAreaSection": "Suggested meeting area",
+  "listingMeetingPointHint": "The exact meeting point is agreed separately when creating a handover.",
+  "issueReportNoAccess": "Transaction not found or you do not have permission to report an issue.",
+  "issueReportUnavailable": "This transaction cannot accept issue reports right now.",
+  "issueDescriptionRequired": "Please describe the issue.",
+  "issueUnknownRetry": "The result is unknown. Send again to check with the server.",
+  "issueTransactionScope": "Issue with this transaction",
+  "issueHandoverScope": "Issue with a handover in this transaction",
+  "issueTypeField": "Issue type",
+  "issueDescriptionField": "Describe the issue",
+  "issueReportDisclaimer": "Reporting an issue does not change ownership, custody, the due date or payment. The parties will agree on a resolution together.",
+  "issueEvidenceHint": "Optional evidence photos will be added with the handover. Photos are private and visible only to the parties involved.",
+  "issueSubmitReport": "Submit report",
+  "issueTitle": "Issues",
+  "issueEmptyOpen": "No open issues.\nYou can report an issue from transaction details.",
+  "issueEmptyResolved": "No resolved issues yet.",
+  "issueNoAccess": "Issue not found or you do not have access.",
+  "issueDetailsTitle": "Issue details",
+  "issueOpenedAt": "{value1} · opened at {value2}",
+  "@issueOpenedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "issueResolvedAt": "Resolved at {value1}",
+  "@issueResolvedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueViewTransaction": "View transaction",
+  "issueResolutionRevision": "Resolution (version {value1})",
+  "@issueResolutionRevision": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueProposedAt": "{value1} proposed at {value2}",
+  "@issueProposedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "issueConsentAt": "{value1} confirmed at {value2}",
+  "@issueConsentAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "issueConsentPending": "{value1} has not confirmed",
+  "@issueConsentPending": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueHistory": "History",
+  "issueProposalSent": "Resolution proposed. The parties must confirm to resolve the issue.",
+  "issueConfirmResolutionTitle": "Confirm this resolution?",
+  "issueResolutionVersion": "Resolution (version {value1}):",
+  "@issueResolutionVersion": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueConfirmationDisclaimer": "The issue closes only after all parties confirm. Confirmation does not change ownership, custody, the due date or payment.",
+  "commonIAgree": "I agree",
+  "issueConsentRecorded": "Your confirmation has been recorded.",
+  "issueConfirmResolution": "Confirm resolution",
+  "issueProposeResolution": "Propose resolution",
+  "issueProposeAlternative": "Propose another resolution",
+  "issueResolutionRequired": "Please enter a resolution.",
+  "issueProposeResolutionTitle": "Propose an issue resolution",
+  "issueReplaceResolutionHint": "A new proposal replaces the previous one and resets earlier confirmations. You must also confirm your own proposal.",
+  "issueResolutionField": "Resolution",
+  "issueSendProposal": "Send proposal",
+  "issueNeedsResponse": "Response needed",
+  "meetingUnknownRetry": "The result is unknown. Retry with the same meeting point.",
+  "meetingAgreedTitle": "Agreed meeting point",
+  "meetingSharedPoint": "Shared meeting point *",
+  "meetingMaxLength": "Maximum 500 characters.",
+  "meetingNoteField": "Note / agreed time (optional)",
+  "commonCloseAction": "Close",
+  "meetingSaving": "Saving…",
+  "meetingSave": "Save meeting point",
+  "handoverInformation": "Handover details",
+  "handoverSenderValue": "Sender: {value1}",
+  "@handoverSenderValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverReceiverValue": "Receiver: {value1}",
+  "@handoverReceiverValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverReference": "Handover reference",
+  "transactionReference": "Transaction reference",
+  "handoverCameraError": "Could not open the camera or photos. Check access permissions and retry.",
+  "handoverPhotoDraftSaved": "Evidence photo {value1} saved to the draft!",
+  "@handoverPhotoDraftSaved": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverEvidenceRequiredHint": "Take at least one evidence photo before handing over the material.",
+  "handoverDraftUnavailable": "The draft photo is unavailable or the signed-in session has changed.",
+  "handoverUploadError": "Could not upload photos. Keep the draft to retry or retake missing photos.",
+  "handoverEvidenceSubmitted": "Handover evidence submitted! Waiting for the receiver's confirmation.",
+  "handoverPrepareTitle": "Prepare handover",
+  "handoverNotFound": "This handover was not found.",
+  "handoverQrMismatchHint": "A previous scan did not match (QR_MISMATCH). Scan the correct material QR again before submitting evidence.",
+  "handoverAlreadySubmitted": "Evidence has been submitted. Waiting for the receiver's confirmation.",
+  "handoverPhotoStep": "1. Handover evidence photos *",
+  "handoverPhotoMinimum": "{value1} photos (at least 1)",
+  "@handoverPhotoMinimum": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverDraftStatus": "Draft status: {value1}",
+  "@handoverDraftStatus": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverPhotoIndex": "Photo {value1}",
+  "@handoverPhotoIndex": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverTakeMorePhotos": "Take another evidence photo",
+  "handoverChooseGallery": "Choose from gallery",
+  "handoverQrStep": "2. Verify the material QR code",
+  "handoverScanPhysicalHint": "Scan the QR code attached to the physical book to verify the material.",
+  "handoverQrVerified": "QR code verified",
+  "handoverQrUnverified": "QR code not yet verified",
+  "handoverQrMatches": "The code matches this transaction.",
+  "handoverOpenCameraHint": "Tap to open the QR scanner.",
+  "handoverScanAgain": "Scan again",
+  "handoverScan": "Scan code",
+  "handoverUploading": "Uploading...",
+  "handoverSubmitEvidence": "Submit evidence & await confirmation",
+  "handoverQrVerifiedMessage": "The material QR code has been verified.",
+  "handoverScanTitle": "Scan material QR code",
+  "handoverFlashOn": "Flash on",
+  "handoverFlashOff": "Flash off",
+  "handoverQrChecking": "Verifying code...",
+  "handoverQrPositionHint": "Place the material QR code\nin the center of the frame",
+  "handoverConfirmQrContinue": "Confirm code and continue",
+  "handoverQrMismatchWarning": "WARNING: QR_MISMATCH",
+  "handoverQrNotVerified": "Not yet verified",
+  "handoverQrWrongMaterial": "The scanned code does not match the material. Scan the correct code to continue.",
+  "handoverQrCannotSkip": "An incorrect code cannot be skipped. Check that you have the correct book.",
+  "handoverQrSimulation": "Test scanning (simulated camera):",
+  "handoverQrCorrectDemo": "Correct code: mat-borrow-01",
+  "handoverQrWrongDemo": "Incorrect code: mat-wrong-isbn",
+  "handoverQrManualField": "Enter QR contents manually",
+  "commonCheckAction": "Check",
+  "handoverQrDamagedAction": "QR code too faint or damaged to scan?",
+  "handoverQrManualReasonLabel": "Reason for manual verification (damaged codes only):",
+  "handoverQrManualReasonHint": "Example: The QR code on the back cover is scratched and cannot be scanned.",
+  "handoverQrManualReasonRequired": "Please provide a specific explanation.",
+  "handoverQrConfirmManual": "Confirm manual verification",
+  "handoverConfirmReceiptTitle": "Confirm material receipt",
+  "handoverConfirmReceiptHint": "Have you met the sender, received the correct material and checked its condition?\n\nConfirmation officially transfers custody of the book to you.",
+  "commonCancelAction": "Cancel",
+  "handoverConfirmReceived": "Confirm receipt",
+  "handoverReceiptConfirmed": "Material receipt confirmed!",
+  "handoverRejectTitle": "Reject material & report an issue",
+  "handoverRejectHint": "Please give a specific reason for rejecting it (wrong book, damaged book, sender not met, etc.):",
+  "handoverRejectReason": "Rejection reason *",
+  "handoverRejectReasonRequired": "Please enter a specific rejection reason.",
+  "handoverConfirmRejection": "Confirm rejection",
+  "handoverRejectedMessage": "Rejection recorded and an issue created.",
+  "handoverSenderEvidence": "Sender's evidence photos",
+  "handoverEvidencePhotoCount": "{value1} evidence photos",
+  "@handoverEvidencePhotoCount": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverNoPhotos": "No photos yet",
+  "handoverEvidenceStorageError": "Could not load evidence photos from storage. Please retry.",
+  "handoverEvidenceIndex": "Evidence {value1}",
+  "@handoverEvidenceIndex": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverEvidenceLinkError": "Could not load evidence photo links. Please retry.",
+  "handoverEvidenceExpired": "Could not load the photo. Its link may have expired.",
+  "handoverEvidenceFailedCount": "Could not load {value1} evidence photos. Please retry.",
+  "@handoverEvidenceFailedCount": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverNoEvidenceWarning": "The sender has not submitted actual evidence photos. Review the photos before confirming receipt.",
+  "handoverConfirmMaterialReceived": "Confirm material received",
+  "handoverRejectAction": "Reject / report issue",
+  "handoverCompletedHint": "This handover has been completed.",
+  "exploreEmpty": "No public listings yet.",
+  "exploreNoResults": "No matching materials found.",
+  "exploreHeading": "Explore materials",
+  "exploreDescription": "Find books, textbooks and materials being shared.",
+  "exploreMyRequests": "My requests",
+  "exploreSearchHint": "Search by title or subject",
+  "exploreClearSearch": "Clear search",
+  "commonAllItems": "All",
+  "offerBorrow": "Borrow",
+  "offerDonate": "Donate",
+  "offerSell": "Sell",
+  "exploreReserved": "Reserved",
+  "exploreRequestAvailable": "Available to request",
+  "exploreLending": "For borrowing",
+  "exploreFreeDonation": "Free donation",
+  "exploreResale": "For sale",
+  "explorePriceMissing": "Price unavailable",
+  "commonVndAmount": "{value1} VND",
+  "@commonVndAmount": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryTransactionLoadError": "Could not load the transaction. Refresh and retry.",
+  "meetingInvalid": "Invalid meeting point.",
+  "deliveryUnknownRetry": "The result is unknown. Retry with the same meeting point.",
+  "deliveryMeetingPrivacyHint": "Enter the meeting point agreed with the receiver. The address is shared only with authorized participants.",
+  "deliveryCourierMethod": "Courier",
+  "deliveryDirectMethod": "Direct handover",
+  "meetingPickupField": "Pickup point *",
+  "meetingDropoffField": "Dropoff point *",
+  "deliveryTransactionLoading": "Loading transaction details…",
+  "deliveryTransactionNoAccess": "Transaction not found or you do not have access.",
+  "deliveryRefreshTransaction": "Refresh transaction",
+  "deliveryRetryPreservesInput": "When the result is unknown, retrying keeps the same meeting point and command reference.",
+  "deliveryStartDirect": "Start preparing direct handover",
+  "deliveryCreateTask": "Create delivery task",
+  "deliveryApplicationSent": "Delivery application submitted!",
+  "deliveryWithdrawTitle": "Confirm withdrawal",
+  "deliveryWithdrawHint": "If you have not received the book, your application will be withdrawn (or the task cancelled if you were already assigned).",
+  "deliveryConfirmWithdraw": "Confirm withdrawal",
+  "deliveryApplicationWithdrawn": "Delivery application withdrawn.",
+  "deliveryReportFailure": "Report failed delivery",
+  "deliveryFailureHint": "Have you picked up the book but cannot deliver it to the final receiver? The task will be marked FAILED and a return handover to the sender will be opened.",
+  "deliveryFailureReason": "Delivery failure reason *",
+  "deliveryFailureReasonRequired": "Please enter a delivery failure reason.",
+  "deliveryConfirmFailure": "Confirm failure",
+  "deliveryFailureRecorded": "Delivery failure recorded. Please hand the book back to the sender.",
+  "deliverySelectCourierTitle": "Confirm courier selection",
+  "deliverySelectCourierHint": "You can choose only one student courier. Other applications will be rejected.",
+  "commonAgreeAction": "Agree",
+  "deliveryCourierSelected": "Courier selected!",
+  "deliveryRatingSent": "Your {value1}-star courier rating has been submitted!",
+  "@deliveryRatingSent": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryDetailsTitle": "Delivery details",
+  "deliveryTaskNotFound": "This delivery task was not found.",
+  "deliveryTaskStatus": "Task status",
+  "deliverySenderLabel": "Sender:",
+  "deliveryReceiverLabel": "Receiver:",
+  "deliveryCourierLabel": "Courier:",
+  "deliveryUnassigned": "Not assigned",
+  "deliveryMeetingRoute": "Meeting points and route",
+  "deliveryNoMeetingHint": "No meeting point yet. Contact the participants before handing over.",
+  "deliveryMeetingRestricted": "Pickup and dropoff points are visible after you are selected.",
+  "deliveryHandoverProgress": "Handover progress",
+  "deliveryPickupTitle": "Receive material from sender",
+  "deliveryWaitingPickup": "Waiting for the courier to collect the material",
+  "deliveryPickedUpHint": "The courier has received the material",
+  "deliveryLegStopped": "This delivery leg has stopped; see transaction history",
+  "deliveryDropoffTitle": "Deliver material to receiver",
+  "deliveryDelivered": "Delivered",
+  "deliveryWaitingDropoff": "Waiting for delivery to the final receiver",
+  "deliveryReturnLeg": "Return leg (failed delivery)",
+  "deliveryReturnLegHint": "The courier must return the material to the sender",
+  "deliveryReturnBook": "Return book",
+  "deliveryReceiveBack": "Receive back",
+  "deliveryNoApplicants": "No students have applied for this task yet.",
+  "deliveryApplicantsCount": "Delivery applicants ({value1})",
+  "@deliveryApplicantsCount": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryYourApplication": "Your delivery application",
+  "deliverySelectApplicant": "Select this person",
+  "deliveryRateCourier": "Rate the courier",
+  "deliveryAlreadyRated": "You have already rated this courier!",
+  "deliverySubmitRating": "Submit rating",
+  "deliveryApply": "Apply for this delivery task",
+  "deliveryWithdrawApplication": "Withdraw application",
+  "deliveryReportFailureAction": "Report failed delivery (return book)",
+  "handoverAction": "Hand over",
+  "handoverReceiveAction": "Confirm receipt",
+  "deliveryTasksTitle": "Delivery tasks",
+  "commonLoadFailed": "Could not load data. Please retry.",
+  "deliveryEmptyAvailable": "No open delivery tasks right now.",
+  "deliveryLookingForCourier": "Looking for a courier",
+  "deliveryEmptyApplications": "You have not applied for any tasks.",
+  "deliveryEmptyActive": "No delivery tasks in progress.",
+  "deliveryEmptyHistory": "No delivery task history yet.",
+  "deliveryMaterialTask": "Material delivery",
+  "deliveryTrackPickupDropoff": "Track material pickup and delivery",
+  "deliveryNoCourier": "Courier: None yet",
+  "deliveryCourierValue": "Courier: {value1}",
+  "@deliveryCourierValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryAssignedFallback": "Assigned",
+  "deliveryViewDetails": "View details & delivery legs →",
+  "borrowBackendRequired": "Borrowing and returns require signing in and a Supabase connection.",
+  "borrowReturnTitle": "Request to return the material?",
+  "borrowReturnHint": "The owner will be notified. You remain the book's holder until the return handover is confirmed.",
+  "borrowRequestReturn": "Request return",
+  "borrowReturnRequested": "Return requested. Arrange a return handover with the owner.",
+  "borrowRequestReturnAction": "Request material return",
+  "commonParticipantYou": "{value1} (You)",
+  "@commonParticipantYou": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "supportInformation": "Support information",
+  "supportCopyReference": "Copy reference",
+  "supportReferenceCopied": "Reference copied.",
+  "commonEmptyData": "No data yet.",
+  "commonLoadError": "Could not load data. Please try again.",
+  "commonLoadingData": "Loading data...",
+  "meetingUseLocationTitle": "Use this location as the meeting point?",
+  "meetingCoordinatesHint": "Coordinates {value1}, {value2}.\nAdd an address or a recognizable landmark.",
+  "@meetingCoordinatesHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "meetingSkip": "Skip",
+  "meetingUseLocation": "Use this location",
+  "meetingLocationError": "Could not get your location. You can still enter an address.",
+  "meetingAddressHint": "Address and recognizable landmarks",
+  "meetingPointRequired": "Please enter a meeting point.",
+  "meetingLocating": "Getting location…",
+  "meetingUseMyLocation": "Use my location",
+  "meetingRemoveCoordinates": "Remove coordinates",
+  "meetingHandoverTitle": "Handover meeting point",
+  "meetingNotSet": "No meeting point set",
+  "meetingMapError": "Could not open the map. You can copy the address.",
+  "meetingSharedLabel": "Meeting point",
+  "meetingPickupLabel": "Pickup",
+  "meetingDropoffLabel": "Dropoff",
+  "meetingCopyAddress": "Copy address",
+  "meetingDirections": "Get directions",
+  "meetingNoteValue": "Note: {value1}",
+  "@meetingNoteValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "meetingSetup": "Set meeting point",
+  "meetingEdit": "Edit meeting point",
+  "deliveryStatusOpen": "Looking for a courier",
+  "deliveryStatusAssigned": "Courier selected",
+  "deliveryStatusPickedUp": "Material picked up",
+  "deliveryStatusWaitingConfirmation": "Awaiting receiver confirmation",
+  "deliveryStatusCompleted": "Delivery completed",
+  "deliveryStatusFailed": "Delivery failed",
+  "deliveryStatusCancelled": "Task cancelled",
+  "deliveryApplicationPending": "Awaiting sender approval",
+  "deliveryApplicationAccepted": "Selected as courier",
+  "deliveryApplicationRejected": "Not selected",
+  "deliveryApplicationWithdrawnStatus": "Application withdrawn",
+  "deliveryTabAvailable": "Available",
+  "deliveryTabApplied": "Applied",
+  "deliveryTabActive": "In progress",
+  "deliveryTabHistory": "History",
+  "handoverStatusPending": "Awaiting evidence",
+  "handoverStatusAwaitingReceipt": "Awaiting receiver confirmation",
+  "handoverStatusConfirmed": "Receipt confirmed",
+  "handoverStatusDisputed": "Rejected / disputed",
+  "issueTypeWrongMaterial": "Wrong material",
+  "issueTypeWrongCondition": "Wrong condition / damaged",
+  "issueTypeNotReceived": "Material not received",
+  "issueTypeUncooperative": "Other party uncooperative",
+  "issueTypeOther": "Other",
+  "issueStatusOpen": "Open",
+  "issueStatusResolved": "Resolved",
+  "issueYouReported": "You reported this issue",
+  "issueReportedBy": "{value1} reported this issue",
+  "@issueReportedBy": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueProgressResolved": "The parties have agreed on a resolution.",
+  "issueProgressNoProposal": "No resolution proposed yet. Propose one for the parties to confirm.",
+  "issueProgressNeedsResponse": "The proposal is waiting for your confirmation.",
+  "issueProgressConsents": "{value1}/{value2} parties confirmed. Waiting for the remaining parties.",
+  "@issueProgressConsents": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "requestStatusPending": "Pending approval",
+  "requestStatusAccepted": "Approved",
+  "requestStatusRejected": "Rejected",
+  "requestStatusCancelled": "Withdrawn",
+  "requestOfferDonation": "Receive donation",
+  "requestMaterialReservedOrClosed": "The material cannot accept requests (reserved or no longer shared).",
+  "requestNoLongerPending": "This request is no longer pending. The list has been refreshed.",
+  "requestActiveTransactionExists": "This material already has an active transaction.",
+  "transactionStatusAwaitingPayment": "Awaiting payment confirmation",
+  "transactionStatusAwaitingHandover": "Awaiting handover",
+  "transactionStatusHandover": "Handover in progress",
+  "transactionStatusBorrowing": "Borrowing",
+  "transactionStatusReturnPending": "Awaiting return",
+  "transactionStatusReturning": "Return in progress",
+  "transactionStatusCompleted": "Completed",
+  "transactionStatusCancelled": "Cancelled",
+  "transactionCancellationSentStatus": "You proposed cancellation. Waiting for the other party's response.",
+  "transactionCancellationReceivedStatus": "The other party proposed cancellation. You can agree or decline.",
+  "transactionRefundConfirmedStatus": "The buyer confirmed receipt of the full refund.",
+  "transactionRefundReportedStatus": "The seller reported a refund – awaiting the buyer's confirmation.",
+  "transactionRefundRequiredStatus": "The seller must refund outside the app before cancellation.",
+  "transactionWaitingSellerVerify": "The buyer reported a transfer. Check your account yourself, then confirm payment receipt.",
+  "transactionWaitingBuyerTransfer": "Waiting for the buyer to transfer payment.",
+  "transactionWaitingSellerConfirmation": "You reported a transfer. Waiting for the seller to confirm receipt.",
+  "transactionTransferInstruction": "Transfer payment using the seller's details, then report the transfer.",
+  "transactionOwnerStartHandover": "You need to start handing over the material.",
+  "transactionWaitingOwnerHandover": "Waiting for the owner to hand over the material.",
+  "transactionWaitingHandoverLegs": "Handover in progress – waiting for the receiver to confirm each leg.",
+  "transactionOwnerBorrowingHint": "The borrower has the material – due {value1}.",
+  "@transactionOwnerBorrowingHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionReceiverBorrowingHint": "You are borrowing the material – due {value1}.",
+  "@transactionReceiverBorrowingHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionOwnerReturnPendingHint": "The borrower requested a return – awaiting return handover.",
+  "transactionReceiverReturnPendingHint": "You requested a return – start the return handover.",
+  "transactionOwnerReturningHint": "Return in progress – confirm when you receive the correct material.",
+  "transactionReceiverReturningHint": "Return in progress – waiting for the owner to confirm receipt.",
+  "transactionCompletedHint": "The transaction is complete.",
+  "transactionCancelledHint": "The transaction is cancelled.",
+  "transactionTabActive": "Active",
+  "transactionTabCompleted": "Closed",
+  "workflowAuthRequired": "Please sign in again to continue.",
+  "workflowForbidden": "You do not have permission to perform this action.",
+  "workflowInvalidInput": "Some information is invalid. Please check your input.",
+  "workflowConflict": "The data or proposal has changed. Refresh and check before continuing.",
+  "workflowInvalidHandover": "You are not the sender or receiver of this handover.",
+  "workflowQrMismatch": "The QR code does not match the material. Scan the correct code to continue.",
+  "workflowEvidenceRequired": "At least one evidence photo is required before continuing.",
+  "workflowEvidenceUploadFailed": "Could not upload evidence photos. Keep the draft and retry.",
+  "workflowReceiverRequired": "The receiver must confirm receipt of the material.",
+  "workflowPaymentRequired": "The seller has not confirmed receipt of the full payment.",
+  "workflowIssueBlocking": "This transaction has an open issue. Resolve it before continuing.",
+  "workflowCancellationObligations": "Cancellation is blocked by outstanding handover, return or refund obligations.",
+  "workflowNetworkError": "Could not connect. Check your network and retry.",
+  "workflowBackendUnavailable": "This feature is temporarily unavailable. Please try again later.",
+  "workflowUnexpectedError": "Could not complete the action. Please try again later.",
+  "workflowUnknownResult": "It is unknown whether the server recorded the action. Retry the same action to check; do not submit a new request.",
+  "workflowEventRecorded": "A transaction event was recorded.",
+  "workflowTransactionCreated": "Transaction created after request approval.",
+  "workflowHandoverCreated": "Handover opened.",
+  "workflowDeliveryCreated": "Delivery task created.",
+  "workflowDeliveryPickup": "The courier has received the material.",
+  "workflowQrVerified": "The material QR code was verified.",
+  "handoverDraftLocal": "Draft on this device",
+  "handoverDraftQueued": "Queued for upload",
+  "handoverDraftFailed": "Upload failed",
+  "handoverDraftSynced": "Evidence synced",
+  "meetingLocationDisabled": "Location services are off. You can still enter an address.",
+  "meetingLocationDenied": "Location access has not been granted. Enter the address manually.",
+  "screenMaterialQr": "Material details and QR",
+  "screenListingEditor": "Create/edit listing",
+  "screenMaterialEditor": "Create/edit material",
+  "screenReceiverAck": "Confirm / reject receipt",
+  "offerBuy": "Buy",
+  "handoverQrMismatchDetail": "The QR code does not match this material or handover leg. Please check the physical material.",
+  "handoverCameraFlashUnavailable": "The flashlight is unavailable on this device right now.",
+  "handoverCameraSwitchFailed": "Unable to switch cameras on this device.",
+  "handoverCameraOpenFailed": "Unable to open the camera. Check camera access in settings or enter the code manually.",
+  "handoverCameraPermissionDenied": "Camera access has not been granted. Allow camera access in settings or enter the code manually below.",
+  "handoverCameraUnsupported": "This device or browser does not support camera QR scanning. You can enter the code manually below.",
+  "handoverCameraStartFailed": "Unable to start the camera. Try again or enter the code manually below.",
+  "handoverCameraRetry": "Retry camera",
+  "handoverCameraFlash": "Flashlight",
+  "handoverCameraFlashOff": "Turn flashlight off",
+  "handoverCameraFlashOn": "Turn flashlight on",
+  "handoverCameraSwitch": "Switch camera",
+  "handoverCameraStarting": "Starting camera...",
+  "handoverCameraMatched": "QR code matched"
 }

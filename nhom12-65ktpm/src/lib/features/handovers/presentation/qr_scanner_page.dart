@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../app/app_routes.dart';
 import '../../../core/auth/auth_session_providers.dart';
 import '../../../core/contracts/command_result.dart';
@@ -27,15 +28,17 @@ class QrScannerPage extends ConsumerStatefulWidget {
   ConsumerState<QrScannerPage> createState() => _QrScannerPageState();
 }
 
-class _QrScannerPageState extends ConsumerState<QrScannerPage> {
+class _QrScannerPageState extends ConsumerState<QrScannerPage>
+    with WidgetsBindingObserver {
   final _manualCodeController = TextEditingController();
   final _fallbackReasonController = TextEditingController();
 
   MobileScannerController? _cameraController;
   bool _isFlashOn = false;
   bool _isVerifying = false;
-  String? _verificationSuccessMessage;
-  String? _mismatchErrorMessage;
+  bool _isForeground = true;
+  String Function(AppLocalizations)? _verificationSuccessMessage;
+  String Function(AppLocalizations)? _mismatchErrorMessage;
   bool _showFallbackForm = false;
   bool _hasMismatch = false;
   String? _lastCode, _verificationKey, _lastReason, _fallbackKey;
@@ -47,11 +50,12 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
       .contains('TestWidgetsFlutterBinding');
 
   bool get _isScanningActive =>
-      !_isVerifying && _verificationSuccessMessage == null;
+      _isForeground && !_isVerifying && _verificationSuccessMessage == null;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final customBuilder = ref.read(qrCameraScannerBuilderProvider);
     if (customBuilder == null && !_isWidgetTest) {
       _cameraController = MobileScannerController(
@@ -66,10 +70,32 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _cameraController?.dispose();
     _manualCodeController.dispose();
     _fallbackReasonController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    setState(() => _isForeground = state == AppLifecycleState.resumed);
+    unawaited(_updateCameraRunning());
+  }
+
+  Future<void> _updateCameraRunning() async {
+    final controller = _cameraController;
+    // A permission dialog may change lifecycle state before camera setup ends.
+    if (controller == null || !controller.value.hasCameraPermission) return;
+    try {
+      if (_isForeground && _verificationSuccessMessage == null) {
+        await controller.start();
+      } else {
+        await controller.stop();
+      }
+    } catch (_) {
+      // MobileScanner renders controller errors and provides the retry action.
+    }
   }
 
   void _handleBarcodeCapture(BarcodeCapture capture) {
@@ -130,7 +156,7 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
     switch (result) {
       case CommandOk():
         setState(() {
-          _verificationSuccessMessage = 'Đã đối chiếu đúng QR tài liệu.';
+          _verificationSuccessMessage = (t) => t.handoverQrVerifiedMessage;
           _mismatchErrorMessage = null;
           _hasMismatch = false;
         });
@@ -138,13 +164,14 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
         // BẤT BIẾN: QR Mismatch là hard block; dùng đúng câu cảnh báo chuẩn
         // theo tài liệu (Hình 3.14) kể cả khi chạy trên Supabase thật.
         setState(() {
-          _mismatchErrorMessage = code == DomainErrorCode.qrMismatch
-              ? 'Mã QR không khớp với tài liệu hoặc chặng bàn giao này. Vui lòng kiểm tra lại tài liệu vật lý.'
-              : safeMessage;
+          _mismatchErrorMessage = (t) => code == DomainErrorCode.qrMismatch
+              ? t.handoverQrMismatchDetail
+              : domainErrorMessage(code, safeMessage, t);
           _verificationSuccessMessage = null;
           _hasMismatch = _hasMismatch || code == DomainErrorCode.qrMismatch;
         });
     }
+    unawaited(_updateCameraRunning());
     ref.invalidate(handoverDetailsProvider(widget.handoverId));
   }
 
@@ -160,8 +187,10 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Thiết bị không hỗ trợ bật đèn Flash lúc này.'),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)!.handoverCameraFlashUnavailable,
+          ),
           duration: Duration(seconds: 2),
         ),
       );
@@ -176,8 +205,10 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Không thể chuyển đổi camera trên thiết bị này.'),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)!.handoverCameraSwitchFailed,
+          ),
           duration: Duration(seconds: 2),
         ),
       );
@@ -192,10 +223,8 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Không mở được camera. Hãy kiểm tra quyền Camera trong cài đặt hoặc nhập mã thủ công.',
-          ),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.handoverCameraOpenFailed),
         ),
       );
     }
@@ -203,12 +232,13 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
 
   Widget _buildCameraError(MobileScannerException error) {
     final String message = switch (error.errorCode) {
-      MobileScannerErrorCode.permissionDenied =>
-        'Chưa được cấp quyền Camera. Hãy cấp quyền Camera trong cài đặt hoặc nhập mã thủ công bên dưới.',
-      MobileScannerErrorCode.unsupported =>
-        'Thiết bị/trình duyệt không hỗ trợ quét QR bằng camera. Bạn có thể nhập mã thủ công bên dưới.',
-      _ =>
-        'Không khởi động được camera. Vui lòng thử lại hoặc nhập mã thủ công bên dưới.',
+      MobileScannerErrorCode.permissionDenied => AppLocalizations.of(
+        context,
+      )!.handoverCameraPermissionDenied,
+      MobileScannerErrorCode.unsupported => AppLocalizations.of(
+        context,
+      )!.handoverCameraUnsupported,
+      _ => AppLocalizations.of(context)!.handoverCameraStartFailed,
     };
 
     return Container(
@@ -241,7 +271,7 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                 ),
                 onPressed: _handleRetryCamera,
                 icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Thử mở lại camera'),
+                label: Text(AppLocalizations.of(context)!.handoverCameraRetry),
               ),
             ],
           ],
@@ -255,7 +285,7 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
     if (controller == null) {
       return [
         IconButton(
-          tooltip: 'Đèn Flash',
+          tooltip: AppLocalizations.of(context)!.handoverCameraFlash,
           icon: Icon(_isFlashOn ? Icons.flash_on : Icons.flash_off),
           onPressed: !demo
               ? null
@@ -264,7 +294,9 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        _isFlashOn ? 'Đã bật đèn Flash' : 'Đã tắt đèn Flash',
+                        _isFlashOn
+                            ? AppLocalizations.of(context)!.handoverFlashOn
+                            : AppLocalizations.of(context)!.handoverFlashOff,
                       ),
                       duration: const Duration(seconds: 1),
                     ),
@@ -278,18 +310,22 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
       ValueListenableBuilder<MobileScannerState>(
         valueListenable: controller,
         builder: (_, state, _) {
-          final torchAvailable = state.isInitialized &&
+          final torchAvailable =
+              state.isInitialized &&
               state.isRunning &&
               state.torchState != TorchState.unavailable;
           final torchOn = state.torchState == TorchState.on;
-          final canSwitch = state.isInitialized &&
+          final canSwitch =
+              state.isInitialized &&
               state.isRunning &&
               (state.availableCameras == null || state.availableCameras! > 1);
           return Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                tooltip: torchOn ? 'Tắt đèn Flash' : 'Bật đèn Flash',
+                tooltip: torchOn
+                    ? AppLocalizations.of(context)!.handoverCameraFlashOff
+                    : AppLocalizations.of(context)!.handoverCameraFlashOn,
                 icon: Icon(
                   torchOn ? Icons.flash_on : Icons.flash_off,
                   color: torchOn ? Colors.amber : Colors.white,
@@ -297,7 +333,7 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                 onPressed: torchAvailable ? _handleToggleTorch : null,
               ),
               IconButton(
-                tooltip: 'Đổi camera',
+                tooltip: AppLocalizations.of(context)!.handoverCameraSwitch,
                 icon: const Icon(Icons.cameraswitch_outlined),
                 onPressed: canSwitch ? _handleSwitchCamera : null,
               ),
@@ -332,7 +368,7 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
             placeholderBuilder: (_) => Container(
               color: Colors.black87,
               alignment: Alignment.center,
-              child: const Column(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
@@ -342,7 +378,7 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    'Đang khởi động camera...',
+                    AppLocalizations.of(context)!.handoverCameraStarting,
                     style: TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                 ],
@@ -368,8 +404,8 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
         final borderColor = _mismatchErrorMessage != null
             ? Colors.red
             : (_verificationSuccessMessage != null
-                ? Colors.green
-                : Colors.white);
+                  ? Colors.green
+                  : Colors.white);
 
         return Stack(
           alignment: Alignment.center,
@@ -396,10 +432,13 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                           ),
                           child: Text(
                             _isVerifying
-                                ? 'Đang đối chiếu mã...'
+                                ? AppLocalizations.of(context)!
+                                      .handoverQrChecking
                                 : (_verificationSuccessMessage != null
-                                    ? 'Đã khớp mã QR'
-                                    : 'Đưa mã QR tài liệu\nvào giữa khung ngắm'),
+                                      ? AppLocalizations.of(context)!
+                                            .handoverCameraMatched
+                                      : AppLocalizations.of(context)!
+                                            .handoverQrPositionHint),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: Colors.white,
@@ -446,7 +485,7 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
         ),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Quét mã QR tài liệu'),
+        title: Text(AppLocalizations.of(context)!.handoverScanTitle),
         actions: _buildAppBarActions(demo),
       ),
       body: Column(
@@ -491,7 +530,9 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  _verificationSuccessMessage!,
+                                  _verificationSuccessMessage!(
+                                    AppLocalizations.of(context)!,
+                                  ),
                                   style: const TextStyle(
                                     color: Colors.green,
                                     fontWeight: FontWeight.bold,
@@ -504,7 +545,10 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                         const SizedBox(height: 12),
                         FilledButton(
                           onPressed: _handleConfirmSuccess,
-                          child: const Text('Xác nhận mã và Tiếp tục'),
+                          child: Text(
+                            AppLocalizations.of(context)!
+                                .handoverConfirmQrContinue,
+                          ),
                         ),
                         const SizedBox(height: 16),
                       ],
@@ -534,8 +578,10 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                                   Expanded(
                                     child: Text(
                                       blocked
-                                          ? 'CẢNH BÁO: QR_MISMATCH'
-                                          : 'Chưa đối chiếu được',
+                                          ? AppLocalizations.of(context)!
+                                                .handoverQrMismatchWarning
+                                          : AppLocalizations.of(context)!
+                                                .handoverQrNotVerified,
                                       style: const TextStyle(
                                         color: Colors.red,
                                         fontWeight: FontWeight.bold,
@@ -546,14 +592,18 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                _mismatchErrorMessage ??
-                                    'Mã đã đọc không khớp tài liệu. Hãy quét lại đúng mã để tiếp tục.',
+                                _mismatchErrorMessage?.call(
+                                      AppLocalizations.of(context)!,
+                                    ) ??
+                                    AppLocalizations.of(context)!
+                                        .handoverQrWrongMaterial,
                                 style: const TextStyle(color: Colors.red),
                               ),
                               const SizedBox(height: 6),
                               if (blocked)
-                                const Text(
-                                  'Quy tắc bất biến: Không cho phép bỏ qua mã sai. Vui lòng kiểm tra lại đúng cuốn sách!',
+                                Text(
+                                  AppLocalizations.of(context)!
+                                      .handoverQrCannotSkip,
                                   style: TextStyle(
                                     color: Colors.red,
                                     fontSize: 12,
@@ -570,7 +620,7 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                       // giao diện đang dùng JWT thật rồi giả làm mã vật lý.
                       if (demo) ...[
                         Text(
-                          'Thử nghiệm quét mã (Mô phỏng camera):',
+                          AppLocalizations.of(context)!.handoverQrSimulation,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -585,7 +635,10 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                                 size: 16,
                                 color: Colors.green,
                               ),
-                              label: const Text('Mã đúng: mat-borrow-01'),
+                              label: Text(
+                                AppLocalizations.of(context)!
+                                    .handoverQrCorrectDemo,
+                              ),
                               onPressed: () =>
                                   _handleVerifyCode('mat-borrow-01'),
                             ),
@@ -595,7 +648,10 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                                 size: 16,
                                 color: Colors.red,
                               ),
-                              label: const Text('Mã sai: mat-wrong-isbn'),
+                              label: Text(
+                                AppLocalizations.of(context)!
+                                    .handoverQrWrongDemo,
+                              ),
                               onPressed: () =>
                                   _handleVerifyCode('mat-wrong-isbn'),
                             ),
@@ -613,8 +669,9 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                               onSubmitted: _isVerifying
                                   ? null
                                   : _handleVerifyCode,
-                              decoration: const InputDecoration(
-                                labelText: 'Nhập chuỗi mã QR thủ công',
+                              decoration: InputDecoration(
+                                labelText: AppLocalizations.of(context)!
+                                    .handoverQrManualField,
                                 hintText: 'studyshare:material:1:…',
                                 border: OutlineInputBorder(),
                                 isDense: true,
@@ -628,7 +685,9 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                                 : () => _handleVerifyCode(
                                     _manualCodeController.text,
                                   ),
-                            child: const Text('Kiểm tra'),
+                            child: Text(
+                              AppLocalizations.of(context)!.commonCheckAction,
+                            ),
                           ),
                         ],
                       ),
@@ -648,7 +707,9 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                               ? Icons.expand_less
                               : Icons.help_outline,
                         ),
-                        label: const Text('Mã QR bị mờ/rách không quét được?'),
+                        label: Text(
+                          AppLocalizations.of(context)!.handoverQrDamagedAction,
+                        ),
                       ),
 
                       if (_showFallbackForm && !blocked) ...[
@@ -663,8 +724,9 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Nhập lý do đối chiếu thủ công (Chỉ dùng khi mã hỏng):',
+                              Text(
+                                AppLocalizations.of(context)!
+                                    .handoverQrManualReasonLabel,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
@@ -674,9 +736,9 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                               TextField(
                                 controller: _fallbackReasonController,
                                 maxLines: 2,
-                                decoration: const InputDecoration(
-                                  hintText:
-                                      'VD: Mã QR trên bìa sau bị xước mờ không thể đọc camera.',
+                                decoration: InputDecoration(
+                                  hintText: AppLocalizations.of(context)!
+                                      .handoverQrManualReasonHint,
                                   border: OutlineInputBorder(),
                                   isDense: true,
                                 ),
@@ -694,14 +756,17 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                                           _fallbackKey = newIdempotencyKey();
                                         }
                                         if (reason.isEmpty) {
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                                const SnackBar(
-                                                  content: Text(
-                                                    'Vui lòng nhập lý do giải trình cụ thể.',
-                                                  ),
-                                                ),
-                                              );
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                AppLocalizations.of(
+                                                  context,
+                                                )!.handoverQrManualReasonRequired,
+                                              ),
+                                            ),
+                                          );
                                           return;
                                         }
                                         setState(() => _isVerifying = true);
@@ -737,14 +802,23 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
                                             ScaffoldMessenger.of(context)
                                                 .showSnackBar(
                                                   SnackBar(
-                                                    content: Text(safeMessage),
+                                                    content: Text(
+                                                      domainErrorMessage(
+                                                        code,
+                                                        safeMessage,
+                                                        AppLocalizations.of(
+                                                          context,
+                                                        )!,
+                                                      ),
+                                                    ),
                                                     backgroundColor: Colors.red,
                                                   ),
                                                 );
                                         }
                                       },
-                                child: const Text(
-                                  'Xác nhận dùng đối chiếu thủ công',
+                                child: Text(
+                                  AppLocalizations.of(context)!
+                                      .handoverQrConfirmManual,
                                 ),
                               ),
                             ],

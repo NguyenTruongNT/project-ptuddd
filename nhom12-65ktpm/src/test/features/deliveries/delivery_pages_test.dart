@@ -1,3 +1,4 @@
+import 'package:studyshare/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -132,6 +133,10 @@ void main() {
     Widget wrapWithRouter(Widget child) => ProviderScope(
       overrides: [sessionBoundaryProvider.overrideWithValue('demo')],
       child: MaterialApp.router(
+        locale: const Locale('vi'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+
         routerConfig: GoRouter(
           routes: [GoRoute(path: '/', builder: (_, _) => child)],
         ),
@@ -232,6 +237,10 @@ void main() {
               handoverRepositoryProvider.overrideWithValue(repo),
             ],
             child: MaterialApp.router(
+              locale: const Locale('vi'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+
               routerConfig: GoRouter(
                 routes: [
                   GoRoute(
@@ -244,7 +253,9 @@ void main() {
                     builder: (_, state) {
                       navigatedHandoverId = state.pathParameters['handoverId'];
                       return Scaffold(
-                        body: Text('Prepare:${state.pathParameters['handoverId']}'),
+                        body: Text(
+                          'Prepare:${state.pathParameters['handoverId']}',
+                        ),
                       );
                     },
                   ),

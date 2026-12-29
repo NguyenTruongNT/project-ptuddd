@@ -93,6 +93,8 @@ Widget _app(
   _Drafts drafts, {
   bool photo = true,
   double scale = 1,
+  String localeCode = 'vi',
+  ValueNotifier<Locale>? localeController,
 }) {
   final router = GoRouter(
     initialLocation: '/listings/new?materialId=m',
@@ -118,15 +120,18 @@ Widget _app(
       materialWorkspaceProvider.overrideWithValue(_Materials(photo: photo)),
       materialDraftStoreProvider.overrideWithValue(drafts),
     ],
-    child: MaterialApp.router(
-      locale: const Locale('vi'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      routerConfig: router,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(scale)),
-        child: child!,
+    child: ValueListenableBuilder<Locale>(
+      valueListenable: localeController ?? ValueNotifier(Locale(localeCode)),
+      builder: (context, locale, _) => MaterialApp.router(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
       ),
     ),
   );
@@ -154,6 +159,100 @@ Future<void> _sell(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'Existing listing validation feedback follows the selected language',
+    (tester) async {
+      final locale = ValueNotifier(const Locale('vi'));
+      addTearDown(locale.dispose);
+      final repo = _Listings();
+      await tester.pumpWidget(_app(repo, _Drafts(), localeController: locale));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byKey(const ValueKey('listing-save')));
+      expect(find.text('Chọn một hình thức đăng tin.'), findsOneWidget);
+      locale.value = const Locale('en');
+      await tester.pumpAndSettle();
+      expect(find.text('Choose an offer type.'), findsOneWidget);
+      expect(find.text('Chọn một hình thức đăng tin.'), findsNothing);
+      expect(repo.commands, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final locale in ['vi', 'en']) {
+    testWidgets(
+      'Validation hiển thị đúng ngôn ngữ $locale và không gửi lệnh sai',
+      (tester) async {
+        final repo = _Listings();
+        await tester.pumpWidget(_app(repo, _Drafts(), localeCode: locale));
+        await tester.pumpAndSettle();
+        final english = locale == 'en';
+
+        await _tap(tester, find.byKey(const ValueKey('listing-save')));
+        expect(
+          find.text(
+            english ? 'Choose an offer type.' : 'Chọn một hình thức đăng tin.',
+          ),
+          findsOneWidget,
+        );
+
+        await _sell(tester);
+        await tester.enterText(
+          find.byKey(const ValueKey('listing-price')),
+          '1.5',
+        );
+        await _tap(tester, find.byKey(const ValueKey('listing-publish')));
+        expect(
+          find.text(
+            english
+                ? 'The price must be a positive whole amount in VND within the supported range.'
+                : 'Giá bán phải là số nguyên VND lớn hơn 0 và trong giới hạn cho phép.',
+          ),
+          findsOneWidget,
+        );
+
+        await tester.enterText(
+          find.byKey(const ValueKey('listing-price')),
+          '100',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('listing-description')),
+          'á' * 2001,
+        );
+        await _tap(tester, find.byKey(const ValueKey('listing-publish')));
+        expect(
+          find.text(
+            english
+                ? 'The description must not exceed 2,000 characters or contain control characters.'
+                : 'Mô tả tối đa 2.000 ký tự, không có ký tự điều khiển.',
+          ),
+          findsOneWidget,
+        );
+
+        await tester.enterText(
+          find.byKey(const ValueKey('listing-description')),
+          '',
+        );
+        await _tap(tester, find.byKey(const ValueKey('listing-area')));
+        await tester.enterText(
+          find.byKey(const ValueKey('listing-area')),
+          'á' * 201,
+        );
+        await _tap(tester, find.byKey(const ValueKey('listing-publish')));
+        expect(
+          find.text(
+            english
+                ? 'The meeting area must not exceed 200 characters or contain control characters.'
+                : 'Khu vực hẹn tối đa 200 ký tự, không có ký tự điều khiển.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(repo.commands, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'HIDDEN SELL thiếu giá bị chặn trước confirm/RPC, vẫn lưu local được',
     (tester) async {

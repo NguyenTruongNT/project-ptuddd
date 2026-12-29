@@ -94,6 +94,35 @@
   "listingMaterialChanged": "Dữ liệu đã thay đổi. Hãy tải lại và kiểm tra trước khi gửi.",
   "listingDemo": "Chế độ mô phỏng chỉ đọc; kết nối Supabase để đăng tin.",
   "listingInvalid": "Kiểm tra hình thức, giá, độ dài mô tả và ảnh đã lưu.",
+  "listingOfferRequired": "Chọn một hình thức đăng tin.",
+  "listingInvalidPrice": "Giá bán phải là số nguyên VND lớn hơn 0 và trong giới hạn cho phép.",
+  "listingUnexpectedPrice": "Tin cho mượn/tặng không có giá bán.",
+  "listingInvalidDescription": "Mô tả tối đa 2.000 ký tự, không có ký tự điều khiển.",
+  "listingInvalidMeetingArea": "Khu vực hẹn tối đa 200 ký tự, không có ký tự điều khiển.",
+  "listingLockedByTransaction": "Tin đang có giao dịch. Bạn có thể tiếp tục theo dõi trong mục Giao dịch.",
+  "listingLockedByRequests": "Tin đang có yêu cầu chờ xử lý. Hãy xử lý yêu cầu trước khi sửa nội dung.",
+  "listingLockedByPublication": "Tin đang công bố. Hãy ẩn tin trước khi chỉnh sửa.",
+  "listingEditingUnavailable": "Hiện chưa thể chỉnh sửa tin. Hãy tải lại để kiểm tra trạng thái tài liệu.",
+  "listingDraftOptions": "Tùy chọn bản nháp",
+  "listingMaterialSection": "Tài liệu đăng tin",
+  "listingUnsavedChanges": "Có thay đổi chưa lưu",
+  "listingDeviceOnly": "Đã lưu trên thiết bị · Chưa đồng bộ",
+  "listingContentSynced": "Nội dung đã lưu trên máy chủ",
+  "listingNotPublishedYet": "Tin mới · Chưa công bố",
+  "listingPriceHint": "Nhập số tiền nguyên, ví dụ: 50000",
+  "listingDescriptionHint": "Thông tin dành cho người muốn mượn, mua hoặc nhận tài liệu.",
+  "listingAreaHint": "Chỉ nhập khu vực chung. Điểm hẹn cụ thể sẽ thống nhất khi bàn giao.",
+  "listingInformationSection": "Thông tin tin đăng",
+  "listingOfferNotSelected": "Chưa chọn hình thức",
+  "listingAreaPreview": "Khu vực gặp dự kiến: {area}",
+  "@listingAreaPreview": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "listingEditMaterial": "Sửa thông tin tài liệu",
   "listingMore": "Tải thêm",
   "listingSearch": "Tìm tin theo tên tài liệu",
   "listingRetry": "Tải lại",
@@ -240,6 +269,120 @@
   "profileTransactionsHint": "Theo dõi mua, tặng và mượn",
   "profileDeliveriesHint": "Các lượt giao tài liệu",
   "profileIssuesHint": "Theo dõi vấn đề cần giải quyết",
+  "notificationsTitle": "Thông báo",
+  "notificationsUnread": "Chưa đọc",
+  "notificationsRead": "Đã đọc",
+  "notificationsUnreadCount": "Chưa đọc ({count})",
+  "@notificationsUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsUnreadTooltip": "Thông báo ({count} chưa đọc)",
+  "@notificationsUnreadTooltip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsMarkAllRead": "Đánh dấu tất cả đã đọc",
+  "notificationsLoadMore": "Tải thêm thông báo",
+  "notificationsOlderUnread": "Còn {count} thông báo chưa đọc cũ hơn ngoài trang hiện tại.",
+  "@notificationsOlderUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsEmpty": "Chưa có thông báo nào.\nCập nhật về giao dịch, thanh toán và sự cố sẽ hiện ở đây.",
+  "notificationsNoTarget": "Thông báo này không có nội dung để mở.",
+  "notificationsMarkedRead": "Đã đánh dấu {count} thông báo là đã đọc.",
+  "@notificationsMarkedRead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsNothingToMark": "Không có thông báo nào cần đánh dấu thêm.",
+  "notificationsNewUnreadRemaining": "Vẫn còn {count} thông báo chưa đọc mới đến.",
+  "@notificationsNewUnreadRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsLoadMoreError": "Không tải được thêm thông báo. Kiểm tra kết nối và thử lại.",
+  "notificationLoadError": "Không tải được thông báo. Kiểm tra kết nối và thử lại.",
+  "notificationNetworkError": "Không thể tải dữ liệu. Kiểm tra kết nối và thử lại.",
+  "notificationAccessError": "Phiên đăng nhập đã thay đổi hoặc bạn không có quyền xem thông báo này.",
+  "notificationInvalidAction": "Thao tác thông báo chưa hợp lệ. Hãy tải lại và thử lại.",
+  "notificationChangedError": "Thông báo đã thay đổi. Hãy tải lại trước khi thử lại.",
+  "notificationUnknownResult": "Chưa rõ máy chủ đã ghi nhận hay chưa. Hãy thử lại cùng thao tác để đối soát.",
+  "notificationBackendUnavailable": "Chức năng thông báo tạm thời chưa sẵn sàng. Vui lòng thử lại sau.",
+  "notificationRequestCreatedTitle": "Có yêu cầu mới",
+  "notificationRequestCreatedBody": "Có yêu cầu mới cho tài liệu của bạn.",
+  "notificationRequestAcceptedTitle": "Yêu cầu đã được duyệt",
+  "notificationRequestAcceptedBody": "Yêu cầu của bạn đã được duyệt.",
+  "notificationRequestRejectedTitle": "Yêu cầu không được duyệt",
+  "notificationRequestRejectedBody": "Yêu cầu của bạn không được duyệt.",
+  "notificationRequestCancelledTitle": "Yêu cầu đã được rút",
+  "notificationRequestCancelledBody": "Người gửi đã rút yêu cầu.",
+  "notificationDeliveryApplicationCreatedTitle": "Có người ứng tuyển giao hộ",
+  "notificationDeliveryApplicationCreatedBody": "Có người ứng tuyển giao hộ.",
+  "notificationDeliveryApplicationRejectedTitle": "Đơn giao hộ không được chọn",
+  "notificationDeliveryApplicationRejectedBody": "Đơn ứng tuyển giao hộ của bạn không được chọn.",
+  "notificationDeliveryApplicationWithdrawnTitle": "Đơn giao hộ đã được rút",
+  "notificationDeliveryApplicationWithdrawnBody": "Một người ứng tuyển đã rút đơn giao hộ.",
+  "notificationDeliveryAssignedTitle": "Đã có người nhận giao hộ",
+  "notificationDeliveryAssignedBody": "Nhiệm vụ đã được phân công cho người giao hộ.",
+  "notificationDeliveryFailedTitle": "Giao hộ được báo thất bại",
+  "notificationDeliveryFailedBody": "Nhiệm vụ giao hộ được báo thất bại. Cần kiểm tra bước xử lý tiếp theo.",
+  "notificationDeliveryCancelledTitle": "Nhiệm vụ giao hộ đã hủy",
+  "notificationDeliveryCancelledBody": "Nhiệm vụ giao hộ đã hủy.",
+  "notificationDeliveryCompletedTitle": "Nhiệm vụ giao hộ đã hoàn tất",
+  "notificationDeliveryCompletedBody": "Nhiệm vụ giao hộ đã hoàn tất.",
+  "notificationHandoverConfirmedTitle": "Bàn giao đã được xác nhận",
+  "notificationHandoverConfirmedBody": "Người nhận đã xác nhận bàn giao tài liệu.",
+  "notificationHandoverDisputedTitle": "Bàn giao bị từ chối xác nhận",
+  "notificationHandoverDisputedBody": "Người nhận đã từ chối xác nhận bàn giao. Cần kiểm tra sự cố.",
+  "notificationHandoverEvidenceTitle": "Có bằng chứng bàn giao mới",
+  "notificationHandoverEvidenceBody": "Người giao đã nộp ảnh. Bạn cần kiểm tra và xác nhận nhận tài liệu.",
+  "notificationBorrowStartedTitle": "Kỳ mượn đã bắt đầu",
+  "notificationBorrowStartedBody": "Kỳ mượn đã bắt đầu.",
+  "notificationReturnRequestedTitle": "Có yêu cầu trả tài liệu",
+  "notificationReturnRequestedBody": "Người mượn đã gửi yêu cầu trả tài liệu.",
+  "notificationPaymentReportedTitle": "Người mua báo đã chuyển khoản",
+  "notificationPaymentReportedBody": "Người mua báo đã chuyển khoản. Người bán cần kiểm tra ngoài ứng dụng.",
+  "notificationPaymentConfirmedTitle": "Người bán xác nhận đã nhận tiền",
+  "notificationPaymentConfirmedBody": "Người bán xác nhận đã nhận tiền.",
+  "notificationRefundReportedTitle": "Có báo đã hoàn tiền",
+  "notificationRefundReportedBody": "Người bán báo đã hoàn tiền. Người mua cần kiểm tra ngoài ứng dụng.",
+  "notificationRefundConfirmedTitle": "Hoàn tiền đã được xác nhận",
+  "notificationRefundConfirmedBody": "Người mua xác nhận đã nhận tiền hoàn.",
+  "notificationCancellationProposedTitle": "Có đề nghị hủy giao dịch",
+  "notificationCancellationProposedBody": "Có đề nghị hủy giao dịch cần phản hồi.",
+  "notificationCancellationWithdrawnTitle": "Đề nghị hủy đã được rút lại",
+  "notificationCancellationWithdrawnBody": "Đề nghị hủy giao dịch đã được rút lại.",
+  "notificationCancellationDeclinedTitle": "Đề nghị hủy bị từ chối",
+  "notificationCancellationDeclinedBody": "Đề nghị hủy giao dịch không được chấp nhận.",
+  "notificationTransactionCancelledTitle": "Giao dịch đã hủy",
+  "notificationTransactionCancelledBody": "Giao dịch đã hủy.",
+  "notificationTransactionCompletedTitle": "Giao dịch đã hoàn tất",
+  "notificationTransactionCompletedBody": "Giao dịch đã hoàn tất.",
+  "notificationIssueOpenedTitle": "Có sự cố mới",
+  "notificationIssueOpenedBody": "Có sự cố mới cần kiểm tra.",
+  "notificationResolutionProposedTitle": "Có phương án giải quyết sự cố",
+  "notificationResolutionProposedBody": "Có phương án giải quyết sự cố cần xem xét.",
+  "notificationResolutionConfirmedTitle": "Phương án giải quyết được xác nhận",
+  "notificationResolutionConfirmedBody": "Một bên đã xác nhận phương án giải quyết sự cố.",
+  "notificationIssueResolvedTitle": "Sự cố đã được giải quyết",
+  "notificationIssueResolvedBody": "Sự cố đã được giải quyết theo xác nhận của các bên.",
   "profileNotifications": "Thông báo",
   "profileNotificationsHint": "Cập nhật về giao dịch, thanh toán và sự cố",
   "@authCreateConfirmBody": {
@@ -385,5 +528,981 @@
         "type": "String"
       }
     }
-  }
+  },
+  "demoScreenCatalog": "Danh mục 26 màn hình (demo)",
+  "demoPlaceholder": "Đây là màn hình mẫu để kiểm tra điều hướng. Chức năng nghiệp vụ chưa được triển khai.",
+  "demoRecordId": "ID thử nghiệm: {value1}",
+  "@demoRecordId": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "demoData": "Dữ liệu mô phỏng (demo)",
+  "demoDataDisclaimer": "CHỈ DỮ LIỆU GIẢ: tài khoản mô phỏng A. Không phải dữ liệu Supabase; không thực hiện giao dịch thật.",
+  "demoPublicListings": "Tin đăng công khai",
+  "demoReserved": "Đã được đặt – không thể gửi yêu cầu",
+  "demoViewDetails": "Có thể xem chi tiết",
+  "demoAccountMaterials": "Tài liệu của tài khoản A (demo)",
+  "demoAccountTransactions": "Giao dịch liên quan tài khoản A (demo)",
+  "demoTransaction": "Giao dịch {value1}",
+  "@demoTransaction": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "commonStatusValue": "Trạng thái: {value1}",
+  "@commonStatusValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "demoViewData": "Xem dữ liệu mô phỏng (demo)",
+  "transactionsEmptyActive": "Chưa có giao dịch đang xử lý.\nKhi yêu cầu được duyệt, giao dịch sẽ xuất hiện ở đây.",
+  "transactionsEmptyCompleted": "Chưa có giao dịch đã hoàn tất hoặc đã hủy.",
+  "transactionsEmptyIssues": "Không có giao dịch nào đang có sự cố.",
+  "transactionNoAccess": "Không tìm thấy giao dịch hoặc bạn không có quyền xem.",
+  "transactionDetailsTitle": "Chi tiết giao dịch",
+  "commonRefresh": "Tải lại",
+  "commonCreatedAt": "Tạo lúc {value1}",
+  "@commonCreatedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionOpenIssues": "Có {value1} sự cố đang mở",
+  "@transactionOpenIssues": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionIssueBlockingHint": "Một số thao tác có thể bị chặn cho tới khi các bên thống nhất phương án.",
+  "transactionProposeCancellation": "Đề nghị hủy giao dịch",
+  "transactionCancellationTime": "{value1} đề nghị lúc {value2}",
+  "@transactionCancellationTime": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "commonYou": "Bạn",
+  "commonOtherParty": "Bên còn lại",
+  "commonReasonValue": "Lý do: {value1}",
+  "@commonReasonValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionCancellationRequirements": "Chỉ hủy được khi tài liệu đã ở người đăng, không còn tiền cần hoàn và không có sự cố đang mở.",
+  "transactionLender": "Người cho mượn",
+  "transactionSeller": "Người bán",
+  "transactionDonor": "Người tặng",
+  "transactionBorrower": "Người mượn",
+  "transactionBuyer": "Người mua",
+  "transactionReceiver": "Người nhận",
+  "transactionParties": "Các bên",
+  "commonYouSuffix": " (bạn)",
+  "transactionBorrowInfo": "Thông tin mượn",
+  "transactionBorrowDays": "Số ngày mượn",
+  "commonDaysValue": "{value1} ngày",
+  "@commonDaysValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionBorrowStartHint": "Kỳ mượn chỉ bắt đầu khi người mượn xác nhận đã nhận tài liệu.",
+  "transactionStarted": "Bắt đầu",
+  "transactionDueDate": "Hạn trả",
+  "transactionDueEndOfDay": "{value1} (hết ngày, giờ Việt Nam){value2}",
+  "@transactionDueEndOfDay": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionOverdueSuffix": " – đã quá hạn",
+  "transactionReturnedToCourier": "Đã giao cho người giao hộ",
+  "transactionRehandoverDue": "Hạn tái bàn giao",
+  "transactionPaymentConfirmedAt": "Người bán đã xác nhận nhận tiền lúc {value1}.",
+  "@transactionPaymentConfirmedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionPaymentReportedAt": "Người mua đã báo chuyển khoản lúc {value1}. Chưa có xác nhận của người bán.",
+  "@transactionPaymentReportedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionPaymentNotReported": "Chưa có thông báo chuyển khoản.",
+  "transactionPaymentOutsideApp": "Thanh toán (ngoài ứng dụng)",
+  "transactionAgreedPrice": "Giá đã chốt",
+  "transactionPaymentStatus": "Trạng thái tiền",
+  "transactionRefund": "Hoàn tiền",
+  "transactionPaymentLocked": "Mọi bàn giao bị khóa cho tới khi người bán xác nhận đã nhận tiền.",
+  "transactionPaymentDisclaimer": "StudyShare không chuyển tiền và không kiểm tra giao dịch ngân hàng.",
+  "transactionHistory": "Lịch sử giao dịch",
+  "commonNoEvents": "Chưa có sự kiện nào.",
+  "handoverDirect": "Bàn giao trực tiếp",
+  "handoverReviewEvidenceHint": "Người giao đã nộp minh chứng. Hãy xem ảnh trước khi xác nhận nhận tài liệu.",
+  "handoverWaitingForReceiver": "Đang chờ người nhận xác nhận.",
+  "handoverPreparingEvidence": "Người giao đang chuẩn bị ảnh minh chứng và đối chiếu QR.",
+  "handoverReviewAndConfirm": "Xem minh chứng và xác nhận nhận",
+  "handoverContinuePreparation": "Tiếp tục chuẩn bị bàn giao",
+  "transactionUnknownRefreshing": "Chưa rõ kết quả. Đang tải lại trạng thái từ máy chủ.",
+  "commonLater": "Để sau",
+  "transactionAgreedAmount": "số tiền đã chốt",
+  "transactionReportTransferTitle": "Báo đã chuyển khoản?",
+  "transactionReportTransferHint": "Thao tác này chỉ thông báo cho người bán. Giao dịch tiếp tục khi người bán tự kiểm tra tài khoản và xác nhận đã nhận {value1}.",
+  "@transactionReportTransferHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionTransferred": "Tôi đã chuyển",
+  "transactionTransferReported": "Đã báo người bán. Chờ người bán xác nhận đã nhận tiền.",
+  "transactionConfirmPaymentTitle": "Xác nhận đã nhận tiền?",
+  "transactionConfirmPaymentHint": "Chỉ xác nhận khi bạn đã tự kiểm tra tài khoản ngân hàng và thấy đủ {value1}. StudyShare không kiểm tra giao dịch ngân hàng. Sau khi xác nhận, giao dịch chuyển sang bước bàn giao.",
+  "@transactionConfirmPaymentHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionReceivedFullAmount": "Đã nhận đủ tiền",
+  "transactionPaymentRecorded": "Đã ghi nhận bạn nhận đủ tiền. Có thể bắt đầu bàn giao.",
+  "transactionReportRefundTitle": "Báo đã hoàn tiền?",
+  "transactionReportRefundHint": "Chỉ bấm khi bạn đã chuyển trả {value1} cho người mua ngoài ứng dụng. Người mua sẽ tự kiểm tra và xác nhận.",
+  "@transactionReportRefundHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionRefunded": "Tôi đã hoàn tiền",
+  "transactionRefundReported": "Đã báo hoàn tiền. Chờ người mua xác nhận.",
+  "transactionConfirmRefundTitle": "Xác nhận đã nhận lại tiền?",
+  "transactionConfirmRefundHint": "Chỉ bấm khi bạn đã kiểm tra tài khoản và nhận đủ {value1} hoàn lại.",
+  "@transactionConfirmRefundHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionRefundReceived": "Đã nhận lại tiền",
+  "transactionRefundRecorded": "Đã ghi nhận bạn nhận lại tiền.",
+  "transactionCancellationSent": "Đã gửi đề nghị hủy. Chờ bên còn lại phản hồi.",
+  "transactionCancellationWithdrawn": "Đã rút lại đề nghị hủy.",
+  "transactionCancellationDeclined": "Bạn đã không đồng ý hủy. Giao dịch tiếp tục.",
+  "transactionAcceptCancellationTitle": "Đồng ý hủy giao dịch?",
+  "transactionAcceptCancellationHint": "Giao dịch chỉ được hủy khi tài liệu đã ở người đăng, không còn tiền cần hoàn và không có sự cố đang mở. Lịch sử giao dịch vẫn được giữ.",
+  "transactionAgreeCancellation": "Đồng ý hủy",
+  "transactionCancelledMessage": "Giao dịch đã được hủy.",
+  "transactionConfirmPayment": "Xác nhận đã nhận tiền",
+  "transactionTransferredAction": "Tôi đã chuyển khoản",
+  "transactionRefundReceivedAction": "Tôi đã nhận lại tiền",
+  "deliveryChooseMethod": "Chọn cách giao và điểm hẹn",
+  "transactionDeclineCancellation": "Không đồng ý hủy",
+  "transactionWithdrawCancellation": "Rút đề nghị hủy",
+  "issueReport": "Báo sự cố",
+  "transactionProposeCancellationAction": "Đề nghị hủy",
+  "commonActions": "Thao tác",
+  "transactionRefundRequiredHint": "Người bán đã nhận tiền: cần hoàn tiền ngoài ứng dụng và người mua xác nhận đã nhận lại thì mới hủy được.",
+  "transactionTransferBeforeCancelHint": "Người mua đã báo chuyển khoản. Nếu tiền đã chuyển, hãy thống nhất hoàn tiền trước khi đồng ý hủy.",
+  "transactionCancellationReasonRequired": "Vui lòng nhập lý do hủy.",
+  "transactionCancellationConsentHint": "Bên còn lại cần đồng ý thì giao dịch mới được hủy.",
+  "commonReason": "Lý do",
+  "transactionSendCancellation": "Gửi đề nghị",
+  "transactionCounterpart": "{value1} · Với {value2}",
+  "@transactionCounterpart": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionYouAreOwner": "Bạn là người đăng",
+  "transactionYouAreReceiver": "Bạn là người nhận",
+  "transactionOverdue": "Quá hạn",
+  "transactionRehandoverOverdue": "Quá hạn tái bàn giao",
+  "transactionHasIssue": "Có sự cố",
+  "transactionCancellationPending": "Đang đề nghị hủy",
+  "requestBorrowDaysRange": "Số ngày mượn phải từ {value1} đến {value2}.",
+  "@requestBorrowDaysRange": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "requestUnknownResult": "Chưa rõ máy chủ đã ghi nhận hay chưa. Hãy bấm gửi lại để đối soát.",
+  "requestSentMessage": "Đã gửi yêu cầu. Chờ chủ tài liệu duyệt.",
+  "requestBackendRequired": "Chức năng yêu cầu cần đăng nhập và kết nối Supabase.",
+  "requestSend": "Gửi yêu cầu",
+  "requestListingLoadError": "Không tải được tin đăng. Vui lòng thử lại.",
+  "commonRetryAction": "Thử lại",
+  "requestListingUnavailable": "Tin đăng không còn được chia sẻ công khai.",
+  "requestOwnMaterial": "Đây là tài liệu của bạn, không thể gửi yêu cầu.",
+  "requestReservedMaterial": "Tài liệu đang được giữ chỗ cho một giao dịch khác.",
+  "requestAlreadyPending": "Bạn đã có một yêu cầu đang chờ cho tin đăng này.",
+  "requestMaterialUnavailable": "Tài liệu hiện không thể nhận yêu cầu.",
+  "requestOwnerValue": "Chủ tài liệu: {value1}",
+  "@requestOwnerValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestMeetingAreaValue": "Khu vực gặp: {value1}",
+  "@requestMeetingAreaValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestOfferValue": "Hình thức: {value1}",
+  "@requestOfferValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestPriceValue": "Giá: {value1}",
+  "@requestPriceValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestViewMine": "Xem yêu cầu của tôi",
+  "requestBorrowDaysLabel": "Số ngày muốn mượn",
+  "requestBorrowDaysHint": "Từ {value1} đến {value2} ngày. Chủ tài liệu duyệt đúng số ngày bạn đề xuất.",
+  "@requestBorrowDaysHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "requestSendOffer": "Gửi yêu cầu {value1}",
+  "@requestSendOffer": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestBorrowApprovalHint": "Khi được duyệt, giao dịch mượn được tạo và hai bên hẹn bàn giao.",
+  "requestSellApprovalHint": "Gửi yêu cầu chưa phải thanh toán. Chỉ chuyển khoản sau khi người bán duyệt và giao dịch hiển thị bước thanh toán.",
+  "requestDonateApprovalHint": "Khi được duyệt, chủ tài liệu sẽ bàn giao miễn phí cho bạn.",
+  "workflowUnknownRetry": "Chưa rõ máy chủ đã ghi nhận hay chưa. Hãy thử lại cùng thao tác.",
+  "requestAcceptTitle": "Duyệt yêu cầu?",
+  "requestAcceptHint": "Duyệt yêu cầu {value1} của {value2}{value3}. Các yêu cầu khác đang chờ cho tài liệu này sẽ tự động bị từ chối.",
+  "@requestAcceptHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      },
+      "value3": {
+        "type": "String"
+      }
+    }
+  },
+  "requestForDays": " trong {value1} ngày",
+  "@requestForDays": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestApprove": "Duyệt",
+  "requestAcceptedMessage": "Đã duyệt. Giao dịch đã được tạo.",
+  "requestRejectedMessage": "Đã từ chối yêu cầu.",
+  "requestWithdrawTitle": "Rút yêu cầu?",
+  "requestWithdrawHint": "Chủ tài liệu sẽ không thể duyệt yêu cầu này nữa.",
+  "requestWithdraw": "Rút yêu cầu",
+  "requestWithdrawnMessage": "Đã rút yêu cầu.",
+  "requestCenterTitle": "Trung tâm yêu cầu",
+  "requestListLoadError": "Không tải được danh sách yêu cầu. Hãy kiểm tra đăng nhập, kết nối và thử lại.",
+  "requestIncoming": "Nhận được",
+  "requestIncomingCount": "Nhận được ({value1})",
+  "@requestIncomingCount": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestOutgoing": "Đã gửi",
+  "requestEmptyIncoming": "Chưa có ai gửi yêu cầu cho tài liệu của bạn.",
+  "requestEmptyOutgoing": "Bạn chưa gửi yêu cầu nào. Hãy vào Khám phá để tìm tài liệu.",
+  "requestDaysSuffix": " · {value1} ngày",
+  "@requestDaysSuffix": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestSenderValue": "Người gửi: {value1}",
+  "@requestSenderValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestSentAt": "Gửi lúc {value1}",
+  "@requestSentAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "requestViewTransaction": "Xem trong Giao dịch",
+  "commonRejectAction": "Từ chối",
+  "requestRejectionReasonRequired": "Vui lòng nhập lý do từ chối.",
+  "requestRejectTitle": "Từ chối yêu cầu",
+  "requestRejectionReasonLabel": "Lý do (người gửi sẽ thấy)",
+  "listingPhotosSection": "Ảnh tài liệu",
+  "listingReservedHint": "Tài liệu đã được giữ chỗ. Hiện chưa thể gửi yêu cầu mới.",
+  "listingOwnerSection": "Người đăng",
+  "commonMember": "Thành viên StudyShare",
+  "listingMaterialIntroduction": "Giới thiệu tài liệu",
+  "listingOwnerInformation": "Thông tin từ người đăng",
+  "listingBorrowTerms": "Điều kiện cho mượn",
+  "listingBorrowTermsHint": "Thời hạn mượn: {value1}–{value2} ngày.\nBạn đề xuất số ngày khi gửi yêu cầu; người đăng sẽ xem xét và chấp thuận.",
+  "@listingBorrowTermsHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "listingMeetingAreaSection": "Khu vực gặp dự kiến",
+  "listingMeetingPointHint": "Điểm hẹn cụ thể được thống nhất riêng khi tạo lượt bàn giao.",
+  "issueReportNoAccess": "Không tìm thấy giao dịch hoặc bạn không có quyền báo sự cố.",
+  "issueReportUnavailable": "Giao dịch này hiện không nhận báo sự cố.",
+  "issueDescriptionRequired": "Vui lòng mô tả sự cố.",
+  "issueUnknownRetry": "Chưa rõ kết quả. Hãy bấm gửi lại để kiểm tra với máy chủ.",
+  "issueTransactionScope": "Sự cố của giao dịch này",
+  "issueHandoverScope": "Sự cố của một lượt bàn giao trong giao dịch này",
+  "issueTypeField": "Loại sự cố",
+  "issueDescriptionField": "Mô tả sự cố",
+  "issueReportDisclaimer": "Báo sự cố không thay đổi người sở hữu, người đang giữ tài liệu, hạn trả hay thanh toán. Các bên sẽ cùng thống nhất phương án giải quyết.",
+  "issueEvidenceHint": "Ảnh bằng chứng (tùy chọn) sẽ được bổ sung cùng phần bàn giao. Ảnh luôn được lưu riêng tư, chỉ các bên liên quan mới xem được.",
+  "issueSubmitReport": "Gửi báo cáo",
+  "issueTitle": "Sự cố",
+  "issueEmptyOpen": "Không có sự cố nào đang mở.\nBạn có thể báo sự cố từ màn hình chi tiết giao dịch.",
+  "issueEmptyResolved": "Chưa có sự cố nào được giải quyết.",
+  "issueNoAccess": "Không tìm thấy sự cố hoặc bạn không có quyền xem.",
+  "issueDetailsTitle": "Chi tiết sự cố",
+  "issueOpenedAt": "{value1} · mở lúc {value2}",
+  "@issueOpenedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "issueResolvedAt": "Giải quyết lúc {value1}",
+  "@issueResolvedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueViewTransaction": "Xem giao dịch",
+  "issueResolutionRevision": "Phương án giải quyết (bản {value1})",
+  "@issueResolutionRevision": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueProposedAt": "{value1} đề xuất lúc {value2}",
+  "@issueProposedAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "issueConsentAt": "{value1} đã xác nhận lúc {value2}",
+  "@issueConsentAt": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "issueConsentPending": "{value1} chưa xác nhận",
+  "@issueConsentPending": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueHistory": "Diễn biến",
+  "issueProposalSent": "Đã gửi phương án. Các bên cần xác nhận để giải quyết sự cố.",
+  "issueConfirmResolutionTitle": "Xác nhận phương án?",
+  "issueResolutionVersion": "Phương án (bản {value1}):",
+  "@issueResolutionVersion": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueConfirmationDisclaimer": "Sự cố chỉ được đóng khi tất cả các bên cùng xác nhận. Việc xác nhận không thay đổi người sở hữu, người đang giữ tài liệu, hạn trả hay thanh toán.",
+  "commonIAgree": "Tôi đồng ý",
+  "issueConsentRecorded": "Đã ghi nhận xác nhận của bạn.",
+  "issueConfirmResolution": "Xác nhận phương án",
+  "issueProposeResolution": "Đề xuất phương án",
+  "issueProposeAlternative": "Đề xuất phương án khác",
+  "issueResolutionRequired": "Vui lòng nhập phương án.",
+  "issueProposeResolutionTitle": "Đề xuất phương án giải quyết",
+  "issueReplaceResolutionHint": "Phương án mới sẽ thay thế phương án cũ và các xác nhận trước đó phải làm lại. Bạn cũng cần tự xác nhận sau khi đề xuất.",
+  "issueResolutionField": "Phương án",
+  "issueSendProposal": "Gửi đề xuất",
+  "issueNeedsResponse": "Cần phản hồi",
+  "meetingUnknownRetry": "Chưa rõ kết quả. Hãy thử lại với cùng điểm hẹn.",
+  "meetingAgreedTitle": "Điểm hẹn đã thống nhất",
+  "meetingSharedPoint": "Điểm gặp chung *",
+  "meetingMaxLength": "Tối đa 500 ký tự.",
+  "meetingNoteField": "Ghi chú / thời gian đã hẹn (tùy chọn)",
+  "commonCloseAction": "Đóng",
+  "meetingSaving": "Đang lưu…",
+  "meetingSave": "Lưu điểm hẹn",
+  "handoverInformation": "Thông tin bàn giao",
+  "handoverSenderValue": "Người giao: {value1}",
+  "@handoverSenderValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverReceiverValue": "Người nhận: {value1}",
+  "@handoverReceiverValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverReference": "Mã bàn giao",
+  "transactionReference": "Mã giao dịch",
+  "handoverCameraError": "Không thể mở camera hoặc ảnh. Kiểm tra quyền truy cập và thử lại.",
+  "handoverPhotoDraftSaved": "Đã lưu ảnh minh chứng {value1} vào bản nháp!",
+  "@handoverPhotoDraftSaved": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverEvidenceRequiredHint": "Bất biến INV-04: Bắt buộc phải chụp ít nhất 1 ảnh minh chứng trước khi giao sách.",
+  "handoverDraftUnavailable": "Ảnh nháp không còn hoặc phiên đăng nhập đã thay đổi.",
+  "handoverUploadError": "Không tải được ảnh. Giữ bản nháp để thử lại hoặc chụp lại ảnh bị mất.",
+  "handoverEvidenceSubmitted": "Đã nộp minh chứng bàn giao thành công! Chờ người nhận xác nhận.",
+  "handoverPrepareTitle": "Chuẩn bị bàn giao",
+  "handoverNotFound": "Không tìm thấy lượt bàn giao này.",
+  "handoverQrMismatchHint": "Mã QR từng bị quét sai (QR_MISMATCH). Vui lòng mở màn Quét mã để đối chiếu lại đúng mã QR trước khi nộp minh chứng.",
+  "handoverAlreadySubmitted": "Lượt bàn giao này đã nộp minh chứng và đang chờ người nhận xác nhận.",
+  "handoverPhotoStep": "1. Ảnh minh chứng bàn giao *",
+  "handoverPhotoMinimum": "{value1} ảnh (Tối thiểu 1)",
+  "@handoverPhotoMinimum": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverDraftStatus": "Trạng thái bản nháp: {value1}",
+  "@handoverDraftStatus": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverPhotoIndex": "Ảnh {value1}",
+  "@handoverPhotoIndex": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverTakeMorePhotos": "Chụp thêm ảnh minh chứng",
+  "handoverChooseGallery": "Chọn từ thư viện",
+  "handoverQrStep": "2. Đối chiếu mã QR tài liệu",
+  "handoverScanPhysicalHint": "Quét mã QR dán trên bản sách vật lý để đối chiếu chính xác tài liệu.",
+  "handoverQrVerified": "Đã đối chiếu mã QR thành công",
+  "handoverQrUnverified": "Chưa đối chiếu mã QR",
+  "handoverQrMatches": "Mã khớp với giao dịch.",
+  "handoverOpenCameraHint": "Bấm để mở máy ảnh quét QR.",
+  "handoverScanAgain": "Quét lại",
+  "handoverScan": "Quét mã",
+  "handoverUploading": "Đang tải lên...",
+  "handoverSubmitEvidence": "Nộp minh chứng & Chờ xác nhận",
+  "handoverQrVerifiedMessage": "Đã đối chiếu đúng QR tài liệu.",
+  "handoverScanTitle": "Quét mã QR tài liệu",
+  "handoverFlashOn": "Đã bật đèn Flash",
+  "handoverFlashOff": "Đã tắt đèn Flash",
+  "handoverQrChecking": "Đang đối chiếu mã...",
+  "handoverQrPositionHint": "Đưa mã QR tài liệu\nvào giữa khung ngắm",
+  "handoverConfirmQrContinue": "Xác nhận mã và Tiếp tục",
+  "handoverQrMismatchWarning": "CẢNH BÁO: QR_MISMATCH",
+  "handoverQrNotVerified": "Chưa đối chiếu được",
+  "handoverQrWrongMaterial": "Mã đã đọc không khớp tài liệu. Hãy quét lại đúng mã để tiếp tục.",
+  "handoverQrCannotSkip": "Quy tắc bất biến: Không cho phép bỏ qua mã sai. Vui lòng kiểm tra lại đúng cuốn sách!",
+  "handoverQrSimulation": "Thử nghiệm quét mã (Mô phỏng camera):",
+  "handoverQrCorrectDemo": "Mã đúng: mat-borrow-01",
+  "handoverQrWrongDemo": "Mã sai: mat-wrong-isbn",
+  "handoverQrManualField": "Nhập chuỗi mã QR thủ công",
+  "commonCheckAction": "Kiểm tra",
+  "handoverQrDamagedAction": "Mã QR bị mờ/rách không quét được?",
+  "handoverQrManualReasonLabel": "Nhập lý do đối chiếu thủ công (Chỉ dùng khi mã hỏng):",
+  "handoverQrManualReasonHint": "VD: Mã QR trên bìa sau bị xước mờ không thể đọc camera.",
+  "handoverQrManualReasonRequired": "Vui lòng nhập lý do giải trình cụ thể.",
+  "handoverQrConfirmManual": "Xác nhận dùng đối chiếu thủ công",
+  "handoverConfirmReceiptTitle": "Xác nhận nhận tài liệu",
+  "handoverConfirmReceiptHint": "Bạn xác nhận đã gặp người giao, nhận đúng tài liệu và kiểm tra tình trạng sách?\n\nSau khi xác nhận, quyền giữ sách (holder) sẽ chính thức được chuyển sang bạn.",
+  "commonCancelAction": "Hủy",
+  "handoverConfirmReceived": "Xác nhận đã nhận",
+  "handoverReceiptConfirmed": "Xác nhận nhận tài liệu thành công!",
+  "handoverRejectTitle": "Từ chối nhận tài liệu & Báo sự cố",
+  "handoverRejectHint": "Vui lòng nhập rõ lý do từ chối (sai sách, sách hư hỏng, chưa gặp người giao...):",
+  "handoverRejectReason": "Lý do từ chối *",
+  "handoverRejectReasonRequired": "Vui lòng nhập lý do từ chối cụ thể.",
+  "handoverConfirmRejection": "Xác nhận từ chối",
+  "handoverRejectedMessage": "Đã ghi nhận từ chối nhận và tạo sự cố.",
+  "handoverSenderEvidence": "Ảnh minh chứng người giao",
+  "handoverEvidencePhotoCount": "{value1} ảnh minh chứng",
+  "@handoverEvidencePhotoCount": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverNoPhotos": "Chưa có ảnh",
+  "handoverEvidenceStorageError": "Không tải được ảnh minh chứng từ Storage. Vui lòng thử lại.",
+  "handoverEvidenceIndex": "Minh chứng {value1}",
+  "@handoverEvidenceIndex": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverEvidenceLinkError": "Không thể tải liên kết ảnh minh chứng. Vui lòng thử lại.",
+  "handoverEvidenceExpired": "Không tải được ảnh. Liên kết có thể đã hết hạn.",
+  "handoverEvidenceFailedCount": "Không tải được {value1} ảnh minh chứng. Vui lòng thử lại.",
+  "@handoverEvidenceFailedCount": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "handoverNoEvidenceWarning": "Người giao chưa nộp ảnh minh chứng thực tế. Bạn không nên xác nhận nhận sách trước khi có ảnh.",
+  "handoverConfirmMaterialReceived": "Xác nhận đã nhận tài liệu",
+  "handoverRejectAction": "Từ chối / Báo sự cố",
+  "handoverCompletedHint": "Lượt bàn giao này đã hoàn tất thành công.",
+  "exploreEmpty": "Chưa có tin đăng công khai.",
+  "exploreNoResults": "Không tìm thấy tài liệu phù hợp.",
+  "exploreHeading": "Khám phá tài liệu",
+  "exploreDescription": "Tìm sách, giáo trình và tài liệu đang được chia sẻ.",
+  "exploreMyRequests": "Yêu cầu của tôi",
+  "exploreSearchHint": "Tìm theo tên hoặc môn học",
+  "exploreClearSearch": "Xóa tìm kiếm",
+  "commonAllItems": "Tất cả",
+  "offerBorrow": "Mượn",
+  "offerDonate": "Tặng",
+  "offerSell": "Bán",
+  "exploreReserved": "Đã giữ chỗ",
+  "exploreRequestAvailable": "Có thể yêu cầu",
+  "exploreLending": "Cho mượn",
+  "exploreFreeDonation": "Tặng miễn phí",
+  "exploreResale": "Bán lại",
+  "explorePriceMissing": "Chưa có giá",
+  "commonVndAmount": "{value1} đ",
+  "@commonVndAmount": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryTransactionLoadError": "Chưa tải được giao dịch. Hãy tải lại.",
+  "meetingInvalid": "Điểm hẹn không hợp lệ.",
+  "deliveryUnknownRetry": "Chưa rõ kết quả. Bấm thử lại với cùng điểm hẹn.",
+  "deliveryMeetingPrivacyHint": "Nhập điểm hẹn đã thống nhất với bên nhận. Địa chỉ chỉ được chia sẻ cho các bên có quyền.",
+  "deliveryCourierMethod": "Giao hộ",
+  "deliveryDirectMethod": "Giao trực tiếp",
+  "meetingPickupField": "Điểm lấy tài liệu *",
+  "meetingDropoffField": "Điểm giao tài liệu *",
+  "deliveryTransactionLoading": "Đang tải thông tin giao dịch…",
+  "deliveryTransactionNoAccess": "Giao dịch không tồn tại hoặc bạn không có quyền xem.",
+  "deliveryRefreshTransaction": "Tải lại giao dịch",
+  "deliveryRetryPreservesInput": "Khi chưa rõ kết quả, thử lại sẽ giữ nguyên điểm hẹn và mã lệnh.",
+  "deliveryStartDirect": "Bắt đầu chuẩn bị bàn giao trực tiếp",
+  "deliveryCreateTask": "Tạo nhiệm vụ giao hộ",
+  "deliveryApplicationSent": "Đã gửi đơn ứng tuyển giao hộ thành công!",
+  "deliveryWithdrawTitle": "Xác nhận rút đơn giao hộ",
+  "deliveryWithdrawHint": "Nếu bạn chưa nhận sách, đơn ứng tuyển sẽ rút (hoặc nhiệm vụ bị hủy nếu đã được phân công).",
+  "deliveryConfirmWithdraw": "Xác nhận rút",
+  "deliveryApplicationWithdrawn": "Đã rút đơn giao hộ thành công.",
+  "deliveryReportFailure": "Báo giao thất bại",
+  "deliveryFailureHint": "Bạn đã nhận sách nhưng không thể giao được cho người nhận cuối? Hệ thống sẽ đánh dấu nhiệm vụ THẤT BẠI và mở lượt bàn giao trả lại cho người đã giao sách cho bạn.",
+  "deliveryFailureReason": "Lý do giao thất bại *",
+  "deliveryFailureReasonRequired": "Vui lòng nhập lý do giao thất bại.",
+  "deliveryConfirmFailure": "Xác nhận thất bại",
+  "deliveryFailureRecorded": "Đã ghi nhận giao thất bại. Vui lòng bàn giao trả lại sách cho người gửi.",
+  "deliverySelectCourierTitle": "Xác nhận chọn người giao hộ",
+  "deliverySelectCourierHint": "Bạn chỉ có thể chọn đúng một sinh viên giao hộ. Các đơn ứng tuyển khác sẽ bị từ chối.",
+  "commonAgreeAction": "Đồng ý",
+  "deliveryCourierSelected": "Đã chọn người giao hộ thành công!",
+  "deliveryRatingSent": "Đã gửi đánh giá {value1} sao cho người giao hộ!",
+  "@deliveryRatingSent": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryDetailsTitle": "Chi tiết giao hộ",
+  "deliveryTaskNotFound": "Không tìm thấy nhiệm vụ giao hộ này.",
+  "deliveryTaskStatus": "Trạng thái nhiệm vụ",
+  "deliverySenderLabel": "Người gửi:",
+  "deliveryReceiverLabel": "Người nhận:",
+  "deliveryCourierLabel": "Người giao hộ:",
+  "deliveryUnassigned": "Chưa phân công",
+  "deliveryMeetingRoute": "Điểm hẹn và tuyến đường",
+  "deliveryNoMeetingHint": "Chưa có điểm hẹn. Hãy trao đổi với các bên trước khi bàn giao.",
+  "deliveryMeetingRestricted": "Bạn sẽ thấy điểm nhận và giao sau khi được chọn.",
+  "deliveryHandoverProgress": "Tiến trình các chặng bàn giao",
+  "deliveryPickupTitle": "Nhận tài liệu từ người gửi",
+  "deliveryWaitingPickup": "Chờ người giao hộ nhận tài liệu",
+  "deliveryPickedUpHint": "Người giao hộ đã nhận tài liệu",
+  "deliveryLegStopped": "Chặng giao đã dừng; xem lịch sử giao dịch",
+  "deliveryDropoffTitle": "Giao tài liệu cho người nhận",
+  "deliveryDelivered": "Đã giao thành công",
+  "deliveryWaitingDropoff": "Chờ giao cho người nhận cuối",
+  "deliveryReturnLeg": "Chặng hoàn trả (Giao thất bại)",
+  "deliveryReturnLegHint": "Người giao hộ cần trả lại tài liệu cho người gửi",
+  "deliveryReturnBook": "Trả sách",
+  "deliveryReceiveBack": "Nhận lại",
+  "deliveryNoApplicants": "Chưa có sinh viên nào ứng tuyển nhiệm vụ này.",
+  "deliveryApplicantsCount": "Người đăng ký giao hộ ({value1})",
+  "@deliveryApplicantsCount": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryYourApplication": "Đăng ký giao hộ của bạn",
+  "deliverySelectApplicant": "Chọn người này",
+  "deliveryRateCourier": "Đánh giá người giao hộ",
+  "deliveryAlreadyRated": "Bạn đã gửi đánh giá cho người giao hộ này!",
+  "deliverySubmitRating": "Gửi đánh giá",
+  "deliveryApply": "Ứng tuyển nhận nhiệm vụ giao hộ này",
+  "deliveryWithdrawApplication": "Rút đơn giao hộ",
+  "deliveryReportFailureAction": "Báo giao thất bại (Trả sách lại)",
+  "handoverAction": "Bàn giao",
+  "handoverReceiveAction": "Xác nhận nhận",
+  "deliveryTasksTitle": "Nhiệm vụ giao hộ",
+  "commonLoadFailed": "Không thể tải dữ liệu. Vui lòng thử lại.",
+  "deliveryEmptyAvailable": "Hiện chưa có nhiệm vụ giao hộ nào đang mở.",
+  "deliveryLookingForCourier": "Đang tìm người giao hộ",
+  "deliveryEmptyApplications": "Bạn chưa nộp đơn ứng tuyển nhiệm vụ nào.",
+  "deliveryEmptyActive": "Không có nhiệm vụ giao hộ nào đang thực hiện.",
+  "deliveryEmptyHistory": "Chưa có lịch sử nhiệm vụ giao hộ.",
+  "deliveryMaterialTask": "Giao hộ tài liệu",
+  "deliveryTrackPickupDropoff": "Theo dõi nhận và giao tài liệu",
+  "deliveryNoCourier": "Người giao hộ: Chưa có",
+  "deliveryCourierValue": "Người giao hộ: {value1}",
+  "@deliveryCourierValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryAssignedFallback": "Đã phân công",
+  "deliveryViewDetails": "Xem chi tiết & chặng giao →",
+  "borrowBackendRequired": "Chức năng mượn/trả cần đăng nhập và kết nối Supabase.",
+  "borrowReturnTitle": "Yêu cầu trả tài liệu?",
+  "borrowReturnHint": "Chủ tài liệu sẽ được thông báo. Bạn vẫn là người giữ sách cho đến khi bàn giao trả được xác nhận.",
+  "borrowRequestReturn": "Yêu cầu trả",
+  "borrowReturnRequested": "Đã gửi yêu cầu trả. Hãy hẹn bàn giao trả với chủ tài liệu.",
+  "borrowRequestReturnAction": "Yêu cầu trả tài liệu",
+  "commonParticipantYou": "{value1} (Bạn)",
+  "@commonParticipantYou": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "supportInformation": "Thông tin hỗ trợ",
+  "supportCopyReference": "Sao chép mã tham chiếu",
+  "supportReferenceCopied": "Đã sao chép mã tham chiếu.",
+  "commonEmptyData": "Chưa có dữ liệu.",
+  "commonLoadError": "Không tải được dữ liệu. Vui lòng thử lại.",
+  "commonLoadingData": "Đang tải dữ liệu...",
+  "meetingUseLocationTitle": "Dùng vị trí này làm điểm hẹn?",
+  "meetingCoordinatesHint": "Tọa độ {value1}, {value2}.\nHãy nhập thêm địa chỉ hoặc mốc dễ tìm.",
+  "@meetingCoordinatesHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "meetingSkip": "Bỏ qua",
+  "meetingUseLocation": "Dùng vị trí này",
+  "meetingLocationError": "Không lấy được vị trí. Bạn vẫn có thể nhập địa chỉ.",
+  "meetingAddressHint": "Địa chỉ và mốc dễ nhận biết",
+  "meetingPointRequired": "Vui lòng nhập điểm hẹn.",
+  "meetingLocating": "Đang lấy vị trí…",
+  "meetingUseMyLocation": "Dùng vị trí của tôi",
+  "meetingRemoveCoordinates": "Bỏ tọa độ",
+  "meetingHandoverTitle": "Điểm hẹn bàn giao",
+  "meetingNotSet": "Chưa thiết lập điểm hẹn",
+  "meetingMapError": "Không mở được bản đồ. Bạn có thể sao chép địa chỉ.",
+  "meetingSharedLabel": "Điểm gặp",
+  "meetingPickupLabel": "Điểm lấy",
+  "meetingDropoffLabel": "Điểm giao",
+  "meetingCopyAddress": "Sao chép địa chỉ",
+  "meetingDirections": "Mở chỉ đường",
+  "meetingNoteValue": "Ghi chú: {value1}",
+  "@meetingNoteValue": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "meetingSetup": "Thiết lập điểm hẹn",
+  "meetingEdit": "Sửa điểm hẹn",
+  "deliveryStatusOpen": "Đang mở tìm người giao",
+  "deliveryStatusAssigned": "Đã chọn người giao",
+  "deliveryStatusPickedUp": "Đã lấy tài liệu",
+  "deliveryStatusWaitingConfirmation": "Chờ người nhận xác nhận",
+  "deliveryStatusCompleted": "Giao thành công",
+  "deliveryStatusFailed": "Giao thất bại",
+  "deliveryStatusCancelled": "Đã hủy nhiệm vụ",
+  "deliveryApplicationPending": "Đang chờ người gửi duyệt",
+  "deliveryApplicationAccepted": "Đã được chọn giao hộ",
+  "deliveryApplicationRejected": "Chưa được chọn",
+  "deliveryApplicationWithdrawnStatus": "Đã rút đơn",
+  "deliveryTabAvailable": "Có thể nhận",
+  "deliveryTabApplied": "Đã ứng tuyển",
+  "deliveryTabActive": "Đang giao",
+  "deliveryTabHistory": "Lịch sử",
+  "handoverStatusPending": "Chờ nộp minh chứng",
+  "handoverStatusAwaitingReceipt": "Chờ bên nhận xác nhận",
+  "handoverStatusConfirmed": "Đã xác nhận nhận sách",
+  "handoverStatusDisputed": "Đã từ chối / Khiếu nại",
+  "issueTypeWrongMaterial": "Sai tài liệu",
+  "issueTypeWrongCondition": "Sai tình trạng / hư hỏng",
+  "issueTypeNotReceived": "Chưa nhận được tài liệu",
+  "issueTypeUncooperative": "Bên còn lại không hợp tác",
+  "issueTypeOther": "Khác",
+  "issueStatusOpen": "Đang mở",
+  "issueStatusResolved": "Đã giải quyết",
+  "issueYouReported": "Bạn là người báo",
+  "issueReportedBy": "{value1} báo sự cố",
+  "@issueReportedBy": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "issueProgressResolved": "Các bên đã thống nhất phương án giải quyết.",
+  "issueProgressNoProposal": "Chưa có phương án giải quyết. Hãy đề xuất để các bên xác nhận.",
+  "issueProgressNeedsResponse": "Phương án đang chờ bạn xác nhận.",
+  "issueProgressConsents": "Đã xác nhận {value1}/{value2} bên. Chờ bên còn lại.",
+  "@issueProgressConsents": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      },
+      "value2": {
+        "type": "String"
+      }
+    }
+  },
+  "requestStatusPending": "Đang chờ duyệt",
+  "requestStatusAccepted": "Đã được duyệt",
+  "requestStatusRejected": "Bị từ chối",
+  "requestStatusCancelled": "Đã rút",
+  "requestOfferDonation": "Nhận tặng",
+  "requestMaterialReservedOrClosed": "Tài liệu hiện không thể nhận yêu cầu (đã được giữ chỗ hoặc ngừng chia sẻ).",
+  "requestNoLongerPending": "Yêu cầu không còn ở trạng thái chờ. Danh sách đã được tải lại.",
+  "requestActiveTransactionExists": "Tài liệu đã có một giao dịch đang hoạt động.",
+  "transactionStatusAwaitingPayment": "Chờ xác nhận tiền",
+  "transactionStatusAwaitingHandover": "Chờ bàn giao",
+  "transactionStatusHandover": "Đang bàn giao",
+  "transactionStatusBorrowing": "Đang mượn",
+  "transactionStatusReturnPending": "Chờ trả",
+  "transactionStatusReturning": "Đang trả",
+  "transactionStatusCompleted": "Hoàn tất",
+  "transactionStatusCancelled": "Đã hủy",
+  "transactionCancellationSentStatus": "Bạn đã đề nghị hủy. Đang chờ bên còn lại phản hồi.",
+  "transactionCancellationReceivedStatus": "Bên còn lại đề nghị hủy giao dịch. Bạn có thể đồng ý hoặc không đồng ý.",
+  "transactionRefundConfirmedStatus": "Người mua đã xác nhận nhận lại đủ tiền.",
+  "transactionRefundReportedStatus": "Người bán báo đã hoàn tiền – chờ người mua xác nhận đã nhận.",
+  "transactionRefundRequiredStatus": "Người bán cần hoàn tiền ngoài ứng dụng trước khi hủy.",
+  "transactionWaitingSellerVerify": "Người mua đã báo chuyển khoản. Bạn hãy tự kiểm tra tài khoản rồi xác nhận đã nhận tiền.",
+  "transactionWaitingBuyerTransfer": "Đang chờ người mua chuyển khoản.",
+  "transactionWaitingSellerConfirmation": "Bạn đã báo chuyển khoản. Đang chờ người bán xác nhận đã nhận tiền.",
+  "transactionTransferInstruction": "Hãy chuyển khoản theo thông tin của người bán rồi báo đã chuyển.",
+  "transactionOwnerStartHandover": "Bạn cần bắt đầu bàn giao tài liệu.",
+  "transactionWaitingOwnerHandover": "Đang chờ người đăng bàn giao tài liệu.",
+  "transactionWaitingHandoverLegs": "Đang bàn giao – chờ người nhận xác nhận từng chặng.",
+  "transactionOwnerBorrowingHint": "Người mượn đang giữ tài liệu – hạn trả {value1}.",
+  "@transactionOwnerBorrowingHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionReceiverBorrowingHint": "Bạn đang mượn – hạn trả {value1}.",
+  "@transactionReceiverBorrowingHint": {
+    "placeholders": {
+      "value1": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionOwnerReturnPendingHint": "Người mượn đã báo trả – chờ bàn giao trả.",
+  "transactionReceiverReturnPendingHint": "Bạn đã báo trả – hãy bắt đầu bàn giao trả.",
+  "transactionOwnerReturningHint": "Đang trả – bạn xác nhận khi nhận lại đúng tài liệu.",
+  "transactionReceiverReturningHint": "Đang trả – chờ chủ tài liệu xác nhận nhận lại.",
+  "transactionCompletedHint": "Giao dịch đã hoàn tất.",
+  "transactionCancelledHint": "Giao dịch đã hủy.",
+  "transactionTabActive": "Đang xử lý",
+  "transactionTabCompleted": "Đã kết thúc",
+  "workflowAuthRequired": "Vui lòng đăng nhập lại để tiếp tục.",
+  "workflowForbidden": "Bạn không có quyền thực hiện thao tác này.",
+  "workflowInvalidInput": "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.",
+  "workflowConflict": "Dữ liệu hoặc phương án đã thay đổi. Hãy tải lại và kiểm tra trước khi tiếp tục.",
+  "workflowInvalidHandover": "Bạn không phải bên giao hoặc nhận của lượt bàn giao này.",
+  "workflowQrMismatch": "Mã QR không khớp tài liệu. Hãy quét đúng mã để tiếp tục.",
+  "workflowEvidenceRequired": "Cần ít nhất một ảnh minh chứng trước khi tiếp tục.",
+  "workflowEvidenceUploadFailed": "Không tải được ảnh minh chứng. Hãy giữ bản nháp và thử lại.",
+  "workflowReceiverRequired": "Cần người nhận xác nhận đã nhận tài liệu.",
+  "workflowPaymentRequired": "Người bán chưa xác nhận đã nhận đủ tiền.",
+  "workflowIssueBlocking": "Giao dịch còn sự cố đang mở. Hãy giải quyết trước khi tiếp tục.",
+  "workflowCancellationObligations": "Chưa thể hủy vì còn nghĩa vụ bàn giao, trả sách hoặc hoàn tiền.",
+  "workflowNetworkError": "Không thể kết nối. Kiểm tra mạng và thử lại.",
+  "workflowBackendUnavailable": "Chức năng tạm thời chưa sẵn sàng. Vui lòng thử lại sau.",
+  "workflowUnexpectedError": "Không thể hoàn tất thao tác. Vui lòng thử lại sau.",
+  "workflowUnknownResult": "Chưa rõ máy chủ đã ghi nhận hay chưa. Hãy thử lại cùng thao tác để đối soát, không gửi yêu cầu mới.",
+  "workflowEventRecorded": "Đã ghi nhận sự kiện giao dịch.",
+  "workflowTransactionCreated": "Giao dịch được tạo sau khi yêu cầu được duyệt.",
+  "workflowHandoverCreated": "Đã mở lượt bàn giao.",
+  "workflowDeliveryCreated": "Đã tạo nhiệm vụ giao hộ.",
+  "workflowDeliveryPickup": "Người giao hộ đã nhận tài liệu.",
+  "workflowQrVerified": "Đã đối chiếu mã QR tài liệu.",
+  "handoverDraftLocal": "Bản nháp trên thiết bị",
+  "handoverDraftQueued": "Đang chờ tải lên",
+  "handoverDraftFailed": "Tải lên thất bại",
+  "handoverDraftSynced": "Đã đồng bộ minh chứng",
+  "meetingLocationDisabled": "Định vị đang tắt. Bạn vẫn có thể nhập địa chỉ.",
+  "meetingLocationDenied": "Chưa được cấp quyền vị trí. Hãy nhập địa chỉ thủ công.",
+  "screenMaterialQr": "Chi tiết tài liệu và QR",
+  "screenListingEditor": "Tạo/sửa tin đăng",
+  "screenMaterialEditor": "Tạo/sửa tài liệu",
+  "screenReceiverAck": "Xác nhận nhận / từ chối",
+  "offerBuy": "Mua",
+  "handoverQrMismatchDetail": "Mã QR không khớp với tài liệu hoặc chặng bàn giao này. Vui lòng kiểm tra lại tài liệu vật lý.",
+  "handoverCameraFlashUnavailable": "Thiết bị không hỗ trợ bật đèn Flash lúc này.",
+  "handoverCameraSwitchFailed": "Không thể chuyển đổi camera trên thiết bị này.",
+  "handoverCameraOpenFailed": "Không mở được camera. Hãy kiểm tra quyền Camera trong cài đặt hoặc nhập mã thủ công.",
+  "handoverCameraPermissionDenied": "Chưa được cấp quyền Camera. Hãy cấp quyền Camera trong cài đặt hoặc nhập mã thủ công bên dưới.",
+  "handoverCameraUnsupported": "Thiết bị/trình duyệt không hỗ trợ quét QR bằng camera. Bạn có thể nhập mã thủ công bên dưới.",
+  "handoverCameraStartFailed": "Không khởi động được camera. Vui lòng thử lại hoặc nhập mã thủ công bên dưới.",
+  "handoverCameraRetry": "Thử mở lại camera",
+  "handoverCameraFlash": "Đèn Flash",
+  "handoverCameraFlashOff": "Tắt đèn Flash",
+  "handoverCameraFlashOn": "Bật đèn Flash",
+  "handoverCameraSwitch": "Đổi camera",
+  "handoverCameraStarting": "Đang khởi động camera...",
+  "handoverCameraMatched": "Đã khớp mã QR"
 }

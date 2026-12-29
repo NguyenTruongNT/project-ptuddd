@@ -10,6 +10,7 @@ import '../../../design_system/widgets/feature_scaffold.dart';
 import '../../../design_system/widgets/study_empty.dart';
 import '../../../design_system/widgets/study_error.dart';
 import '../../../design_system/widgets/study_loading.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../transactions/domain/idempotency_key.dart';
 import '../../transactions/providers/transaction_providers.dart';
 import '../data/supabase_notification_repository.dart'
@@ -17,8 +18,6 @@ import '../data/supabase_notification_repository.dart'
 import '../domain/notification_labels.dart';
 import '../providers/notification_providers.dart';
 import 'widgets/notification_card.dart';
-
-const _noTargetMessage = 'Thông báo này không có nội dung để mở.';
 
 // SCR-24 – Thông báo (UI-17). Chủ trì: Sơn.
 // Thông báo dẫn xuất từ Event của server: chạm vào chỉ đánh dấu đã đọc rồi mở
@@ -31,6 +30,7 @@ class NotificationsPage extends ConsumerStatefulWidget {
 }
 
 class _NotificationsPageState extends ConsumerState<NotificationsPage> {
+  AppLocalizations get _text => AppLocalizations.of(context)!;
   // Mỗi ý định "đánh dấu đã đọc" một key; retry sau timeout dùng lại key cũ.
   final Map<String, String> _pendingKeys = {};
   final List<AppNotification> _extraItems = [];
@@ -104,8 +104,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       setState(() => _loadingMore = false);
       _toast(
         error is AppError
-            ? error.safeMessage
-            : 'Không tải được thêm thông báo. Kiểm tra kết nối và thử lại.',
+            ? notificationErrorMessage(error.code, _text)
+            : _text.notificationsLoadMoreError,
       );
     }
   }
@@ -122,7 +122,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       case CommandOk():
         _pendingKeys.remove(operation);
       case CommandError(:final code):
-        final retryable = code == DomainErrorCode.timeoutUnknown ||
+        final retryable =
+            code == DomainErrorCode.timeoutUnknown ||
             code == DomainErrorCode.networkUnavailable;
         if (!retryable) _pendingKeys.remove(operation);
     }
@@ -131,7 +132,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   Future<void> _open(AppNotification notice) async {
     if (_busyId != null || _markingAll) return;
     final owner = _owner;
-    String? readError;
+    DomainErrorCode? readError;
     if (!notice.isRead) {
       final operation = 'read|${notice.id}';
       final key = _pendingKeys.putIfAbsent(operation, newIdempotencyKey);
@@ -142,14 +143,13 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             .read(notificationRepositoryProvider)
             .markRead(notice.id, idempotencyKey: key);
       } catch (_) {
-        result = const CommandError(DomainErrorCode.timeoutUnknown,
-            'Chưa rõ máy chủ đã ghi nhận hay chưa.');
+        result = const CommandError(DomainErrorCode.timeoutUnknown, '');
       }
       // Đổi phiên trong lúc chờ: kết quả thuộc người trước, không hiện/điều hướng.
       if (_otherOwner(owner)) return;
       setState(() => _busyId = null);
       _settleKey(operation, result);
-      if (result case CommandError(:final safeMessage)) readError = safeMessage;
+      if (result case CommandError(:final code)) readError = code;
       _reload();
     }
 
@@ -157,10 +157,16 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     // phải điều kiện nghiệp vụ, chỉ báo cho người dùng biết.
     final target = notificationTargetRoute(notice);
     if (target == null) {
-      _toast(readError ?? _noTargetMessage);
+      _toast(
+        readError == null
+            ? _text.notificationsNoTarget
+            : notificationErrorMessage(readError, _text),
+      );
       return;
     }
-    if (readError != null) _toast(readError);
+    if (readError != null) {
+      _toast(notificationErrorMessage(readError, _text));
+    }
     if (!mounted) return;
     // Giao dịch có thể đã mở trước lúc người giao nộp ảnh. Bỏ snapshot cũ để
     // người nhận thấy ngay lượt bàn giao đang chờ khi mở từ thông báo.
@@ -184,15 +190,14 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           .read(notificationRepositoryProvider)
           .markAllRead(idempotencyKey: key);
     } catch (_) {
-      result = const CommandError(DomainErrorCode.timeoutUnknown,
-          'Chưa rõ máy chủ đã ghi nhận hay chưa.');
+      result = const CommandError(DomainErrorCode.timeoutUnknown, '');
     }
     if (_otherOwner(owner)) return;
     setState(() => _markingAll = false);
     _settleKey(operation, result);
     _reload();
-    if (result case CommandError(:final safeMessage)) {
-      _toast(safeMessage);
+    if (result case CommandError(:final code)) {
+      _toast(notificationErrorMessage(code, _text));
       return;
     }
     final changed = (result as CommandOk<int>).data;
@@ -205,27 +210,31 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       remaining = null;
     }
     if (_otherOwner(owner)) return;
+    final t = _text;
     final done = changed > 0
-        ? 'Đã đánh dấu $changed thông báo là đã đọc.'
-        : 'Không có thông báo nào cần đánh dấu thêm.';
-    _toast(remaining != null && remaining > 0
-        ? '$done Vẫn còn $remaining thông báo chưa đọc mới đến.'
-        : done);
+        ? t.notificationsMarkedRead(changed)
+        : t.notificationsNothingToMark;
+    _toast(
+      remaining != null && remaining > 0
+          ? '$done ${t.notificationsNewUnreadRemaining(remaining)}'
+          : done,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = _text;
     // Gắn state cục bộ với chủ hộp thư trước khi ghép dữ liệu.
     _bindOwner(ref.watch(notificationInboxOwnerProvider));
     final notices = ref.watch(myNotificationsProvider);
     final unread = ref.watch(unreadNotificationCountProvider) ?? 0;
 
     return FeatureScaffold(
-      title: 'Thông báo',
+      title: t.notificationsTitle,
       fallbackLocation: AppRoutes.home,
       actions: [
         IconButton(
-          tooltip: 'Đánh dấu tất cả đã đọc',
+          tooltip: t.notificationsMarkAllRead,
           onPressed: unread > 0 && !_markingAll && _busyId == null
               ? _markAll
               : null,
@@ -248,9 +257,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         error: (error, stackTrace) => Center(
           child: StudyError(
             message: error is AppError
-                ? error.safeMessage
-                : 'Không tải được thông báo. Kiểm tra kết nối và thử lại.',
+                ? notificationErrorMessage(error.code, t)
+                : t.notificationLoadError,
             onRetry: _reload,
+            retryLabel: t.authRetry,
           ),
         ),
         data: (items) {
@@ -307,15 +317,13 @@ class _NotificationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
     if (items.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        children: const [
-          SizedBox(height: 80),
-          StudyEmpty(
-            message: 'Chưa có thông báo nào.\n'
-                'Cập nhật về giao dịch, thanh toán và sự cố sẽ hiện ở đây.',
-          ),
+        children: [
+          const SizedBox(height: 80),
+          StudyEmpty(message: t.notificationsEmpty),
         ],
       );
     }
@@ -341,20 +349,19 @@ class _NotificationList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
-              'Còn $olderUnread thông báo chưa đọc cũ hơn ngoài trang hiện tại.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              t.notificationsOlderUnread(olderUnread),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.primary),
             ),
           ),
         ],
         if (unread.isNotEmpty) ...[
-          _SectionHeader('Chưa đọc (${unread.length})'),
+          _SectionHeader(t.notificationsUnreadCount(unread.length)),
           for (final notice in unread) card(notice),
         ],
         if (read.isNotEmpty) ...[
           if (unread.isNotEmpty) const SizedBox(height: 8),
-          const _SectionHeader('Đã đọc'),
+          _SectionHeader(t.notificationsRead),
           for (final notice in read) card(notice),
         ],
         if (hasMore) ...[
@@ -368,7 +375,7 @@ class _NotificationList extends StatelessWidget {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Tải thêm thông báo'),
+                  : Text(t.notificationsLoadMore),
             ),
           ),
         ],

@@ -1,3 +1,5 @@
+import '../../../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/contracts/models/handover.dart';
@@ -16,7 +18,9 @@ class HandoverSummaryCard extends StatelessWidget {
   final Color statusColor;
   @override
   Widget build(BuildContext context) => DetailSection(
-    title: handover.materialTitle ?? 'Thông tin bàn giao',
+    title:
+        handover.materialTitle ??
+        AppLocalizations.of(context)!.handoverInformation,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -29,16 +33,31 @@ class HandoverSummaryCard extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Người giao: ${participantLabel(handover.fromUserId, handover.fromName, viewer)}',
+          AppLocalizations.of(context)!.handoverSenderValue(
+            (participantLabel(
+              handover.fromUserId,
+              handover.fromName,
+              viewer,
+              l10n: AppLocalizations.of(context)!,
+            )).toString(),
+          ),
         ),
         const SizedBox(height: 8),
         Text(
-          'Người nhận: ${participantLabel(handover.toUserId, handover.toName, viewer)}',
+          AppLocalizations.of(context)!.handoverReceiverValue(
+            (participantLabel(
+              handover.toUserId,
+              handover.toName,
+              viewer,
+              l10n: AppLocalizations.of(context)!,
+            )).toString(),
+          ),
         ),
         SupportReference(
           references: {
-            'Mã bàn giao': handover.id,
-            'Mã giao dịch': handover.transactionId,
+            AppLocalizations.of(context)!.handoverReference: handover.id,
+            AppLocalizations.of(context)!.transactionReference:
+                handover.transactionId,
           },
         ),
       ],

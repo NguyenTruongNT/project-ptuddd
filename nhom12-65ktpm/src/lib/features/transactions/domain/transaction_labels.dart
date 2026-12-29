@@ -1,7 +1,31 @@
+import '../../../l10n/app_localizations_vi.dart';
+import '../../../l10n/app_localizations.dart';
 // Nhãn DẪN XUẤT cho phân hệ Transaction (SS-BR v2.0 §5, §11, MVP-D01).
 // Chỉ phục vụ hiển thị: không đổi Transaction.status, không thay kiểm tra server.
 import '../../../core/contracts/domain_enums.dart';
 import '../../../core/contracts/models/transaction.dart';
+import '../../notifications/domain/notification_labels.dart'
+    show notificationEventBody;
+
+/// Localizes system event summaries without rewriting stored history or user data.
+String workflowEventDescription(
+  String type,
+  String description,
+  AppLocalizations t,
+) {
+  if (t.localeName == 'vi' && description.isNotEmpty) return description;
+  return notificationEventBody(type, t) ??
+      switch (type) {
+        'TRANSACTION_CREATED' => t.workflowTransactionCreated,
+        'HANDOVER_CREATED' => t.workflowHandoverCreated,
+        'HANDOVER_VERIFIED' || 'QR_VERIFIED' => t.workflowQrVerified,
+        'HANDOVER_MEETING_UPDATED' => t.meetingAgreedTitle,
+        'DELIVERY_TASK_CREATED' => t.workflowDeliveryCreated,
+        'DELIVERY_APPLIED' => t.notificationDeliveryApplicationCreatedBody,
+        'DELIVERY_PICKED_UP' => t.workflowDeliveryPickup,
+        _ => t.workflowEventRecorded,
+      };
+}
 
 // Việt Nam dùng UTC+7 cố định, không có giờ mùa hè.
 const _vnOffset = Duration(hours: 7);
@@ -41,32 +65,44 @@ String formatServerTimeVn(DateTime instant) {
 }
 
 /// `90000` -> `90.000 đ`.
-String formatVnd(int amount) {
+String formatVnd(int amount, {AppLocalizations? l10n}) {
   final digits = amount.toString();
   final buffer = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
     if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
     buffer.write(digits[i]);
   }
-  return '$buffer đ';
+  return l10n?.localeName == 'en'
+      ? l10n!.commonVndAmount(buffer.toString())
+      : '$buffer đ';
 }
 
-String offerTypeLabelVi(OfferType type) => switch (type) {
-  OfferType.borrow => 'Mượn',
-  OfferType.sell => 'Bán',
-  OfferType.donate => 'Tặng',
-};
+String offerTypeLabelVi(OfferType type, {AppLocalizations? l10n}) =>
+    switch (type) {
+      OfferType.borrow => (l10n ?? AppLocalizationsVi()).offerBorrow,
+      OfferType.sell => (l10n ?? AppLocalizationsVi()).offerSell,
+      OfferType.donate => (l10n ?? AppLocalizationsVi()).offerDonate,
+    };
 
-String statusLabelVi(TransactionStatus status) => switch (status) {
-  TransactionStatus.awaitingPayment => 'Chờ xác nhận tiền',
-  TransactionStatus.awaitingHandover => 'Chờ bàn giao',
-  TransactionStatus.handoverInProgress => 'Đang bàn giao',
-  TransactionStatus.borrowing => 'Đang mượn',
-  TransactionStatus.returnPending => 'Chờ trả',
-  TransactionStatus.returnInProgress => 'Đang trả',
-  TransactionStatus.completed => 'Hoàn tất',
-  TransactionStatus.cancelled => 'Đã hủy',
-};
+String statusLabelVi(TransactionStatus status, {AppLocalizations? l10n}) =>
+    switch (status) {
+      TransactionStatus.awaitingPayment =>
+        (l10n ?? AppLocalizationsVi()).transactionStatusAwaitingPayment,
+      TransactionStatus.awaitingHandover =>
+        (l10n ?? AppLocalizationsVi()).transactionStatusAwaitingHandover,
+      TransactionStatus.handoverInProgress =>
+        (l10n ?? AppLocalizationsVi()).transactionStatusHandover,
+      TransactionStatus.borrowing =>
+        (l10n ?? AppLocalizationsVi()).transactionStatusBorrowing,
+      TransactionStatus.returnPending =>
+        (l10n ?? AppLocalizationsVi()).transactionStatusReturnPending,
+      TransactionStatus.returnInProgress =>
+        (l10n ?? AppLocalizationsVi()).transactionStatusReturning,
+      TransactionStatus.completed =>
+        (l10n ?? AppLocalizationsVi()).transactionStatusCompleted,
+      TransactionStatus.cancelled =>
+        (l10n ?? AppLocalizationsVi()).transactionStatusCancelled,
+    };
 
 const _borrowActiveStatuses = {
   TransactionStatus.borrowing,
@@ -83,7 +119,8 @@ bool isOverdue(TransactionDetails details, DateTime nowUtc) {
   final due = parseVnDate(details.borrowing?.dueDateVn);
   if (due == null) return false;
   final handedToCourier = details.borrowing?.returnToCourierAt;
-  if (handedToCourier != null && !vnCalendarDate(handedToCourier).isAfter(due)) {
+  if (handedToCourier != null &&
+      !vnCalendarDate(handedToCourier).isAfter(due)) {
     return false;
   }
   return vnCalendarDate(nowUtc).isAfter(due);
@@ -104,17 +141,20 @@ bool hasPendingCancellation(TransactionDetails details) =>
     details.cancellationProposal != null;
 
 /// Trạng thái đề nghị hủy theo góc nhìn người xem; rỗng khi không có đề nghị.
-String cancellationStatusVi(TransactionDetails details) {
+String cancellationStatusVi(
+  TransactionDetails details, {
+  AppLocalizations? l10n,
+}) {
   final proposal = details.cancellationProposal;
   if (proposal == null) return '';
   return proposal.proposedBy == details.viewerRole
-      ? 'Bạn đã đề nghị hủy. Đang chờ bên còn lại phản hồi.'
-      : 'Bên còn lại đề nghị hủy giao dịch. Bạn có thể đồng ý hoặc không đồng ý.';
+      ? (l10n ?? AppLocalizationsVi()).transactionCancellationSentStatus
+      : (l10n ?? AppLocalizationsVi()).transactionCancellationReceivedStatus;
 }
 
 /// Tiến độ hoàn tiền khi hủy SELL đã được người bán xác nhận nhận tiền.
 /// null khi không phát sinh nghĩa vụ hoàn tiền.
-String? refundStatusVi(TransactionDetails details) {
+String? refundStatusVi(TransactionDetails details, {AppLocalizations? l10n}) {
   final payment = details.payment;
   if (details.transaction.type != OfferType.sell ||
       payment == null ||
@@ -122,17 +162,17 @@ String? refundStatusVi(TransactionDetails details) {
     return null;
   }
   if (payment.buyerRefundConfirmedAt != null) {
-    return 'Người mua đã xác nhận nhận lại đủ tiền.';
+    return (l10n ?? AppLocalizationsVi()).transactionRefundConfirmedStatus;
   }
   if (payment.refundReportedAt != null) {
-    return 'Người bán báo đã hoàn tiền – chờ người mua xác nhận đã nhận.';
+    return (l10n ?? AppLocalizationsVi()).transactionRefundReportedStatus;
   }
-  return 'Người bán cần hoàn tiền ngoài ứng dụng trước khi hủy.';
+  return (l10n ?? AppLocalizationsVi()).transactionRefundRequiredStatus;
 }
 
 /// Câu "đang chờ ai làm gì" theo vai trò người xem.
 /// Không bao giờ nói "thanh toán thành công" khi chỉ có B báo chuyển khoản.
-String waitingOnVi(TransactionDetails details) {
+String waitingOnVi(TransactionDetails details, {AppLocalizations? l10n}) {
   final txn = details.transaction;
   final isOwner = details.viewerRole == TransactionViewerRole.owner;
   final due = formatVnDate(details.borrowing?.dueDateVn);
@@ -142,46 +182,53 @@ String waitingOnVi(TransactionDetails details) {
       final reported = details.payment?.buyerReportedAt != null;
       if (isOwner) {
         return reported
-            ? 'Người mua đã báo chuyển khoản. Bạn hãy tự kiểm tra tài khoản '
-                'rồi xác nhận đã nhận tiền.'
-            : 'Đang chờ người mua chuyển khoản.';
+            ? (l10n ?? AppLocalizationsVi()).transactionWaitingSellerVerify
+            : (l10n ?? AppLocalizationsVi()).transactionWaitingBuyerTransfer;
       }
       return reported
-          ? 'Bạn đã báo chuyển khoản. Đang chờ người bán xác nhận đã nhận tiền.'
-          : 'Hãy chuyển khoản theo thông tin của người bán rồi báo đã chuyển.';
+          ? (l10n ?? AppLocalizationsVi()).transactionWaitingSellerConfirmation
+          : (l10n ?? AppLocalizationsVi()).transactionTransferInstruction;
     case TransactionStatus.awaitingHandover:
       return isOwner
-          ? 'Bạn cần bắt đầu bàn giao tài liệu.'
-          : 'Đang chờ người đăng bàn giao tài liệu.';
+          ? (l10n ?? AppLocalizationsVi()).transactionOwnerStartHandover
+          : (l10n ?? AppLocalizationsVi()).transactionWaitingOwnerHandover;
     case TransactionStatus.handoverInProgress:
-      return 'Đang bàn giao – chờ người nhận xác nhận từng chặng.';
+      return (l10n ?? AppLocalizationsVi()).transactionWaitingHandoverLegs;
     case TransactionStatus.borrowing:
       return isOwner
-          ? 'Người mượn đang giữ tài liệu – hạn trả $due.'
-          : 'Bạn đang mượn – hạn trả $due.';
+          ? (l10n ?? AppLocalizationsVi()).transactionOwnerBorrowingHint(
+              (due).toString(),
+            )
+          : (l10n ?? AppLocalizationsVi()).transactionReceiverBorrowingHint(
+              (due).toString(),
+            );
     case TransactionStatus.returnPending:
       return isOwner
-          ? 'Người mượn đã báo trả – chờ bàn giao trả.'
-          : 'Bạn đã báo trả – hãy bắt đầu bàn giao trả.';
+          ? (l10n ?? AppLocalizationsVi()).transactionOwnerReturnPendingHint
+          : (l10n ?? AppLocalizationsVi()).transactionReceiverReturnPendingHint;
     case TransactionStatus.returnInProgress:
       return isOwner
-          ? 'Đang trả – bạn xác nhận khi nhận lại đúng tài liệu.'
-          : 'Đang trả – chờ chủ tài liệu xác nhận nhận lại.';
+          ? (l10n ?? AppLocalizationsVi()).transactionOwnerReturningHint
+          : (l10n ?? AppLocalizationsVi()).transactionReceiverReturningHint;
     case TransactionStatus.completed:
-      return 'Giao dịch đã hoàn tất.';
+      return (l10n ?? AppLocalizationsVi()).transactionCompletedHint;
     case TransactionStatus.cancelled:
-      return 'Giao dịch đã hủy.';
+      return (l10n ?? AppLocalizationsVi()).transactionCancelledHint;
   }
 }
 
 /// Ba tab của SCR-13. Tab "Có sự cố" là bộ lọc, có thể trùng với tab khác.
 enum TransactionTab { active, completed, withIssue }
 
-String transactionTabLabelVi(TransactionTab tab) => switch (tab) {
-  TransactionTab.active => 'Đang xử lý',
-  TransactionTab.completed => 'Đã kết thúc',
-  TransactionTab.withIssue => 'Có sự cố',
-};
+String transactionTabLabelVi(TransactionTab tab, {AppLocalizations? l10n}) =>
+    switch (tab) {
+      TransactionTab.active =>
+        (l10n ?? AppLocalizationsVi()).transactionTabActive,
+      TransactionTab.completed =>
+        (l10n ?? AppLocalizationsVi()).transactionTabCompleted,
+      TransactionTab.withIssue =>
+        (l10n ?? AppLocalizationsVi()).transactionHasIssue,
+    };
 
 bool belongsToTab(TransactionDetails details, TransactionTab tab) =>
     switch (tab) {

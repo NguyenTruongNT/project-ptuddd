@@ -25,13 +25,16 @@ class TabContent extends ConsumerWidget {
       TabSection.transactions => l10n.navTransactions,
       TabSection.profile => l10n.navProfile,
     };
-    final decorate = section == TabSection.home || section == TabSection.explore;
+    final decorate =
+        section == TabSection.home || section == TabSection.explore;
 
     return Stack(
       children: [
         if (decorate && preferences.showGrid)
           const Positioned.fill(
-            child: IgnorePointer(child: CustomPaint(painter: GridPaperPainter())),
+            child: IgnorePointer(
+              child: CustomPaint(painter: GridPaperPainter()),
+            ),
           ),
         if (section == TabSection.home && preferences.showLeaves)
           const Positioned.fill(child: IgnorePointer(child: LeafFallOverlay())),
@@ -72,13 +75,13 @@ class TabContent extends ConsumerWidget {
                 // Lối vào kiểm thử, sẽ được ẩn/gỡ khi hoàn thiện release.
                 ListTile(
                   leading: const Icon(Icons.route_outlined),
-                  title: const Text('Danh mục 26 màn hình (demo)'),
+                  title: Text(AppLocalizations.of(context)!.demoScreenCatalog),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(AppRoutes.screenCatalog),
                 ),
                 ListTile(
                   leading: const Icon(Icons.storage_outlined),
-                  title: const Text('Xem dữ liệu mô phỏng (demo)'),
+                  title: Text(AppLocalizations.of(context)!.demoViewData),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(AppRoutes.mockPreview),
                 ),

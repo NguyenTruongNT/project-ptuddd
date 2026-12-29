@@ -49,7 +49,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   bool _loading = true, _busy = false, _dirty = false, _leaving = false;
   bool _needsReview = false;
   Object? _loadError;
-  String? _message;
+  String Function(AppLocalizations)? _message;
   String? _localKey;
   bool _savedLocally = false;
   bool get _same => mounted && ref.read(sessionBoundaryProvider) == _actor;
@@ -83,18 +83,18 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
   String _lockMessage(AppLocalizations t) {
     // Các cờ do server cung cấp chỉ giải thích UI; không tự cấp quyền sửa.
     if (_managed?.hasActiveTransaction ?? false) {
-      return 'Tin đang có giao dịch. Bạn có thể tiếp tục theo dõi trong mục Giao dịch.';
+      return t.listingLockedByTransaction;
     }
     if (_managed?.hasPendingRequests ?? false) {
-      return 'Tin đang có yêu cầu chờ xử lý. Hãy xử lý yêu cầu trước khi sửa nội dung.';
+      return t.listingLockedByRequests;
     }
     if (_managed?.listing.status == ListingStatus.published) {
-      return 'Tin đang công bố. Hãy ẩn tin trước khi chỉnh sửa.';
+      return t.listingLockedByPublication;
     }
     if (_material?.editBlockedReason != null) {
       return materialBlock(_material!.editBlockedReason, t);
     }
-    return 'Hiện chưa thể chỉnh sửa tin. Hãy tải lại để kiểm tra trạng thái tài liệu.';
+    return t.listingEditingUnavailable;
   }
 
   @override
@@ -194,12 +194,12 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
             );
           }
           _dirty = true;
-          _message = pending != null ? t.listingUnknown : t.listingLocalSaved;
+          _message = (t) =>
+              pending != null ? t.listingUnknown : t.listingLocalSaved;
           if (restoredLocal['material_revision'] != m.material.revision ||
               restoredLocal['listing_revision'] != d?.listing.revision) {
-            _message = pending != null
-                ? t.listingUnknown
-                : t.listingMaterialChanged;
+            _message = (t) =>
+                pending != null ? t.listingUnknown : t.listingMaterialChanged;
           }
         });
       }
@@ -251,7 +251,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
             }
             _loading = false;
             _loadError = null;
-            _message = AppLocalizations.of(context)!.matCached;
+            _message = (t) => t.matCached;
           });
           return;
         }
@@ -303,7 +303,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       }
     } catch (e) {
       if (mounted && _same) {
-        setState(() => _message = AppLocalizations.of(context)!.matDraftError);
+        setState(() => _message = (t) => t.matDraftError);
         rethrow;
       }
     }
@@ -372,7 +372,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         currentStatus: _managed?.listing.status,
       );
       if (error != null) {
-        setState(() => _message = error);
+        setState(() => _message = (t) => listingValidationMessage(error, t));
         // Lỗi ở đầu form phải được đưa vào vùng nhìn thấy sau khi bấm nút cuối.
         if (_scroll.hasClients) {
           await _scroll.animateTo(
@@ -384,7 +384,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         return;
       }
       if (action == ListingAction.publish && _material!.images.isEmpty) {
-        setState(() => _message = t.listingNoImages);
+        setState(() => _message = (t) => t.listingNoImages);
         return;
       }
     }
@@ -491,10 +491,9 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
         }
       } else if (result is CommandError<ManagedListing>) {
         setState(
-          () => _message = listingError(
-            AppError(result.code, result.safeMessage),
-            AppLocalizations.of(context)!,
-          ),
+          () =>
+              _message = (t) =>
+                  listingError(AppError(result.code, result.safeMessage), t),
         );
         if (result.code != DomainErrorCode.timeoutUnknown &&
             result.code != DomainErrorCode.networkUnavailable) {
@@ -507,7 +506,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
       }
     } catch (e) {
       if (mounted && _same) {
-        setState(() => _message = AppLocalizations.of(context)!.listingUnknown);
+        setState(() => _message = (t) => t.listingUnknown);
       }
     } finally {
       if (mounted && _same) setState(() => _busy = false);
@@ -544,7 +543,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
           actions: [
             if (_canType || _pending != null)
               PopupMenuButton<String>(
-                tooltip: 'Tùy chọn bản nháp',
+                tooltip: t.listingDraftOptions,
                 enabled: !_busy,
                 onSelected: (_) async {
                   try {
@@ -579,7 +578,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                     padding: const EdgeInsets.all(20),
                     children: [
                       DetailSection(
-                        title: 'Tài liệu đăng tin',
+                        title: t.listingMaterialSection,
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -626,12 +625,12 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(
                           _dirty
-                              ? 'Có thay đổi chưa lưu'
+                              ? t.listingUnsavedChanges
                               : _savedLocally
-                              ? 'Đã lưu trên thiết bị · Chưa đồng bộ'
+                              ? t.listingDeviceOnly
                               : _managed != null
-                              ? 'Nội dung đã lưu trên máy chủ'
-                              : 'Tin mới · Chưa công bố',
+                              ? t.listingContentSynced
+                              : t.listingNotPublishedYet,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
@@ -642,7 +641,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                       if (_message != null)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: MaterialNotice(_message!),
+                          child: MaterialNotice(_message!(t)),
                         ),
                       if ((_managed?.canShow ?? false) && _contentChanged)
                         Padding(
@@ -710,7 +709,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                             enabled: _canType && !_busy && _pending == null,
                             decoration: InputDecoration(
                               labelText: t.listingPrice,
-                              helperText: 'Nhập số tiền nguyên, ví dụ: 50000',
+                              helperText: t.listingPriceHint,
                             ),
                             onChanged: (_) => setState(() => _dirty = true),
                           ),
@@ -722,7 +721,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                           enabled: _canType && !_busy && _pending == null,
                           decoration: InputDecoration(
                             labelText: t.listingDescription,
-                            helperText: 'Thông tin dành cho người muốn mượn, mua hoặc nhận tài liệu.',
+                            helperText: t.listingDescriptionHint,
                             helperMaxLines: 2,
                           ),
                           onChanged: (_) => setState(() => _dirty = true),
@@ -734,7 +733,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                           enabled: _canType && !_busy && _pending == null,
                           decoration: InputDecoration(
                             labelText: t.listingArea,
-                            helperText: 'Chỉ nhập khu vực chung. Điểm hẹn cụ thể sẽ thống nhất khi bàn giao.',
+                            helperText: t.listingAreaHint,
                             helperMaxLines: 2,
                           ),
                           onChanged: (_) => setState(() => _dirty = true),
@@ -742,13 +741,13 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                         const SizedBox(height: 20),
                       ] else ...[
                         DetailSection(
-                          title: 'Thông tin tin đăng',
+                          title: t.listingInformationSection,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 _offer == null && _managed == null
-                                    ? 'Chưa chọn hình thức'
+                                    ? t.listingOfferNotSelected
                                     : offerLabel(
                                         _offer ?? _managed!.listing.offerType,
                                         t,
@@ -764,9 +763,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                               if (_area.text.trim().isNotEmpty)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 12),
-                                  child: Text(
-                                    'Khu vực gặp dự kiến: ${_area.text}',
-                                  ),
+                                  child: Text(t.listingAreaPreview(_area.text)),
                                 ),
                             ],
                           ),
@@ -852,7 +849,7 @@ class _ListingFormPageState extends ConsumerState<ListingFormPage> {
                                         await _load(restore: true);
                                       }
                                     },
-                              child: const Text('Sửa thông tin tài liệu'),
+                              child: Text(t.listingEditMaterial),
                             ),
                         ],
                       ),

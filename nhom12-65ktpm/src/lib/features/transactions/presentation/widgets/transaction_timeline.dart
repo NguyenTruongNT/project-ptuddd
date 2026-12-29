@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_localizations.dart';
+
 import '../../../../core/contracts/models/transaction.dart';
 import '../../domain/transaction_labels.dart';
 
@@ -27,7 +29,10 @@ class TransactionTimeline extends StatelessWidget {
                       Icon(Icons.circle, size: 12, color: scheme.primary),
                       if (i < events.length - 1)
                         Expanded(
-                          child: Container(width: 2, color: scheme.outlineVariant),
+                          child: Container(
+                            width: 2,
+                            color: scheme.outlineVariant,
+                          ),
                         ),
                     ],
                   ),
@@ -39,7 +44,14 @@ class TransactionTimeline extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(events[i].safeDescription, style: textTheme.bodyMedium),
+                        Text(
+                          workflowEventDescription(
+                            events[i].eventType,
+                            events[i].safeDescription,
+                            AppLocalizations.of(context)!,
+                          ),
+                          style: textTheme.bodyMedium,
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           [
@@ -47,8 +59,9 @@ class TransactionTimeline extends StatelessWidget {
                             if (events[i].actorDisplay != null)
                               events[i].actorDisplay!,
                           ].join(' · '),
-                          style: textTheme.bodySmall
-                              ?.copyWith(color: scheme.onSurfaceVariant),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),

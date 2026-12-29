@@ -3,6 +3,18 @@ import 'package:flutter/material.dart';
 import '../../../core/contracts/domain_enums.dart';
 import '../../../core/errors/app_error.dart';
 import '../../../l10n/app_localizations.dart';
+import '../domain/listing_validation.dart';
+
+String listingValidationMessage(
+  ListingValidationError error,
+  AppLocalizations t,
+) => switch (error) {
+  ListingValidationError.offerRequired => t.listingOfferRequired,
+  ListingValidationError.invalidPrice => t.listingInvalidPrice,
+  ListingValidationError.unexpectedPrice => t.listingUnexpectedPrice,
+  ListingValidationError.invalidDescription => t.listingInvalidDescription,
+  ListingValidationError.invalidMeetingArea => t.listingInvalidMeetingArea,
+};
 
 String offerLabel(OfferType offer, AppLocalizations t) => switch (offer) {
   OfferType.borrow => t.listingBorrow,

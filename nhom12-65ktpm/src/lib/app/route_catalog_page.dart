@@ -1,5 +1,8 @@
+import '../l10n/app_localizations.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import 'app_routes.dart';
 
 // Trang nội bộ để kiểm tra cả 26 đường dẫn trên Android Emulator.
@@ -9,14 +12,18 @@ class RouteCatalogPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Danh mục 26 màn hình (demo)')),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)!.demoScreenCatalog),
+      ),
       body: ListView.builder(
         itemCount: AppRoutes.screens.length,
         itemBuilder: (context, index) {
           final screen = AppRoutes.screens[index];
           return ListTile(
             key: ValueKey(screen.code),
-            title: Text('${screen.code} • ${screen.title}'),
+            title: Text(
+              '${screen.code} • ${screen.localizedTitle(AppLocalizations.of(context)!)}',
+            ),
             subtitle: Text(screen.previewPath),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {

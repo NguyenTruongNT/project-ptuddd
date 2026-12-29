@@ -14,6 +14,7 @@ final meetingLocationProvider = Provider<Future<(double, double)> Function()>(
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const MeetingLocationException(
         'Định vị đang tắt. Bạn vẫn có thể nhập địa chỉ.',
+        code: 'disabled',
       );
     }
     var permission = await Geolocator.checkPermission();
@@ -24,6 +25,7 @@ final meetingLocationProvider = Provider<Future<(double, double)> Function()>(
         permission != LocationPermission.always) {
       throw const MeetingLocationException(
         'Chưa được cấp quyền vị trí. Hãy nhập địa chỉ thủ công.',
+        code: 'denied',
       );
     }
     final position = await Geolocator.getCurrentPosition(
@@ -46,8 +48,9 @@ final meetingLocationProvider = Provider<Future<(double, double)> Function()>(
 );
 
 class MeetingLocationException implements Exception {
-  const MeetingLocationException(this.message);
+  const MeetingLocationException(this.message, {this.code = 'denied'});
   final String message;
+  final String code;
 }
 
 Uri meetingDirectionsUri(MeetingPoint point) =>
