@@ -778,15 +778,17 @@ class _DeliveryDetailsPageState extends ConsumerState<DeliveryDetailsPage> {
                               children: [
                                 Icon(Icons.check_circle, color: Colors.green),
                                 SizedBox(width: 8),
-                                Text(
-                                  AppLocalizations.of(context)!
-                                      .deliveryAlreadyRated,
+                                Expanded(
+                                  child: Text(
+                                    AppLocalizations.of(context)!
+                                        .deliveryAlreadyRated,
+                                  ),
                                 ),
                               ],
                             ),
                           ] else ...[
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            Wrap(
+                              alignment: WrapAlignment.center,
                               children: [
                                 for (var i = 1; i <= 5; i++)
                                   IconButton(

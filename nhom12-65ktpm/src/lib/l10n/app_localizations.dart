@@ -5833,6 +5833,90 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Mua'**
   String get offerBuy;
+
+  /// No description provided for @handoverQrMismatchDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã QR không khớp với tài liệu hoặc chặng bàn giao này. Vui lòng kiểm tra lại tài liệu vật lý.'**
+  String get handoverQrMismatchDetail;
+
+  /// No description provided for @handoverCameraFlashUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết bị không hỗ trợ bật đèn Flash lúc này.'**
+  String get handoverCameraFlashUnavailable;
+
+  /// No description provided for @handoverCameraSwitchFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể chuyển đổi camera trên thiết bị này.'**
+  String get handoverCameraSwitchFailed;
+
+  /// No description provided for @handoverCameraOpenFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được camera. Hãy kiểm tra quyền Camera trong cài đặt hoặc nhập mã thủ công.'**
+  String get handoverCameraOpenFailed;
+
+  /// No description provided for @handoverCameraPermissionDenied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa được cấp quyền Camera. Hãy cấp quyền Camera trong cài đặt hoặc nhập mã thủ công bên dưới.'**
+  String get handoverCameraPermissionDenied;
+
+  /// No description provided for @handoverCameraUnsupported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết bị/trình duyệt không hỗ trợ quét QR bằng camera. Bạn có thể nhập mã thủ công bên dưới.'**
+  String get handoverCameraUnsupported;
+
+  /// No description provided for @handoverCameraStartFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không khởi động được camera. Vui lòng thử lại hoặc nhập mã thủ công bên dưới.'**
+  String get handoverCameraStartFailed;
+
+  /// No description provided for @handoverCameraRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử mở lại camera'**
+  String get handoverCameraRetry;
+
+  /// No description provided for @handoverCameraFlash.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đèn Flash'**
+  String get handoverCameraFlash;
+
+  /// No description provided for @handoverCameraFlashOff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt đèn Flash'**
+  String get handoverCameraFlashOff;
+
+  /// No description provided for @handoverCameraFlashOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật đèn Flash'**
+  String get handoverCameraFlashOn;
+
+  /// No description provided for @handoverCameraSwitch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi camera'**
+  String get handoverCameraSwitch;
+
+  /// No description provided for @handoverCameraStarting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang khởi động camera...'**
+  String get handoverCameraStarting;
+
+  /// No description provided for @handoverCameraMatched.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã khớp mã QR'**
+  String get handoverCameraMatched;
 }
 
 class _AppLocalizationsDelegate

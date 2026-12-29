@@ -656,11 +656,13 @@ class _ReceiverAckPageState extends ConsumerState<ReceiverAckPage>
                       children: [
                         Icon(Icons.check_circle, color: Colors.green),
                         SizedBox(width: 8),
-                        Text(
-                          AppLocalizations.of(context)!.handoverCompletedHint,
-                          style: TextStyle(
-                            color: Colors.green,
-                            fontWeight: FontWeight.bold,
+                        Flexible(
+                          child: Text(
+                            AppLocalizations.of(context)!.handoverCompletedHint,
+                            style: const TextStyle(
+                              color: Colors.green,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],

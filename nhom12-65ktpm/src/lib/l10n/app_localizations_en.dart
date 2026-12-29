@@ -3300,4 +3300,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offerBuy => 'Buy';
+
+  @override
+  String get handoverQrMismatchDetail =>
+      'The QR code does not match this material or handover leg. Please check the physical material.';
+
+  @override
+  String get handoverCameraFlashUnavailable =>
+      'The flashlight is unavailable on this device right now.';
+
+  @override
+  String get handoverCameraSwitchFailed =>
+      'Unable to switch cameras on this device.';
+
+  @override
+  String get handoverCameraOpenFailed =>
+      'Unable to open the camera. Check camera access in settings or enter the code manually.';
+
+  @override
+  String get handoverCameraPermissionDenied =>
+      'Camera access has not been granted. Allow camera access in settings or enter the code manually below.';
+
+  @override
+  String get handoverCameraUnsupported =>
+      'This device or browser does not support camera QR scanning. You can enter the code manually below.';
+
+  @override
+  String get handoverCameraStartFailed =>
+      'Unable to start the camera. Try again or enter the code manually below.';
+
+  @override
+  String get handoverCameraRetry => 'Retry camera';
+
+  @override
+  String get handoverCameraFlash => 'Flashlight';
+
+  @override
+  String get handoverCameraFlashOff => 'Turn flashlight off';
+
+  @override
+  String get handoverCameraFlashOn => 'Turn flashlight on';
+
+  @override
+  String get handoverCameraSwitch => 'Switch camera';
+
+  @override
+  String get handoverCameraStarting => 'Starting camera...';
+
+  @override
+  String get handoverCameraMatched => 'QR code matched';
 }

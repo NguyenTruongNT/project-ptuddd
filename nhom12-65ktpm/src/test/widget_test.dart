@@ -47,7 +47,7 @@ void main() {
     expect(find.text('WARNING: QR_MISMATCH'), findsOneWidget);
     expect(
       find.text(
-        'The QR code does not match the material. Scan the correct code to continue.',
+        'The QR code does not match this material or handover leg. Please check the physical material.',
       ),
       findsOneWidget,
     );

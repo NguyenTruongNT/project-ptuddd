@@ -1490,5 +1490,19 @@
   "screenListingEditor": "Create/edit listing",
   "screenMaterialEditor": "Create/edit material",
   "screenReceiverAck": "Confirm / reject receipt",
-  "offerBuy": "Buy"
+  "offerBuy": "Buy",
+  "handoverQrMismatchDetail": "The QR code does not match this material or handover leg. Please check the physical material.",
+  "handoverCameraFlashUnavailable": "The flashlight is unavailable on this device right now.",
+  "handoverCameraSwitchFailed": "Unable to switch cameras on this device.",
+  "handoverCameraOpenFailed": "Unable to open the camera. Check camera access in settings or enter the code manually.",
+  "handoverCameraPermissionDenied": "Camera access has not been granted. Allow camera access in settings or enter the code manually below.",
+  "handoverCameraUnsupported": "This device or browser does not support camera QR scanning. You can enter the code manually below.",
+  "handoverCameraStartFailed": "Unable to start the camera. Try again or enter the code manually below.",
+  "handoverCameraRetry": "Retry camera",
+  "handoverCameraFlash": "Flashlight",
+  "handoverCameraFlashOff": "Turn flashlight off",
+  "handoverCameraFlashOn": "Turn flashlight on",
+  "handoverCameraSwitch": "Switch camera",
+  "handoverCameraStarting": "Starting camera...",
+  "handoverCameraMatched": "QR code matched"
 }

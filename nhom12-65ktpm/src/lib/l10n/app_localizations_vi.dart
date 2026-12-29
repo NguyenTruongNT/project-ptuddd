@@ -3290,4 +3290,53 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get offerBuy => 'Mua';
+
+  @override
+  String get handoverQrMismatchDetail =>
+      'Mã QR không khớp với tài liệu hoặc chặng bàn giao này. Vui lòng kiểm tra lại tài liệu vật lý.';
+
+  @override
+  String get handoverCameraFlashUnavailable =>
+      'Thiết bị không hỗ trợ bật đèn Flash lúc này.';
+
+  @override
+  String get handoverCameraSwitchFailed =>
+      'Không thể chuyển đổi camera trên thiết bị này.';
+
+  @override
+  String get handoverCameraOpenFailed =>
+      'Không mở được camera. Hãy kiểm tra quyền Camera trong cài đặt hoặc nhập mã thủ công.';
+
+  @override
+  String get handoverCameraPermissionDenied =>
+      'Chưa được cấp quyền Camera. Hãy cấp quyền Camera trong cài đặt hoặc nhập mã thủ công bên dưới.';
+
+  @override
+  String get handoverCameraUnsupported =>
+      'Thiết bị/trình duyệt không hỗ trợ quét QR bằng camera. Bạn có thể nhập mã thủ công bên dưới.';
+
+  @override
+  String get handoverCameraStartFailed =>
+      'Không khởi động được camera. Vui lòng thử lại hoặc nhập mã thủ công bên dưới.';
+
+  @override
+  String get handoverCameraRetry => 'Thử mở lại camera';
+
+  @override
+  String get handoverCameraFlash => 'Đèn Flash';
+
+  @override
+  String get handoverCameraFlashOff => 'Tắt đèn Flash';
+
+  @override
+  String get handoverCameraFlashOn => 'Bật đèn Flash';
+
+  @override
+  String get handoverCameraSwitch => 'Đổi camera';
+
+  @override
+  String get handoverCameraStarting => 'Đang khởi động camera...';
+
+  @override
+  String get handoverCameraMatched => 'Đã khớp mã QR';
 }
